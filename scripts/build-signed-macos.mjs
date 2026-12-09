@@ -151,6 +151,15 @@ export function buildSignedMacos({
         cwd,
         environment: signedEnvironment,
         visible: false,
+        reportFailureOutput: true,
+        redactSecrets: [
+          environment.APPLE_CERTIFICATE,
+          environment.APPLE_CERTIFICATE_PASSWORD,
+          environment.APPLE_ID,
+          environment.APPLE_PASSWORD,
+          environment.APPLE_TEAM_ID,
+          password,
+        ],
       },
     );
     evidence = verify({ cwd, environment: signedEnvironment, run });

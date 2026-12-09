@@ -62,7 +62,9 @@ function discoverResourceRoots() {
     }
   }
   const uniqueMatches = [...new Set(matches)].sort();
-  const tauriMatches = uniqueMatches.filter((match) => match.includes("src-tauri/target/release"));
+  const tauriMatches = uniqueMatches.filter((match) =>
+    match.replaceAll("\\", "/").includes("src-tauri/target/release"),
+  );
   return tauriMatches.length > 0 ? tauriMatches : uniqueMatches;
 }
 

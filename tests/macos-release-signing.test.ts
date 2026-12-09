@@ -125,6 +125,38 @@ describe("macOS release signing", () => {
     }
   });
 
+  test("redacted failure diagnostics surface safe bundle errors without leaking credentials", () => {
+    try {
+      runCommand(
+        process.execPath,
+        [
+          "-e",
+          [
+            `process.stdout.write("Bundling GeoChat.app\\n");`,
+            `process.stderr.write("notarytool --apple-id ${credentials.APPLE_ID} --password ${credentials.APPLE_PASSWORD}\\n");`,
+            `process.stderr.write("Error failed to notarize: HTTP status 403 (${credentials.APPLE_TEAM_ID})\\n");`,
+            "process.exit(1);",
+          ].join(""),
+        ],
+        {
+          environment: credentials,
+          reportFailureOutput: true,
+          redactSecrets: [credentials.APPLE_CERTIFICATE_PASSWORD],
+        },
+      );
+      throw new Error("Expected command failure");
+    } catch (error) {
+      const message = String(error);
+      expect(message).toContain("Bundling GeoChat.app");
+      expect(message).toContain("Error failed to notarize: HTTP status 403 ([REDACTED])");
+      expect(message).toContain("[REDACTED LINE]");
+      expect(message).not.toContain(credentials.APPLE_PASSWORD);
+      expect(message).not.toContain(credentials.APPLE_ID);
+      expect(message).not.toContain(credentials.APPLE_TEAM_ID);
+      expect(message).not.toContain(credentials.APPLE_CERTIFICATE_PASSWORD);
+    }
+  });
+
   test("requires every credential and rejects malformed values without disclosing secrets", () => {
     expect(() => assertSigningCredentials(credentials)).not.toThrow();
     for (const key of Object.keys(credentials)) {

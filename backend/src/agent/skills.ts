@@ -917,10 +917,13 @@ function evictStaleSkillCacheEntries(skillFilePath: string, directory: string, r
 }
 
 function parseSkillFrontmatter(markdown: string): SkillFrontmatter {
-  if (!markdown.startsWith("---\n")) return {};
-  const end = markdown.indexOf("\n---", 4);
-  if (end < 0) return {};
-  const block = markdown.slice(4, end);
+  const normalized = markdown.startsWith("\uFEFF") ? markdown.slice(1) : markdown;
+  const openMatch = normalized.match(/^---\r?\n/u);
+  if (!openMatch) return {};
+  const rest = normalized.slice(openMatch[0].length);
+  const closeMatch = rest.match(/\r?\n---(?:\r?\n|$)/u);
+  if (!closeMatch || closeMatch.index === undefined) return {};
+  const block = rest.slice(0, closeMatch.index);
   const result: SkillFrontmatter = {};
   for (const line of block.split(/\r?\n/u)) {
     const match = line.match(/^([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$/u);
@@ -945,9 +948,9 @@ function parseSkillFrontmatter(markdown: string): SkillFrontmatter {
 }
 
 function firstMarkdownParagraph(markdown: string) {
-  const body = markdown.replace(/^---\n[\s\S]*?\n---\n?/u, "");
+  const body = markdown.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/u, "");
   return body
-    .split(/\n\s*\n/u)
+    .split(/\r?\n\s*\r?\n/u)
     .map((paragraph) =>
       paragraph
         .replace(/^#+\s*/u, "")
@@ -1305,7 +1308,7 @@ export function ensureAllowedRemoteSkillUrl(
 }
 
 function ensureSkillFrontmatter(markdown: string, entry: RemoteSkillManifestEntry) {
-  if (markdown.startsWith("---\n")) return markdown;
+  if (/^\uFEFF?---\r?\n/u.test(markdown)) return markdown;
   return [
     "---",
     `name: ${entry.name}`,

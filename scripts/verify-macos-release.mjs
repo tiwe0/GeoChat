@@ -4,7 +4,49 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
-export function runCommand(command, args, { cwd, environment = process.env, visible = false } = {}) {
+const SENSITIVE_OUTPUT_LINE_PATTERN =
+  /password|secret|private[ _-]?key|certificate|keychain|authorization|bearer|token|--apple-id|--password|\.p12\b/i;
+
+/**
+ * @param {string} output
+ * @param {readonly (string | undefined)[]} [redactSecrets]
+ */
+export function sanitizeCommandFailureOutput(output, redactSecrets = []) {
+  if (!output) return "";
+  const secrets = [
+    ...new Set(redactSecrets.flatMap((value) => (typeof value === "string" ? [value, value.trim()] : []))),
+  ]
+    .filter((value) => value.length >= 4)
+    .sort((left, right) => right.length - left.length);
+  let sanitized = String(output).replace(/\r\n/g, "\n");
+  for (const secret of secrets) {
+    sanitized = sanitized.replaceAll(secret, "[REDACTED]");
+  }
+  const lines = sanitized
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim().length > 0)
+    .map((line) => (SENSITIVE_OUTPUT_LINE_PATTERN.test(line) ? "[REDACTED LINE]" : line));
+  const tail = lines.slice(-25).join("\n");
+  return tail.length > 2000 ? tail.slice(-2000) : tail;
+}
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {{
+ *   cwd?: string;
+ *   environment?: NodeJS.ProcessEnv;
+ *   visible?: boolean;
+ *   reportFailureOutput?: boolean;
+ *   redactSecrets?: readonly (string | undefined)[];
+ * }} [options]
+ */
+export function runCommand(
+  command,
+  args,
+  { cwd, environment = process.env, visible = false, reportFailureOutput = false, redactSecrets = [] } = {},
+) {
   const result = spawnSync(command, args, {
     cwd,
     env: environment,
@@ -12,9 +54,22 @@ export function runCommand(command, args, { cwd, environment = process.env, visi
     stdio: visible ? "inherit" : "pipe",
     maxBuffer: 16 * 1024 * 1024,
   });
-  // Never include full arguments or child stderr: security/notarytool take passwords.
+  // Never include full arguments or raw child stderr: security/notarytool take passwords.
   if (result.error || result.status !== 0) {
-    throw new Error(`${command} ${args[0] || ""} failed (${result.error?.code || result.status || result.signal}).`);
+    const baseMessage = `${command} ${args[0] || ""} failed (${result.error?.code || result.status || result.signal}).`;
+    if (reportFailureOutput && !visible) {
+      const envSecrets = Object.entries(environment ?? {})
+        .filter(([key]) => key.startsWith("APPLE_"))
+        .map(([, value]) => value);
+      const diagnostic = sanitizeCommandFailureOutput(`${result.stdout || ""}\n${result.stderr || ""}`, [
+        ...envSecrets,
+        ...redactSecrets,
+      ]);
+      if (diagnostic) {
+        throw new Error(`${baseMessage}\n${diagnostic}`);
+      }
+    }
+    throw new Error(baseMessage);
   }
   return { stdout: result.stdout || "", stderr: result.stderr || "" };
 }

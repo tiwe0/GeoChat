@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { isAdvancedDrawingToolName, ADVANCED_DRAWING_TOOL_NAMES } from "@geochat-ai/app/geometry";
 import { isFunctionCallToolName } from "@geochat-ai/app/functioncalls";
 import { findGeoGebraCommandReferenceEntry } from "../packages/app/src/geogebra-command-reference";
@@ -395,5 +398,46 @@ describe("built-in Agent Skill catalog", () => {
     expect(promptEn).toContain("call listSkills or searchSkills");
     expect(promptEn).toContain("call loadSkill");
     expect(promptEn).toContain("no skill is needed");
+  });
+
+  test("parses CRLF and UTF-8 BOM SKILL.md frontmatter cleanly for Windows checkouts", async () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), "geochat-crlf-skills-"));
+    try {
+      const skillDir = join(tempRoot, "crlf-geometry");
+      mkdirSync(skillDir, { recursive: true });
+      writeFileSync(
+        join(skillDir, "SKILL.md"),
+        [
+          "\uFEFF---",
+          "name: crlf-geometry",
+          "description: Windows CRLF skill fixture",
+          "category: plane-geometry",
+          "maturity: default",
+          "tags: [geometry, windows]",
+          "tools: [executeGeoGebraCommands]",
+          "---",
+          "",
+          "# CRLF Geometry",
+          "",
+          "Body paragraph after CRLF frontmatter.",
+        ].join("\r\n"),
+        "utf8",
+      );
+      const env = {
+        ...isolatedSkillEnv,
+        GEOCHAT_BUILTIN_SKILLS_DIRS: tempRoot,
+      };
+      const listed = await listAvailableAgentSkills(env);
+      const businessReady = filterBusinessReadyAgentSkills(listed, env);
+      const skill = businessReady.find((item) => item.name === "crlf-geometry");
+      expect(skill).toBeDefined();
+      expect(skill?.source).toBe("built-in");
+      expect(skill?.maturity).toBe("default");
+      expect(skill?.description).toBe("Windows CRLF skill fixture");
+      expect(skill?.tags).toEqual(["geometry", "windows"]);
+      expect(skill?.tools).toEqual(["executeGeoGebraCommands"]);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 });

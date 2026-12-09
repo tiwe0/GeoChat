@@ -39,14 +39,18 @@ async function bootstrap() {
       <ThemeProvider theme={copilotTheme}>
         <CssBaseline />
         <MotionConfig reducedMotion="user">
-          <LegalAgreementGate onExit={() => import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().close())}>
+          <LegalAgreementGate
+            onExit={() => import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().close())}
+          >
             <App />
           </LegalAgreementGate>
         </MotionConfig>
       </ThemeProvider>
     </CacheProvider>,
   );
-  void window.geochatDesktop?.markRendererReady().catch((error) => logger.warn("renderer_ready_signal_failed", "RENDERER_READY_SIGNAL_FAILED", { error }));
+  void window.geochatDesktop
+    ?.markRendererReady()
+    .catch((error) => logger.warn("renderer_ready_signal_failed", "RENDERER_READY_SIGNAL_FAILED", { error }));
 }
 
 void bootstrap().catch((error) => {

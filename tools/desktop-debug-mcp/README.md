@@ -76,11 +76,11 @@ MCP client example:
 - Internal GeoGebra tools are also exposed one-to-one: `executeGeoGebraCommands`, `configureGeoGebraAnimation`, `controlGeoGebraAnimation`, `inspectGeoGebraObjects`, `resetCanvas`, `getCanvasContext`, `getPNGBase64`, `setPerspective`, `getValue`, `getValueString`, `setValue`, `exists`, and `getObjectType`.
 - `export_desktop_canvas_png`: enqueue a real desktop GeoGebra PNG export action; read the completed action result for `base64` or `dataUrl`.
 - `list_desktop_debug_actions`: inspect queued/claimed/succeeded/failed desktop control actions.
-- `get_sqlite_overview`: table counts, Agent run status, remote tool status, recent errors, problem bank counts.
+- `get_sqlite_overview`: table counts, Agent run status, recent errors, GeoGebra document count, and problem bank counts (including unified problem bank tables).
 - `list_recent_conversations`: recent conversation IDs with latest run status and error count.
-- `get_conversation_debug_bundle`: conversation messages, blackboard, runs, tool requests, policy decisions, model steps, errors.
-- `list_failed_agent_runs`: failed/cancelled runs filtered by provider, tool, and time.
-- `get_agent_run_debug_bundle`: one run's ledger, deterministic review, conversation, blackboard, tools, policy, model steps, errors.
+- `get_conversation_debug_bundle`: conversation messages, blackboard, Agent run ledgers (with embedded tool calls), and errors.
+- `list_failed_agent_runs`: failed/cancelled runs filtered by provider, tool name (matched via ledger tools and error events), and time.
+- `get_agent_run_debug_bundle`: one run's ledger, deterministic review, conversation, blackboard, extracted ledger tools, and errors.
 - `search_agent_errors`: persisted Agent error search.
 - `get_problem_bank_overview`: local problem bank distributions and recent attempts.
 - `safe_sqlite_select`: restricted single-statement SELECT/read-only PRAGMA.

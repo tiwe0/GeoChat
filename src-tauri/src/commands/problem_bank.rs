@@ -57,10 +57,10 @@ pub(crate) fn open_problem_bank_cache_directory(
 }
 
 #[tauri::command]
-pub(crate) fn clear_problem_bank_cache(
+pub(crate) async fn clear_problem_bank_cache(
     app: AppHandle,
 ) -> Result<DesktopProblemBankCacheState, String> {
-    problem_bank_cache::clear_cache(&app)
+    problem_bank_cache::clear_cache(app).await
 }
 
 #[tauri::command]

@@ -1,4 +1,4 @@
-import { BlocksIcon, BrainCircuitIcon, HandHeartIcon, InfoIcon, LibraryBigIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
+import { InfoIcon, LibraryBigIcon, SettingsIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Box, Stack, Tab, Tabs } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -6,26 +6,20 @@ import { ModelSettings } from "./settings/ModelSettings";
 import { GeneralSettings } from "./settings/GeneralSettings";
 import { AboutSettings } from "./settings/AboutSettings";
 import { ProblemBankSettings } from "./settings/ProblemBankSettings";
-import { SkillsSettings } from "./settings/SkillsSettings";
-import { ThinkingChainSettings } from "./settings/ThinkingChainSettings";
-import { SponsorSettings } from "./settings/SponsorSettings";
 import type { ThinkingEffort } from "../../components/ModelMenu";
 import type { McpController } from "./useMcpState";
 
 /**
- * Desktop settings.
+ * Desktop settings — consolidated into the 4 user-facing modules from DESIGN.md:
+ * Model (credentials, interactive thinking controls, collapsible skills/style),
+ * Problem Bank (sources, sync, offline downloads), General (app behavior & cache),
+ * and About (version, credits, modest sponsorship, license).
  *
- * A UX audit of the SolidJS renderer found its eight-tab settings dialog to be
- * the worst surface in the app: two tabs empty, a 4278px skills page whose own
- * copy said to leave it alone, and three red capability failures shown above
- * the field that fixes them.
- *
- * The lesson there was not "no tabs". It was that those tabs were grouped by
- * implementation structure. These sections instead represent user-facing
- * concerns: model setup, app behaviour, and project info.
+ * Only the active tab is mounted so opening Settings never triggers background
+ * IPC/HTTP requests for inactive modules.
  */
-const TABS = ["model", "problemBank", "skills", "thinking", "general", "about", "sponsor"] as const;
-type SettingsTab = (typeof TABS)[number];
+const TABS = ["model", "problemBank", "general", "about"] as const;
+export type SettingsTab = (typeof TABS)[number];
 
 type SettingsPanelProps = {
   mcp: McpController;
@@ -34,22 +28,22 @@ type SettingsPanelProps = {
   thinkingSupported: boolean;
   thinkingEffort: ThinkingEffort;
   modelLabel: string;
+  onThinkingEnabledChange?: (enabled: boolean) => void;
+  onThinkingEffortChange?: (effort: ThinkingEffort) => void;
+  requestedTab?: { tab: SettingsTab; version: number } | null;
 };
 
 export function SettingsPanel(props: SettingsPanelProps) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsTab>("model");
+  const [tab, setTab] = useState<SettingsTab>(props.requestedTab?.tab ?? "model");
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [verticalNavigation, setVerticalNavigation] = useState(true);
   const tabIcons = {
     model: <SlidersHorizontalIcon size={18} />,
     problemBank: <LibraryBigIcon size={18} />,
-    skills: <BlocksIcon size={18} />,
-    thinking: <BrainCircuitIcon size={18} />,
     general: <SettingsIcon size={18} />,
     about: <InfoIcon size={18} />,
-    sponsor: <HandHeartIcon size={18} />,
   } as const;
 
   useLayoutEffect(() => {
@@ -63,6 +57,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
     observer.observe(root);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (props.requestedTab) setTab(props.requestedTab.tab);
+  }, [props.requestedTab?.tab, props.requestedTab?.version]);
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
@@ -95,78 +93,51 @@ export function SettingsPanel(props: SettingsPanelProps) {
           ))}
         </Tabs>
 
-        <Box
-          ref={contentRef}
-          className={`settings-content${tab === "model" ? " settings-content--model" : ""}`}
-        >
-          <Box
-            id="settings-panel-model"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-model"
-            hidden={tab !== "model"}
-          >
-            <ModelSettings />
-          </Box>
-          <Box
-            id="settings-panel-problemBank"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-problemBank"
-            hidden={tab !== "problemBank"}
-          >
-            <ProblemBankSettings />
-          </Box>
-          <Box
-            id="settings-panel-skills"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-skills"
-            hidden={tab !== "skills"}
-          >
-            <SkillsSettings />
-          </Box>
-          <Box
-            id="settings-panel-thinking"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-thinking"
-            hidden={tab !== "thinking"}
-          >
-            <ThinkingChainSettings
-              enabled={props.thinkingEnabled}
-              supported={props.thinkingSupported}
-              effort={props.thinkingEffort}
-              modelLabel={props.modelLabel}
-            />
-          </Box>
-          <Box
-            id="settings-panel-general"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-general"
-            hidden={tab !== "general"}
-          >
-            <GeneralSettings mcp={props.mcp} onRestartTour={props.onRestartTour} />
-          </Box>
-          <Box
-            id="settings-panel-about"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-about"
-            hidden={tab !== "about"}
-          >
-            <AboutSettings />
-          </Box>
-          <Box
-            id="settings-panel-sponsor"
-            className="settings-tab-panel"
-            role="tabpanel"
-            aria-labelledby="settings-tab-sponsor"
-            hidden={tab !== "sponsor"}
-          >
-            <SponsorSettings />
-          </Box>
+        <Box ref={contentRef} className={`settings-content${tab === "model" ? " settings-content--model" : ""}`}>
+          {tab === "model" ? (
+            <Box
+              id="settings-panel-model"
+              className="settings-tab-panel"
+              role="tabpanel"
+              aria-labelledby="settings-tab-model"
+            >
+              <ModelSettings
+                thinkingEnabled={props.thinkingEnabled}
+                thinkingSupported={props.thinkingSupported}
+                thinkingEffort={props.thinkingEffort}
+                modelLabel={props.modelLabel}
+                onThinkingEnabledChange={props.onThinkingEnabledChange}
+                onThinkingEffortChange={props.onThinkingEffortChange}
+              />
+            </Box>
+          ) : tab === "problemBank" ? (
+            <Box
+              id="settings-panel-problemBank"
+              className="settings-tab-panel"
+              role="tabpanel"
+              aria-labelledby="settings-tab-problemBank"
+            >
+              <ProblemBankSettings />
+            </Box>
+          ) : tab === "general" ? (
+            <Box
+              id="settings-panel-general"
+              className="settings-tab-panel"
+              role="tabpanel"
+              aria-labelledby="settings-tab-general"
+            >
+              <GeneralSettings mcp={props.mcp} onRestartTour={props.onRestartTour} />
+            </Box>
+          ) : (
+            <Box
+              id="settings-panel-about"
+              className="settings-tab-panel"
+              role="tabpanel"
+              aria-labelledby="settings-tab-about"
+            >
+              <AboutSettings />
+            </Box>
+          )}
         </Box>
       </Box>
     </Stack>

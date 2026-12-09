@@ -6,83 +6,92 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const VERSION_FILES = [
-  "package.json",
-  "src-tauri/Cargo.toml",
-  "src-tauri/tauri.conf.json"
-];
+const VERSION_FILES = ["package.json", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json"];
 const COMMIT_FILES = [...VERSION_FILES, "src-tauri/Cargo.lock", "website/src/site.ts"];
 
-const options = parseArgs(process.argv.slice(2));
+export const RELEASE_CHECK_COMMANDS = [
+  ["bun", ["run", "quality:check"]],
+  ["cargo", ["fmt", "--manifest-path", "src-tauri/Cargo.toml", "--check"]],
+  ["bun", ["run", "tauri:prepare"]],
+  ["cargo", ["clippy", "--manifest-path", "src-tauri/Cargo.toml", "--all-targets", "--", "-D", "warnings"]],
+  ["cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml"]],
+  ["bun", ["test", "./tests"]],
+];
 
-if (options.help) {
-  printHelp();
-  process.exit(0);
+export function r2ManifestFilename(tag) {
+  return tag.includes("-") ? "preview.json" : "latest.json";
 }
 
-const version = normalizeVersion(options.version);
-if (!version) fail("Usage: bun run release -- --version X.Y.Z [options]");
+function main() {
+  const options = parseArgs(process.argv.slice(2));
 
-const tag = `v${version}`;
-const current = readVersions();
-console.log(`Current versions: ${current.join(", ")}`);
-console.log(`Target version:   ${version}`);
+  if (options.help) {
+    printHelp();
+    process.exit(0);
+  }
 
-if (version === current[0]) {
-  fail(`Target version ${version} is already current; choose a new release version.`);
+  const version = normalizeVersion(options.version);
+  if (!version) fail("Usage: bun run release -- --version X.Y.Z [options]");
+
+  const tag = `v${version}`;
+  const current = readVersions();
+  console.log(`Current versions: ${current.join(", ")}`);
+  console.log(`Target version:   ${version}`);
+
+  if (version === current[0]) {
+    fail(`Target version ${version} is already current; choose a new release version.`);
+  }
+
+  if (options.push && !options.tag) {
+    fail("--push requires --tag so a GitHub Release can be triggered explicitly.");
+  }
+
+  if (options.commit || options.tag || options.push) {
+    assertVersionFilesUntouched();
+  }
+
+  if (options.tag || options.push) {
+    assertReleaseWorktreeIsSafe();
+    assertOnMaster();
+    assertTagAvailable(tag);
+  }
+
+  if (options.dryRun) {
+    console.log("Dry run: no files, commits, tags, or remotes will be changed.");
+    if (!options.skipChecks) runChecks(true);
+    if (options.commit) console.log(`Would commit: chore(release): ${tag}`);
+    if (options.tag) console.log(`Would create annotated tag: ${tag}`);
+    if (options.push) console.log(`Would push master and ${tag} to origin.`);
+    process.exit(0);
+  }
+
+  writeVersionFiles(version);
+  run("node", ["website/scripts/sync-version.mjs"]);
+
+  if (!options.skipChecks) runChecks(false);
+
+  if (options.commit) {
+    run("git", ["commit", "--only", ...COMMIT_FILES, "-m", `chore(release): ${tag}`]);
+  }
+
+  if (options.tag) {
+    assertReleaseWorktreeIsSafe();
+    run("git", ["tag", "-a", tag, "-m", `Release ${tag}`]);
+  }
+
+  if (options.push) {
+    const releaseSha = gitOutput(["rev-parse", "HEAD"]);
+    run("git", ["push", "origin", "HEAD:master"]);
+    run("git", ["push", "origin", tag]);
+    console.log(`Release trigger pushed: ${tag}`);
+    if (options.watch) watchAndVerifyRelease({ releaseSha, tag, version });
+  } else {
+    console.log("Release files prepared locally. Use --commit --tag --push to trigger GitHub Actions.");
+  }
 }
 
-if (options.push && !options.tag) {
-  fail("--push requires --tag so a GitHub Release can be triggered explicitly.");
-}
-
-if (options.commit || options.tag || options.push) {
-  assertVersionFilesUntouched();
-}
-
-if (options.tag || options.push) {
-  assertReleaseWorktreeIsSafe();
-  assertOnMaster();
-  assertTagAvailable(tag);
-}
-
-if (options.dryRun) {
-  console.log("Dry run: no files, commits, tags, or remotes will be changed.");
-  if (!options.skipChecks) runChecks(true);
-  if (options.commit) console.log(`Would commit: chore(release): ${tag}`);
-  if (options.tag) console.log(`Would create annotated tag: ${tag}`);
-  if (options.push) console.log(`Would push master and ${tag} to origin.`);
-  process.exit(0);
-}
-
-writeVersionFiles(version);
-run("node", ["website/scripts/sync-version.mjs"]);
-
-if (!options.skipChecks) runChecks(false);
-
-if (options.commit) {
-  run("git", [
-    "commit",
-    "--only",
-    ...COMMIT_FILES,
-    "-m",
-    `chore(release): ${tag}`
-  ]);
-}
-
-if (options.tag) {
-  assertReleaseWorktreeIsSafe();
-  run("git", ["tag", "-a", tag, "-m", `Release ${tag}`]);
-}
-
-if (options.push) {
-  const releaseSha = gitOutput(["rev-parse", "HEAD"]);
-  run("git", ["push", "origin", "HEAD:master"]);
-  run("git", ["push", "origin", tag]);
-  console.log(`Release trigger pushed: ${tag}`);
-  if (options.watch) watchAndVerifyRelease({ releaseSha, tag, version });
-} else {
-  console.log("Release files prepared locally. Use --commit --tag --push to trigger GitHub Actions.");
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  main();
 }
 
 function parseArgs(argv) {
@@ -94,7 +103,7 @@ function parseArgs(argv) {
     skipChecks: false,
     tag: false,
     watch: true,
-    version: null
+    version: null,
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -126,16 +135,14 @@ function parseArgs(argv) {
 function normalizeVersion(value) {
   if (typeof value !== "string") return null;
   const normalized = value.trim().replace(/^v/, "");
-  return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(normalized)
-    ? normalized
-    : null;
+  return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(normalized) ? normalized : null;
 }
 
 function readVersions() {
   const packageVersion = JSON.parse(readFile("package.json")).version;
   const cargoVersion = readFile("src-tauri/Cargo.toml").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
   const lockVersion = readFile("src-tauri/Cargo.lock").match(
-    /\[\[package\]\]\nname = "geochat-desktop-tauri"\nversion = "([^"]+)"/
+    /\[\[package\]\]\nname = "geochat-desktop-tauri"\nversion = "([^"]+)"/,
   )?.[1];
   const tauriVersion = JSON.parse(readFile("src-tauri/tauri.conf.json")).version;
 
@@ -156,7 +163,7 @@ function writeVersionFiles(nextVersion) {
     readFile("package.json"),
     /("version"\s*:\s*")([^"]+)(")/,
     `$1${nextVersion}$3`,
-    "package.json"
+    "package.json",
   );
   writeFileSync(packagePath, packageUpdated, "utf8");
 
@@ -165,7 +172,7 @@ function writeVersionFiles(nextVersion) {
     readFile("src-tauri/Cargo.toml"),
     /(^version\s*=\s*")([^"]+)(")/m,
     `$1${nextVersion}$3`,
-    "src-tauri/Cargo.toml"
+    "src-tauri/Cargo.toml",
   );
   writeFileSync(cargoPath, cargoUpdated, "utf8");
 
@@ -174,7 +181,7 @@ function writeVersionFiles(nextVersion) {
     readFile("src-tauri/Cargo.lock"),
     /(\[\[package\]\]\nname = "geochat-desktop-tauri"\nversion = ")([^"]+)(")/,
     `$1${nextVersion}$3`,
-    "src-tauri/Cargo.lock"
+    "src-tauri/Cargo.lock",
   );
   writeFileSync(lockPath, lockUpdated, "utf8");
 
@@ -183,7 +190,7 @@ function writeVersionFiles(nextVersion) {
     readFile("src-tauri/tauri.conf.json"),
     /("version"\s*:\s*")([^"]+)(")/,
     `$1${nextVersion}$3`,
-    "src-tauri/tauri.conf.json"
+    "src-tauri/tauri.conf.json",
   );
   writeFileSync(tauriPath, tauriUpdated, "utf8");
 
@@ -198,7 +205,7 @@ function replaceOnce(source, pattern, replacement, file) {
 function assertVersionFilesUntouched() {
   const result = spawnSync("git", ["diff", "--quiet", "HEAD", "--", ...COMMIT_FILES], {
     cwd: ROOT,
-    stdio: "ignore"
+    stdio: "ignore",
   });
   if (result.status !== 0) {
     fail("One or more release version files already have local changes. Commit or revert them first.");
@@ -208,7 +215,7 @@ function assertVersionFilesUntouched() {
 function assertReleaseWorktreeIsSafe() {
   const result = spawnSync("git", ["status", "--porcelain"], {
     cwd: ROOT,
-    encoding: "utf8"
+    encoding: "utf8",
   });
   if (result.status !== 0) fail(result.stderr || "Could not inspect Git status.");
   if (result.stdout.trim()) {
@@ -218,38 +225,34 @@ function assertReleaseWorktreeIsSafe() {
 
 function assertOnMaster() {
   const branch = gitOutput(["branch", "--show-current"]);
-  if (branch !== "master") fail(`Release tags must be created from master (currently on ${branch || "detached HEAD"}).`);
+  if (branch !== "master")
+    fail(`Release tags must be created from master (currently on ${branch || "detached HEAD"}).`);
 }
 
 function assertTagAvailable(tagName) {
   const local = spawnSync("git", ["rev-parse", "--verify", `refs/tags/${tagName}`], {
     cwd: ROOT,
-    stdio: "ignore"
+    stdio: "ignore",
   });
   if (local.status === 0) fail(`Tag ${tagName} already exists locally.`);
 
   const remote = spawnSync("git", ["ls-remote", "--exit-code", "--tags", "origin", `refs/tags/${tagName}`], {
     cwd: ROOT,
-    stdio: "ignore"
+    stdio: "ignore",
   });
   if (remote.status === 0) fail(`Tag ${tagName} already exists on origin.`);
   if (remote.status !== 2) fail(`Could not verify whether ${tagName} exists on origin.`);
 }
 
 function runChecks(dryRun) {
-  const commands = [
-    ["bun", ["run", "typecheck"]],
-    ["bun", ["run", "tauri:prepare"]],
-    ["bun", ["run", "tauri:check"]],
-    ["bun", ["test", "tests"]]
-  ];
-
   if (dryRun) {
-    for (const [command, commandArgs] of commands) console.log(`Would run: ${command} ${commandArgs.join(" ")}`);
+    for (const [command, commandArgs] of RELEASE_CHECK_COMMANDS) {
+      console.log(`Would run: ${command} ${commandArgs.join(" ")}`);
+    }
     return;
   }
 
-  for (const [command, commandArgs] of commands) run(command, commandArgs);
+  for (const [command, commandArgs] of RELEASE_CHECK_COMMANDS) run(command, commandArgs);
 }
 
 function run(command, commandArgs) {
@@ -290,18 +293,11 @@ function githubRepoSlug(remoteUrl) {
 function waitForRun(workflow, headSha, repo, timeoutSeconds) {
   const deadline = Date.now() + timeoutSeconds * 1000;
   while (Date.now() < deadline) {
-    const output = capture("gh", [
-      "run",
-      "list",
-      "--repo",
-      repo,
-      "--workflow",
-      workflow,
-      "--limit",
-      "20",
-      "--json",
-      "databaseId,headSha"
-    ], { allowFailure: true });
+    const output = capture(
+      "gh",
+      ["run", "list", "--repo", repo, "--workflow", workflow, "--limit", "20", "--json", "databaseId,headSha"],
+      { allowFailure: true },
+    );
     if (output) {
       try {
         const runs = JSON.parse(output);
@@ -321,15 +317,7 @@ function watchRun(runId, repo) {
 }
 
 function verifyGithubRelease(tag, repo) {
-  const output = capture("gh", [
-    "release",
-    "view",
-    tag,
-    "--repo",
-    repo,
-    "--json",
-    "isDraft,assets,url"
-  ]);
+  const output = capture("gh", ["release", "view", tag, "--repo", repo, "--json", "isDraft,assets,url"]);
   const release = JSON.parse(output);
   if (release.isDraft) fail(`GitHub Release ${tag} is still a draft.`);
   const names = (release.assets ?? []).map((asset) => asset.name ?? "");
@@ -339,13 +327,15 @@ function verifyGithubRelease(tag, repo) {
 }
 
 function verifyR2Manifest(tag, version) {
-  const base = process.env.GEOCHAT_DOWNLOADS_BASE_URL ?? process.env.DOWNLOADS_BASE_URL ?? process.env.VITE_DOWNLOADS_BASE;
+  const base =
+    process.env.GEOCHAT_DOWNLOADS_BASE_URL ?? process.env.DOWNLOADS_BASE_URL ?? process.env.VITE_DOWNLOADS_BASE;
   if (!base) {
     console.log("Notice: R2 manifest verification skipped; set GEOCHAT_DOWNLOADS_BASE_URL to verify it after Actions.");
     return;
   }
 
-  const url = `${trimTrailingSlash(base)}/latest.json`;
+  const manifestName = r2ManifestFilename(tag);
+  const url = `${trimTrailingSlash(base)}/${manifestName}`;
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
     const payload = tryFetchJson(url);
@@ -354,14 +344,14 @@ function verifyR2Manifest(tag, version) {
         ? payload.assets.filter((asset) => /\.(dmg|exe|msi)$/i.test(asset?.name ?? ""))
         : [];
       if (installers.length > 0) {
-        console.log(`R2 manifest ready: ${tag} (${installers.length} installer assets)`);
+        console.log(`R2 ${manifestName} ready: ${tag} (${installers.length} installer assets)`);
         return;
       }
     }
-    console.log("Waiting for R2 latest.json to propagate...");
+    console.log(`Waiting for R2 ${manifestName} to propagate...`);
     sleep(10);
   }
-  fail(`R2 latest.json is not synchronized with ${tag}: ${url}`);
+  fail(`R2 ${manifestName} is not synchronized with ${tag}: ${url}`);
 }
 
 function verifyWebsite(version) {
@@ -391,10 +381,7 @@ function verifyWebsite(version) {
 }
 
 function deployedScriptsIncludeVersion(pageUrl, html, version) {
-  const scriptSources = Array.from(
-    html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi),
-    (match) => match[1]
-  );
+  const scriptSources = Array.from(html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi), (match) => match[1]);
   return scriptSources.some((source) => {
     const scriptUrl = new URL(source, pageUrl).toString();
     return tryFetchText(scriptUrl)?.includes(version);
@@ -413,7 +400,7 @@ function tryFetchJson(url) {
 
 function tryFetchText(url) {
   const output = capture("curl", ["-fsSL", "--retry", "3", "--connect-timeout", "5", "--max-time", "30", url], {
-    allowFailure: true
+    allowFailure: true,
   });
   return output;
 }
@@ -425,7 +412,7 @@ function trimTrailingSlash(value) {
 function sleep(seconds) {
   spawnSync(process.execPath, ["-e", `setTimeout(() => {}, ${seconds * 1000})`], {
     cwd: ROOT,
-    stdio: "ignore"
+    stdio: "ignore",
   });
 }
 
@@ -433,7 +420,7 @@ function capture(command, commandArgs, { allowFailure = false } = {}) {
   const result = spawnSync(command, commandArgs, {
     cwd: ROOT,
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"]
+    stdio: ["ignore", "pipe", "pipe"],
   });
   if (result.status !== 0) {
     if (allowFailure) return "";
@@ -469,7 +456,7 @@ Options:
   --push               Push master and the tag (requires --tag)
   --no-watch            Do not wait for Actions or verify release outputs after pushing
   --dry-run            Show actions without changing files, Git, or remotes
-  --skip-checks        Skip oss/typecheck/tauri-check/test validation
+  --skip-checks        Skip quality:check/Rust/test validation
   --help, -h           Show this help
 
 Examples:

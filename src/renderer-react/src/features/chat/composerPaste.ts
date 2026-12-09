@@ -4,10 +4,7 @@ type ClipboardFileItem = {
   getAsFile: () => File | null;
 };
 
-export function imageFilesFromClipboard(input: {
-  items: Iterable<ClipboardFileItem>;
-  files: Iterable<File>;
-}) {
+export function imageFilesFromClipboard(input: { items: Iterable<ClipboardFileItem>; files: Iterable<File> }) {
   const itemFiles = Array.from(input.items).flatMap((item) => {
     if (item.kind !== "file" || !item.type.startsWith("image/")) return [];
     const file = item.getAsFile();

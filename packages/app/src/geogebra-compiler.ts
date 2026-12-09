@@ -13,7 +13,10 @@ export function compileGeometryPlanToGeoGebra(plan: GeometryPlan): GeoGebraCompi
   return { commands, warnings };
 }
 
-export function compileGeometryPlanToExecuteArgs(plan: GeometryPlan, locale?: FunctionCallLocale | null): ExecuteGeoGebraCommandsArgs {
+export function compileGeometryPlanToExecuteArgs(
+  plan: GeometryPlan,
+  locale?: FunctionCallLocale | null,
+): ExecuteGeoGebraCommandsArgs {
   const compilation = compileGeometryPlanToGeoGebra(plan);
   const english = locale === "en-US";
   return {
@@ -23,13 +26,16 @@ export function compileGeometryPlanToExecuteArgs(plan: GeometryPlan, locale?: Fu
     intendedOutcome:
       plan.verificationTargets.map((target) => verificationTargetSummary(target, locale)).join(english ? "; " : "；") ||
       (english ? "Complete the GeoGebra construction plan." : "完成 GeoGebra 构造计划。"),
-    nextExpectedAction: "getCanvasContext"
+    nextExpectedAction: "getCanvasContext",
   };
 }
 
 function compileConstructionStep(step: ConstructionStep, warnings: string[]) {
   if (step.kind === "create_point") {
-    return [`${step.output} = (${formatNumber(step.coordinates[0])}, ${formatNumber(step.coordinates[1])})`, ...captionCommands(step.output, step.label)];
+    return [
+      `${step.output} = (${formatNumber(step.coordinates[0])}, ${formatNumber(step.coordinates[1])})`,
+      ...captionCommands(step.output, step.label),
+    ];
   }
   if (step.kind === "create_function_graph") {
     return [`${step.output}(x) = ${step.expression}`, ...captionCommands(step.output, step.label)];
@@ -38,10 +44,15 @@ function compileConstructionStep(step: ConstructionStep, warnings: string[]) {
     return [`${step.output} = Intersect(${step.left}, ${step.right})`, ...captionCommands(step.output, step.label)];
   }
   if (step.kind === "create_ellipse_from_foci_and_point") {
-    return [`${step.output} = Ellipse(${step.focusA}, ${step.focusB}, ${step.point})`, ...captionCommands(step.output, step.label)];
+    return [
+      `${step.output} = Ellipse(${step.focusA}, ${step.focusB}, ${step.point})`,
+      ...captionCommands(step.output, step.label),
+    ];
   }
   if (step.kind === "mark_parabola_vertex") {
-    warnings.push("Parabola vertex compilation uses Extremum; non-polynomial inputs may need a recipe-specific verifier.");
+    warnings.push(
+      "Parabola vertex compilation uses Extremum; non-polynomial inputs may need a recipe-specific verifier.",
+    );
     return [`${step.output} = Extremum(${step.parabola})`, ...captionCommands(step.output, step.label)];
   }
   if (step.kind === "set_caption") {
@@ -51,7 +62,9 @@ function compileConstructionStep(step: ConstructionStep, warnings: string[]) {
 }
 
 function captionCommands(objectName: string, caption: string | undefined) {
-  return caption ? [`SetCaption(${objectName}, "${escapeGeoGebraString(caption)}")`, `ShowLabel(${objectName}, true)`] : [];
+  return caption
+    ? [`SetCaption(${objectName}, "${escapeGeoGebraString(caption)}")`, `ShowLabel(${objectName}, true)`]
+    : [];
 }
 
 function compilePresentationCommands(plan: GeometryPlan, existingCommands: string[]) {
@@ -87,7 +100,10 @@ function escapeGeoGebraString(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-function verificationTargetSummary(target: GeometryPlan["verificationTargets"][number], locale?: FunctionCallLocale | null) {
+function verificationTargetSummary(
+  target: GeometryPlan["verificationTargets"][number],
+  locale?: FunctionCallLocale | null,
+) {
   if (locale === "en-US") {
     if (target.kind === "object_exists") return `Confirm ${target.object} was created`;
     if (target.kind === "object_type") return `Confirm ${target.object} has type ${target.expected}`;

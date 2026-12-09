@@ -1,13 +1,14 @@
-import { CircleCheckIcon, CloudDownloadIcon, CloudSyncIcon, DownloadIcon, LibraryBigIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Box,
-  CircularProgress,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+  CircleCheckIcon,
+  CloudDownloadIcon,
+  CloudSyncIcon,
+  DownloadIcon,
+  LibraryBigIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Box, CircularProgress, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import type { ProblemImportResponse, ProblemSetSummary } from "@geochat-ai/app/problem-bank";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import type {
@@ -17,6 +18,7 @@ import type {
 } from "../../../../../shared/desktop-api";
 import { useTranslation } from "react-i18next";
 import { desktopProblemBankApi } from "../problemBankDesktop";
+import { invalidateProblemBankSession } from "../../problem-bank/problemBankStore";
 import { backendAuthToken, backendOrigin } from "../runtime";
 import { fetchProblemSets, reindexProblemBank } from "./problemBankApi";
 
@@ -95,11 +97,14 @@ export function ProblemBankSettings() {
         setCatalog(null);
         return;
       }
-      void api.getProblemBankCatalog().then((nextCatalog) => {
-        if (!disposed) setCatalog(nextCatalog);
-      }).catch((caughtError) => {
-        logger.warn("cloud_catalog_refresh_failed", "PROBLEM_BANK_CLOUD_REFRESH_FAILED", { error: caughtError });
-      });
+      void api
+        .getProblemBankCatalog()
+        .then((nextCatalog) => {
+          if (!disposed) setCatalog(nextCatalog);
+        })
+        .catch((caughtError) => {
+          logger.warn("cloud_catalog_refresh_failed", "PROBLEM_BANK_CLOUD_REFRESH_FAILED", { error: caughtError });
+        });
     });
     const unsubscribeDownload = api.onProblemBankDownloadState((state) => {
       if (disposed) return;
@@ -117,6 +122,7 @@ export function ProblemBankSettings() {
     setError(null);
     try {
       const result = await reindexProblemBank(backendOrigin(), backendAuthToken());
+      invalidateProblemBankSession();
       setLastImport(result);
       await load();
     } catch (caughtError) {
@@ -135,6 +141,7 @@ export function ProblemBankSettings() {
     setCacheError(null);
     try {
       await api.syncProblemBankMetadata();
+      invalidateProblemBankSession();
       const nextCatalog = await api.getProblemBankCatalog();
       setCatalog(nextCatalog);
     } catch (caughtError) {
@@ -151,6 +158,7 @@ export function ProblemBankSettings() {
     setCacheError(null);
     try {
       const next = await api.downloadProblemBank(bankSlug);
+      invalidateProblemBankSession();
       setDownloadStates((current) => ({ ...current, [next.bankSlug]: next }));
     } catch (caughtError) {
       logger.warn("bank_download_failed", "PROBLEM_BANK_DOWNLOAD_FAILED", { error: caughtError, bankSlug });
@@ -161,8 +169,9 @@ export function ProblemBankSettings() {
   const loading = loadState === "loading";
   const cloudSets = catalog?.banks ?? [];
   const totalSets = sets.length + cloudSets.length;
-  const totalEntries = sets.reduce((total, set) => total + set.problemCount, 0)
-    + cloudSets.reduce((total, set) => total + set.problemCount, 0);
+  const totalEntries =
+    sets.reduce((total, set) => total + set.problemCount, 0) +
+    cloudSets.reduce((total, set) => total + set.problemCount, 0);
   const busy = loading || syncing || cloudSyncing;
 
   return (
@@ -230,7 +239,9 @@ export function ProblemBankSettings() {
 
         {cacheError ? (
           <Box className="settings-problem-bank-notice" role="status">
-            <Typography variant="body2" color="error.main">{cacheError}</Typography>
+            <Typography variant="body2" color="error.main">
+              {cacheError}
+            </Typography>
           </Box>
         ) : null}
 
@@ -271,9 +282,11 @@ export function ProblemBankSettings() {
               <CloudProblemSetRow
                 key={`${catalog?.releaseId}:${set.bankSlug}`}
                 set={set}
-                downloadState={downloadStates[set.bankSlug]?.releaseId === catalog?.releaseId
-                  ? downloadStates[set.bankSlug]
-                  : undefined}
+                downloadState={
+                  downloadStates[set.bankSlug]?.releaseId === catalog?.releaseId
+                    ? downloadStates[set.bankSlug]
+                    : undefined
+                }
                 onDownload={downloadBank}
               />
             ))}
@@ -283,7 +296,6 @@ export function ProblemBankSettings() {
           </Box>
         )}
       </Box>
-
     </Box>
   );
 }
@@ -363,7 +375,11 @@ function CloudProblemSetRow({
           {description}
         </Typography>
         {downloadState ? (
-          <Typography className="settings-problem-set-download-status" variant="caption" color={downloadState.status === "error" ? "error.main" : "text.secondary"}>
+          <Typography
+            className="settings-problem-set-download-status"
+            variant="caption"
+            color={downloadState.status === "error" ? "error.main" : "text.secondary"}
+          >
             {downloading
               ? downloadState.totalBytes > 0
                 ? t("settings.problemBankDownloading", {
@@ -393,13 +409,19 @@ function CloudProblemSetRow({
               disabled={downloading || complete}
               onClick={() => void onDownload(set.bankSlug)}
             >
-              {downloading
-                ? <CircularProgress size={18} variant={downloadState?.totalBytes ? "determinate" : "indeterminate"} value={progress} />
-                : complete
-                  ? <CircleCheckIcon size={18} />
-                  : canResume
-                    ? <RotateCcwIcon size={18} />
-                    : <DownloadIcon size={18} />}
+              {downloading ? (
+                <CircularProgress
+                  size={18}
+                  variant={downloadState?.totalBytes ? "determinate" : "indeterminate"}
+                  value={progress}
+                />
+              ) : complete ? (
+                <CircleCheckIcon size={18} />
+              ) : canResume ? (
+                <RotateCcwIcon size={18} />
+              ) : (
+                <DownloadIcon size={18} />
+              )}
             </IconButton>
           </span>
         </Tooltip>

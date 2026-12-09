@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-const component = readFileSync(
-  new URL("../src/renderer-react/src/features/desktop/settings/ThinkingChainSettings.tsx", import.meta.url),
+const modelSettings = readFileSync(
+  new URL("../src/renderer-react/src/features/desktop/settings/ModelSettings.tsx", import.meta.url),
   "utf8"
 );
 const panel = readFileSync(
@@ -10,24 +10,20 @@ const panel = readFileSync(
   "utf8"
 );
 
-describe("thinking-chain settings", () => {
-  test("adds the reasoning module to the settings sidebar", () => {
-    expect(panel).toContain('"thinking", "general"');
-    expect(panel).toContain("<ThinkingChainSettings");
-    expect(panel).toContain("enabled={props.thinkingEnabled}");
-    expect(panel).toContain("supported={props.thinkingSupported}");
+describe("thinking settings in model module", () => {
+  test("wires interactive thinking state into ModelSettings from SettingsPanel", () => {
+    expect(panel).toContain("<ModelSettings");
+    expect(panel).toContain("thinkingEnabled={props.thinkingEnabled}");
+    expect(panel).toContain("thinkingSupported={props.thinkingSupported}");
+    expect(panel).toContain("thinkingEffort={props.thinkingEffort}");
   });
 
-  test("renders the current mode as an accessible SVG path", () => {
-    expect(component).toContain("<svg");
-    expect(component).toContain('role="img"');
-    expect(component).toContain("settings.thinkingDiagramTitle");
-    expect(component).toContain('mode === "extended"');
-    expect(component).toContain("thinking-chain-path--loop");
-    expect(component).toContain("directAnswer");
-  });
-
-  test("derives unsupported and disabled paths before effort", () => {
-    expect(component).toContain('const mode: DiagramMode = !supported ? "unsupported" : enabled ? effort : "off";');
+  test("exposes interactive switch and effort controls directly in ModelSettings", () => {
+    expect(modelSettings).toContain("settings.thinkingSectionTitle");
+    expect(modelSettings).toContain("disabled={!thinkingSupported}");
+    expect(modelSettings).toContain("<ToggleButtonGroup");
+    expect(modelSettings).toContain('(["light", "standard", "extended"] as const)');
+    expect(modelSettings).toContain("handleThinkingEnabledChange");
+    expect(modelSettings).toContain("handleThinkingEffortChange");
   });
 });

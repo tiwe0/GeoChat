@@ -1,10 +1,12 @@
 ---
+
 name: analytic-geometry-conic
 description: 高中解析几何、直线与圆、椭圆、双曲线、抛物线、轨迹和参数关系技能。
 category: high-school-analytic-geometry
 maturity: default
 tags: [解析几何, 直线, 圆, 椭圆, 双曲线, 抛物线, 轨迹]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawParabolaFocusDirectrix]
 ---
 
 # 解析几何与圆锥曲线

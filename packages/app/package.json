@@ -34,6 +34,10 @@
       "types": "./src/functioncalls.ts",
       "default": "./src/functioncalls.ts"
     },
+    "./geogebra-commands": {
+      "types": "./src/geogebra-commands.ts",
+      "default": "./src/geogebra-commands.ts"
+    },
     "./geometry": {
       "types": "./src/geometry.ts",
       "default": "./src/geometry.ts"
@@ -93,13 +97,17 @@
     "./request-correlation": {
       "types": "./src/request-correlation.ts",
       "default": "./src/request-correlation.ts"
+    },
+    "./skill-catalog": {
+      "types": "./src/skill-catalog.ts",
+      "default": "./src/skill-catalog.ts"
     }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --pretty"
   },
   "dependencies": {
-    "effect": "^3.21.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

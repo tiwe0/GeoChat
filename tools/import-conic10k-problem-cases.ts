@@ -48,12 +48,14 @@ writeFileSync(
     "",
     "Each split file is an array of GeoChat problem-case objects converted from the upstream Conic10K fields.",
     "The upstream dataset is MIT licensed; see `../LICENSE.Conic10K`.",
-    ""
-  ].join("\n")
+    "",
+  ].join("\n"),
 );
 
 console.log(`Imported Conic10K from ${datasetRoot} into ${outputDatasetRoot}`);
-console.log(`Counts: train=${counts.train}, dev=${counts.dev}, test=${counts.test}, total=${counts.train + counts.dev + counts.test}`);
+console.log(
+  `Counts: train=${counts.train}, dev=${counts.dev}, test=${counts.test}, total=${counts.train + counts.dev + counts.test}`,
+);
 
 function transformConic10kItem(item: Conic10kItem, split: Conic10kSplit, index: number) {
   const sourceItemId = `${split}-${String(index + 1).padStart(5, "0")}`;
@@ -70,7 +72,7 @@ function transformConic10kItem(item: Conic10kItem, split: Conic10kSplit, index: 
     "",
     "形式化信息：",
     `- 已知表达式：${factExpressions || "无"}`,
-    `- 待求表达式：${queryExpressions || "无"}`
+    `- 待求表达式：${queryExpressions || "无"}`,
   ];
 
   return {
@@ -80,13 +82,13 @@ function transformConic10kItem(item: Conic10kItem, split: Conic10kSplit, index: 
     input: {
       type: "text",
       text: promptParts.join("\n"),
-      imageRefs: []
+      imageRefs: [],
     },
     expected: {
       pipeline: "single_agent_react",
       problemType: "conic10k_analytic_geometry",
       answer,
-      artifacts: ["geogebra_commands", "solution_walkthrough", "teaching_explanation", "visual_explanation"]
+      artifacts: ["geogebra_commands", "solution_walkthrough", "teaching_explanation", "visual_explanation"],
     },
     split,
     taskType: "solve",
@@ -95,12 +97,12 @@ function transformConic10kItem(item: Conic10kItem, split: Conic10kSplit, index: 
       knownAnswer: answer,
       objects: [],
       relations: [],
-      notes: "Conic10K expressions are preserved in metadata for model/tool evaluation."
+      notes: "Conic10K expressions are preserved in metadata for model/tool evaluation.",
     },
     rubric: [
       "正确识别圆锥曲线、焦点、切线、交点、距离或表达式关系。",
       "给出可复核的代数推理或几何解释。",
-      "GeoGebra 画板应服务于题目关系验证，不应依赖颜色、线宽、字体等样式调整。"
+      "GeoGebra 画板应服务于题目关系验证，不应依赖颜色、线宽、字体等样式调整。",
     ],
     tags: ["conic10k", `conic10k-${split}`, "analytic-geometry", "conic-section", "visual-candidate"],
     difficulty: split === "train" ? "medium" : "hard",
@@ -126,8 +128,8 @@ function transformConic10kItem(item: Conic10kItem, split: Conic10kSplit, index: 
       queryExpressions,
       answerExpressions: answer,
       factSpans: parseJsonString(item.fact_spans),
-      querySpans: parseJsonString(item.query_spans)
-    }
+      querySpans: parseJsonString(item.query_spans),
+    },
   };
 }
 

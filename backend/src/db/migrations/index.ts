@@ -1,17 +1,13 @@
 import type { Database } from "bun:sqlite";
 import { initialMigration } from "./0001_initial";
+import { indexesAndConstraintsMigration } from "./0002_indexes_and_constraints";
 import type { SqliteMigration } from "./types";
 
-export const sqliteMigrations: readonly SqliteMigration[] = [
-  initialMigration
-];
+export const sqliteMigrations: readonly SqliteMigration[] = [initialMigration, indexesAndConstraintsMigration];
 
 export const latestSqliteSchemaVersion = sqliteMigrations.at(-1)?.version ?? 0;
 
-export function runSqliteMigrations(
-  sqlite: Database,
-  migrations: readonly SqliteMigration[] = sqliteMigrations,
-): void {
+export function runSqliteMigrations(sqlite: Database, migrations: readonly SqliteMigration[] = sqliteMigrations): void {
   assertMigrationSequence(migrations);
   if (!hasMigrationTable(sqlite) && hasUserSchema(sqlite)) {
     throw new Error("Unsupported unversioned SQLite schema. Start with an empty database.");
@@ -33,7 +29,12 @@ export function runSqliteMigrations(
   }
   for (const [index, row] of applied.entries()) {
     const migration = migrations[index];
-    if (!migration || migration.version !== row.version || migration.name !== row.name) {
+    const nameMatches = migration
+      ? migration.matchesRecordedName
+        ? migration.matchesRecordedName(row.name)
+        : migration.name === row.name
+      : false;
+    if (!migration || migration.version !== row.version || !nameMatches) {
       throw new Error(`Unsupported SQLite migration history at version ${row.version} (${row.name}).`);
     }
   }
@@ -43,37 +44,50 @@ export function runSqliteMigrations(
     if (appliedVersions.has(migration.version)) continue;
     sqlite.transaction(() => {
       migration.up(sqlite);
-      sqlite.query("INSERT INTO _geochat_schema_migrations (version, name, applied_at) VALUES (?, ?, ?)")
+      sqlite
+        .query("INSERT INTO _geochat_schema_migrations (version, name, applied_at) VALUES (?, ?, ?)")
         .run(migration.version, migration.name, Date.now());
     })();
   }
 }
 
 function hasMigrationTable(sqlite: Database): boolean {
-  return sqlite.query(`
+  return (
+    sqlite
+      .query(`
     SELECT 1
     FROM sqlite_schema
     WHERE type = 'table' AND name = '_geochat_schema_migrations'
-  `).get() !== null;
+  `)
+      .get() !== null
+  );
 }
 
 function hasUserSchema(sqlite: Database): boolean {
-  return sqlite.query(`
+  return (
+    sqlite
+      .query(`
     SELECT 1
     FROM sqlite_schema
     WHERE name NOT LIKE 'sqlite_%'
     LIMIT 1
-  `).get() !== null;
+  `)
+      .get() !== null
+  );
 }
 
 function hasSchemaOutsideMigrationTable(sqlite: Database): boolean {
-  return sqlite.query(`
+  return (
+    sqlite
+      .query(`
     SELECT 1
     FROM sqlite_schema
     WHERE name NOT LIKE 'sqlite_%'
       AND name <> '_geochat_schema_migrations'
     LIMIT 1
-  `).get() !== null;
+  `)
+      .get() !== null
+  );
 }
 
 function assertMigrationSequence(migrations: readonly SqliteMigration[]): void {

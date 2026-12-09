@@ -35,7 +35,8 @@ function describe(element: Element | null) {
   return {
     tag: element.tagName.toLowerCase(),
     ariaLabel: element.getAttribute("aria-label"),
-    fusionPanel: element.getAttribute("data-fusion-panel") ?? panelRoot(element)?.getAttribute("data-fusion-panel") ?? null,
+    fusionPanel:
+      element.getAttribute("data-fusion-panel") ?? panelRoot(element)?.getAttribute("data-fusion-panel") ?? null,
     tour: element.getAttribute("data-copilot-tour"),
     composerVariant: element.getAttribute("data-composer-variant"),
     text: (html.innerText || element.textContent || "").trim().slice(0, 240),
@@ -58,9 +59,11 @@ function setComposerText(document: Document, text: string) {
   if (setter) setter.call(input, text);
   else input.value = text;
   const InputEventConstructor = document.defaultView?.InputEvent;
-  input.dispatchEvent(InputEventConstructor
-    ? new InputEventConstructor("input", { bubbles: true, inputType: "insertText", data: text })
-    : new Event("input", { bubbles: true }));
+  input.dispatchEvent(
+    InputEventConstructor
+      ? new InputEventConstructor("input", { bubbles: true, inputType: "insertText", data: text })
+      : new Event("input", { bubbles: true }),
+  );
   input.focus({ preventScroll: true });
   return { text: input.value, focused: document.activeElement === input };
 }
@@ -75,12 +78,11 @@ function snapshot(document: Document) {
       role: element.getAttribute("data-message-role") ?? "unknown",
       text: (element.innerText || element.textContent || "").trim().slice(0, 2_000),
     }));
-  const liveRegions = Array.from(document.querySelectorAll<HTMLElement>("[aria-live]"))
-    .map((element) => ({
-      politeness: element.getAttribute("aria-live"),
-      role: element.getAttribute("role"),
-      text: (element.innerText || element.textContent || "").trim().slice(0, 500),
-    }));
+  const liveRegions = Array.from(document.querySelectorAll<HTMLElement>("[aria-live]")).map((element) => ({
+    politeness: element.getAttribute("aria-live"),
+    role: element.getAttribute("role"),
+    text: (element.innerText || element.textContent || "").trim().slice(0, 500),
+  }));
   const dialogs = Array.from(document.querySelectorAll<HTMLElement>("[role='dialog']"))
     .filter((element) => element.getClientRects().length > 0 && !element.closest("[aria-hidden='true']"))
     .map((element) => ({
@@ -91,12 +93,14 @@ function snapshot(document: Document) {
     }));
   return {
     mode: document.querySelector("[data-interaction-mode='fusion']") ? "fusion" : "window",
-    composer: composer ? {
-      variant: composer.getAttribute("data-composer-variant"),
-      text: input?.value ?? null,
-      focused: document.activeElement === input,
-      sendDisabled: send?.disabled ?? null,
-    } : null,
+    composer: composer
+      ? {
+          variant: composer.getAttribute("data-composer-variant"),
+          text: input?.value ?? null,
+          focused: document.activeElement === input,
+          sendDisabled: send?.disabled ?? null,
+        }
+      : null,
     messages,
     liveRegions,
     dialogs,
@@ -112,8 +116,9 @@ function cycleDialogFocus(document: Document, target: DesktopRealUiProbeTarget |
     `[data-fusion-panel='${target}'] [role='dialog'], [role='dialog'][data-fusion-panel='${target}']`,
   );
   if (!dialog) throw new Error(`The ${target} Fusion dialog was not found.`);
-  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-    .filter((element) => element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0);
+  const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0,
+  );
   const first = focusable[0];
   const last = focusable.at(-1);
   if (!first || !last) throw new Error(`The ${target} Fusion dialog has no focusable boundary.`);
@@ -123,7 +128,9 @@ function cycleDialogFocus(document: Document, target: DesktopRealUiProbeTarget |
   last.dispatchEvent(new KeyboardEventConstructor("keydown", { key: "Tab", bubbles: true, cancelable: true }));
   const forwardWrapped = document.activeElement === first;
   first.focus({ preventScroll: true });
-  first.dispatchEvent(new KeyboardEventConstructor("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+  first.dispatchEvent(
+    new KeyboardEventConstructor("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }),
+  );
   const backwardWrapped = document.activeElement === last;
   if (!forwardWrapped || !backwardWrapped) {
     throw new Error(`The ${target} Fusion dialog did not keep keyboard focus inside both boundaries.`);
@@ -140,12 +147,14 @@ function cycleDialogFocus(document: Document, target: DesktopRealUiProbeTarget |
 }
 
 function closeActiveDialog(document: Document) {
-  const dialog = Array.from(document.querySelectorAll<HTMLElement>("[role='dialog']"))
-    .find((element) => element.getClientRects().length > 0 && !element.closest("[aria-hidden='true']"));
+  const dialog = Array.from(document.querySelectorAll<HTMLElement>("[role='dialog']")).find(
+    (element) => element.getClientRects().length > 0 && !element.closest("[aria-hidden='true']"),
+  );
   if (!dialog) throw new Error("No active dialog was found.");
   const root = panelRoot(dialog) ?? dialog;
-  const closeButton = root.querySelector<HTMLButtonElement>("[data-fusion-panel-close]")
-    ?? dialog.querySelector<HTMLButtonElement>("button[aria-label]");
+  const closeButton =
+    root.querySelector<HTMLButtonElement>("[data-fusion-panel-close]") ??
+    dialog.querySelector<HTMLButtonElement>("button[aria-label]");
   if (!closeButton) throw new Error("The active dialog has no supported close control.");
   if (closeButton.disabled) throw new Error("The active dialog close control is disabled.");
   closeButton.click();
@@ -166,12 +175,21 @@ export function executeRestrictedDesktopUiProbe(
   }
   if (operation === "submit_composer") {
     const before = snapshot(document);
-    const button = click(document, "[data-geochat-composer='true'] button[data-copilot-tour$='send']", "The active composer send button");
+    const button = click(
+      document,
+      "[data-geochat-composer='true'] button[data-copilot-tour$='send']",
+      "The active composer send button",
+    );
     return { operation, button, before, after: snapshot(document) };
   }
   if (operation === "switch_mode") {
-    if (input.target !== "window" && input.target !== "fusion") throw new Error("switch_mode requires window or fusion as its target.");
-    const button = click(document, `[data-interaction-mode-toggle][data-target-mode='${input.target}']`, `The switch-to-${input.target} button`);
+    if (input.target !== "window" && input.target !== "fusion")
+      throw new Error("switch_mode requires window or fusion as its target.");
+    const button = click(
+      document,
+      `[data-interaction-mode-toggle][data-target-mode='${input.target}']`,
+      `The switch-to-${input.target} button`,
+    );
     return { operation, target: input.target, button };
   }
   if (operation === "open_fusion_panel") {

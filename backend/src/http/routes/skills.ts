@@ -1,8 +1,5 @@
-import type { DesktopAgentSkillCatalog } from "../../../../src/shared/skill-catalog";
-import {
-  filterBusinessReadyAgentSkills,
-  listAvailableAgentSkills,
-} from "../../agent/skills";
+import type { DesktopAgentSkillCatalog } from "@geochat-ai/app/skill-catalog";
+import { filterBusinessReadyAgentSkills, listAvailableAgentSkills } from "../../agent/skills";
 import { json } from "../response";
 
 export async function handleSkillCatalogRoute(request: Request, url: URL) {

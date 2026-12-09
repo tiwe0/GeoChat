@@ -1,10 +1,5 @@
 import type { ThreadMessageLike } from "@assistant-ui/react";
-import {
-  getToolName,
-  isToolUIPart,
-  type UIMessage,
-  type UIMessagePart,
-} from "ai";
+import { getToolName, isToolUIPart, type UIMessage, type UIMessagePart } from "ai";
 import { isInternalToolResultEcho } from "../chat/toolResultEcho";
 
 type AssistantUiContentPart = Exclude<ThreadMessageLike["content"], string>[number];
@@ -77,9 +72,7 @@ function toolArgs(input: unknown): JsonObject | undefined {
   if (input === null || typeof input !== "object" || Array.isArray(input)) return undefined;
   try {
     const cloned = JSON.parse(JSON.stringify(input)) as unknown;
-    return cloned !== null && typeof cloned === "object" && !Array.isArray(cloned)
-      ? cloned as JsonObject
-      : undefined;
+    return cloned !== null && typeof cloned === "object" && !Array.isArray(cloned) ? (cloned as JsonObject) : undefined;
   } catch {
     return undefined;
   }
@@ -118,20 +111,44 @@ function convertToolPart(
       isError: true,
     };
   }
+  if (part.state === "approval-responded" && part.approval?.approved === false) {
+    return {
+      ...common,
+      result: part.approval.reason ?? "Tool execution denied",
+      isError: true,
+    };
+  }
   return common;
 }
 
-function convertPart(messageId: string, part: UIMessagePart<any, any>, index: number): AssistantUiContentPart | undefined {
+function convertPart(
+  messageId: string,
+  part: UIMessagePart<any, any>,
+  index: number,
+): AssistantUiContentPart | undefined {
   if (part.type === "text") {
-    return { type: "text", text: part.text, ...(partStreamStatus(part.state) ? { status: partStreamStatus(part.state) } : {}) };
+    return {
+      type: "text",
+      text: part.text,
+      ...(partStreamStatus(part.state) ? { status: partStreamStatus(part.state) } : {}),
+    };
   }
   if (part.type === "reasoning") {
-    return { type: "reasoning", text: part.text, ...(partStreamStatus(part.state) ? { status: partStreamStatus(part.state) } : {}) };
+    return {
+      type: "reasoning",
+      text: part.text,
+      ...(partStreamStatus(part.state) ? { status: partStreamStatus(part.state) } : {}),
+    };
   }
   if (part.type === "file") {
     return part.mediaType.startsWith("image/")
       ? { type: "image", image: part.url, ...(part.filename ? { filename: part.filename } : {}) }
-      : { type: "file", data: part.url, mimeType: part.mediaType, ...(part.filename ? { filename: part.filename } : {}) };
+      : {
+          type: "file",
+          data: part.url,
+          mimeType: part.mediaType,
+          ...(part.filename ? { filename: part.filename } : {}),
+        };
   }
   if (part.type === "reasoning-file") {
     return { type: "file", data: part.url, mimeType: part.mediaType };

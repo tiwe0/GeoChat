@@ -4,7 +4,8 @@ import { assertGeoGebraNonceRuntime } from "./lib/geogebra-nonce-contract.mjs";
 
 const vendorDir = resolve("dist/vendor");
 const geogebraVendorDir = resolve(vendorDir, "geogebra");
-const agentSkillsDir = resolve("dist/agent-skills");
+const agentSkillsDir = resolve(vendorDir, "agent-skills");
+const legacyAgentSkillsDir = resolve("dist/agent-skills");
 
 function stripJavaScriptSourceMaps(root) {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
@@ -24,7 +25,7 @@ function stripJavaScriptSourceMaps(root) {
 }
 
 rmSync(vendorDir, { recursive: true, force: true });
-rmSync(agentSkillsDir, { recursive: true, force: true });
+rmSync(legacyAgentSkillsDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
 mkdirSync(agentSkillsDir, { recursive: true });
 cpSync(resolve("vendor/geogebra"), geogebraVendorDir, { recursive: true });

@@ -1,9 +1,6 @@
 import { AuiIf, MessagePrimitive, ThreadPrimitive, type MessageState } from "@assistant-ui/react";
 import type { ReactNode } from "react";
-import {
-  GeoChatMessageContent,
-  type GeoChatMessageSurface,
-} from "./GeoChatMessageParts";
+import { GeoChatMessageContent, type GeoChatMessageSurface } from "./GeoChatMessageParts";
 
 export type GeoChatThreadClassNames = {
   root?: string;
@@ -37,11 +34,7 @@ export function GeoChatMessage({
       data-message-role={role}
       data-message-surface={surface}
     >
-      <GeoChatMessageContent
-        className={contentClassName}
-        showDisplayTools={showDisplayTools}
-        surface={surface}
-      />
+      <GeoChatMessageContent className={contentClassName} showDisplayTools={showDisplayTools} surface={surface} />
     </MessagePrimitive.Root>
   );
 }
@@ -92,20 +85,14 @@ export function GeoChatThread({
       role={ariaLabel ? "region" : undefined}
       aria-label={ariaLabel}
     >
-      <ThreadPrimitive.Viewport
-        autoScroll={autoScroll}
-        turnAnchor={turnAnchor}
-        className={classNames.viewport}
-      >
+      <ThreadPrimitive.Viewport autoScroll={autoScroll} turnAnchor={turnAnchor} className={classNames.viewport}>
         <AuiIf condition={(state) => state.thread.isEmpty}>{empty}</AuiIf>
         <ThreadPrimitive.Messages>
-          {({ message }) => renderMessage ? renderMessage(message) : defaultMessage(message)}
+          {({ message }) => (renderMessage ? renderMessage(message) : defaultMessage(message))}
         </ThreadPrimitive.Messages>
         {children}
         {footer && (
-          <ThreadPrimitive.ViewportFooter className={classNames.footer}>
-            {footer}
-          </ThreadPrimitive.ViewportFooter>
+          <ThreadPrimitive.ViewportFooter className={classNames.footer}>{footer}</ThreadPrimitive.ViewportFooter>
         )}
       </ThreadPrimitive.Viewport>
     </ThreadPrimitive.Root>

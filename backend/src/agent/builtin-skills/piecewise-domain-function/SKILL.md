@@ -1,4 +1,5 @@
 ---
+
 name: piecewise-domain-function
 description: 分段函数、定义域限制、端点开闭、间断点和局部图像比较技能。
 category: middle-high-school-functions

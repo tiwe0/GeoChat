@@ -14,7 +14,7 @@ const nativeConsole = {
 
 function normalizeLogMessage(message: unknown) {
   const sanitized = sanitizeLogContext({ message }).message;
-  const text = typeof sanitized === "string" ? sanitized : JSON.stringify(sanitized) ?? String(sanitized);
+  const text = typeof sanitized === "string" ? sanitized : (JSON.stringify(sanitized) ?? String(sanitized));
   return text.slice(0, MAX_RENDERER_LOG_CHARS);
 }
 
@@ -23,12 +23,14 @@ function write(level: DesktopLogLevel, message: unknown) {
   if (!api) return;
   void api.writeAppLog(level, normalizeLogMessage(message)).catch(() => {
     // The logging transport cannot report its own failure through itself.
-    nativeConsole.error(JSON.stringify({
-      module: "desktop.logging",
-      event: "transport_failed",
-      severity: "error",
-      errorCode: "DESKTOP_LOG_TRANSPORT_FAILED",
-    }));
+    nativeConsole.error(
+      JSON.stringify({
+        module: "desktop.logging",
+        event: "transport_failed",
+        severity: "error",
+        errorCode: "DESKTOP_LOG_TRANSPORT_FAILED",
+      }),
+    );
   });
 }
 

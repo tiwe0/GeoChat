@@ -40,11 +40,13 @@ export function isDesktopConfigStorageQuotaError(error: unknown): boolean {
   return candidate.name === "QuotaExceededError" || candidate.code === 22 || candidate.code === 1014;
 }
 
-const SENSITIVE_CONFIG_KEY = /(?:["']\s*[^"']*(?:api[_-]?key|secret|token|authorization|password|private[_-]?key|access[_-]?key|cookie)[^"']*["']|(?:^|[,{]\s*)(?:api[_-]?key|secret|token|authorization|password|private[_-]?key|access[_-]?key|cookie))\s*:/i;
+const SENSITIVE_CONFIG_KEY =
+  /(?:["']\s*[^"']*(?:api[_-]?key|secret|token|authorization|password|private[_-]?key|access[_-]?key|cookie)[^"']*["']|(?:^|[,{]\s*)(?:api[_-]?key|secret|token|authorization|password|private[_-]?key|access[_-]?key|cookie))\s*:/i;
 
 function malformedConfigMayContainSensitiveData(rawJson: string) {
   const decodedKeyEscapes = rawJson.replace(/\\u([\da-f]{4})/gi, (_match, hex: string) =>
-    String.fromCharCode(Number.parseInt(hex, 16)));
+    String.fromCharCode(Number.parseInt(hex, 16)),
+  );
   return SENSITIVE_CONFIG_KEY.test(decodedKeyEscapes);
 }
 
@@ -57,7 +59,15 @@ function configFieldIssues(value: Record<string, unknown>) {
   const expectRecord = (field: string) => {
     if (!isRecord(value[field])) issues.push(field);
   };
-  for (const field of ["model", "visionModel", "providerCredentials", "customProvider", "skills", "interaction", "debug"]) {
+  for (const field of [
+    "model",
+    "visionModel",
+    "providerCredentials",
+    "customProvider",
+    "skills",
+    "interaction",
+    "debug",
+  ]) {
     expectRecord(field);
   }
   if (value.locale !== "zh-CN" && value.locale !== "en-US") issues.push("locale");
@@ -98,7 +108,10 @@ function configFieldIssues(value: Record<string, unknown>) {
   if (isRecord(skills)) {
     if (typeof skills.enabled !== "boolean") issues.push("skills.enabled");
     if (typeof skills.autoActivate !== "boolean") issues.push("skills.autoActivate");
-    if (!Array.isArray(skills.enabledSkillNames) || skills.enabledSkillNames.some((entry) => typeof entry !== "string")) {
+    if (
+      !Array.isArray(skills.enabledSkillNames) ||
+      skills.enabledSkillNames.some((entry) => typeof entry !== "string")
+    ) {
       issues.push("skills.enabledSkillNames");
     }
     if (!VISUAL_PROFILE_NAMES.includes(skills.visualProfile as VisualProfileName)) issues.push("skills.visualProfile");
@@ -116,12 +129,12 @@ function configFieldIssues(value: Record<string, unknown>) {
     } else {
       customProvider.models.forEach((model, index) => {
         if (
-          !isRecord(model)
-          || typeof model.name !== "string"
-          || !model.name.trim()
-          || typeof model.callName !== "string"
-          || !model.callName.trim()
-          || (model.supportsImages !== undefined && typeof model.supportsImages !== "boolean")
+          !isRecord(model) ||
+          typeof model.name !== "string" ||
+          !model.name.trim() ||
+          typeof model.callName !== "string" ||
+          !model.callName.trim() ||
+          (model.supportsImages !== undefined && typeof model.supportsImages !== "boolean")
         ) {
           issues.push(`customProvider.models.${index}`);
         }
@@ -132,7 +145,8 @@ function configFieldIssues(value: Record<string, unknown>) {
 }
 
 function defaultQuarantineId() {
-  const suffix = typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : String(Date.now());
+  const suffix =
+    typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID() : String(Date.now());
   return `${Date.now()}-${suffix}`;
 }
 

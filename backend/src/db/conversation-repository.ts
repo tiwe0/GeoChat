@@ -4,7 +4,7 @@ import type {
   DesktopConversationMessage,
   DesktopConversationStoredMessage,
   DesktopConversationSummary,
-  UpsertDesktopConversationMessageInput
+  UpsertDesktopConversationMessageInput,
 } from "@geochat-ai/app/desktop-contracts";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import type { GeoChatDatabaseRuntimeConfig } from "./runtime";
@@ -15,12 +15,14 @@ import {
   conversationBlackboardEntries as sqliteConversationBlackboardEntries,
   conversationMessages as sqliteConversationMessages,
   conversations as sqliteConversations,
-  problemAttempts as sqliteProblemAttempts
+  problemAttempts as sqliteProblemAttempts,
 } from "./schema";
 
 const logger = createStructuredLogger("db.conversation-repository");
 
 type SqliteDatabase = ReturnType<typeof createDatabase>;
+type SqliteTransaction = Parameters<Parameters<SqliteDatabase["transaction"]>[0]>[0];
+type SqliteExecutor = SqliteDatabase | SqliteTransaction;
 type ConversationRow = typeof sqliteConversations.$inferSelect;
 type ConversationMessageRow = typeof sqliteConversationMessages.$inferSelect;
 
@@ -35,6 +37,13 @@ export class ConversationOwnershipError extends Error {
   }
 }
 
+export class MessageIdConflictError extends Error {
+  constructor() {
+    super("Conversation message id already belongs to another conversation.");
+    this.name = "MessageIdConflictError";
+  }
+}
+
 export class ConversationRunActiveError extends Error {
   constructor() {
     super("Conversation has an active agent run.");
@@ -44,14 +53,27 @@ export class ConversationRunActiveError extends Error {
 
 export type ConversationRepository = {
   listConversations(scope?: ConversationDataScope): Promise<DesktopConversationSummary[]>;
-  getConversationDetail(conversationId: string, scope?: ConversationDataScope): Promise<DesktopConversationDetail | undefined>;
+  getConversationDetail(
+    conversationId: string,
+    scope?: ConversationDataScope,
+  ): Promise<DesktopConversationDetail | undefined>;
   getConversationOwnerUserId(conversationId: string): Promise<string | null | undefined>;
-  findMessageById(messageId: string, scope?: ConversationDataScope): Promise<DesktopConversationStoredMessage | undefined>;
-  upsertConversationMessage(input: UpsertDesktopConversationMessageInput, scope?: ConversationDataScope): Promise<DesktopConversationDetail>;
+  getConversationOwnersByIds(conversationIds: readonly string[]): Promise<Map<string, string | null>>;
+  findMessageById(
+    messageId: string,
+    scope?: ConversationDataScope,
+  ): Promise<DesktopConversationStoredMessage | undefined>;
+  upsertConversationMessage(
+    input: UpsertDesktopConversationMessageInput,
+    scope?: ConversationDataScope,
+  ): Promise<DesktopConversationDetail>;
   deleteConversation(conversationId: string, scope?: ConversationDataScope): Promise<void>;
 };
 
-export function createConversationRepository(config: GeoChatDatabaseRuntimeConfig, sqliteDb: SqliteDatabase): ConversationRepository {
+export function createConversationRepository(
+  config: GeoChatDatabaseRuntimeConfig,
+  sqliteDb: SqliteDatabase,
+): ConversationRepository {
   void config;
   return createSqliteConversationRepository(sqliteDb);
 }
@@ -72,10 +94,32 @@ function createSqliteConversationRepository(db: SqliteDatabase): ConversationRep
       return getSqliteConversationDetail(db, conversationId, scope);
     },
     async getConversationOwnerUserId(conversationId) {
-      return db.select({ ownerUserId: sqliteConversations.ownerUserId }).from(sqliteConversations).where(eq(sqliteConversations.id, conversationId)).get()?.ownerUserId;
+      return db
+        .select({ ownerUserId: sqliteConversations.ownerUserId })
+        .from(sqliteConversations)
+        .where(eq(sqliteConversations.id, conversationId))
+        .get()?.ownerUserId;
+    },
+    async getConversationOwnersByIds(conversationIds) {
+      const owners = new Map<string, string | null>();
+      const uniqueIds = [...new Set(conversationIds.filter(Boolean))];
+      for (let index = 0; index < uniqueIds.length; index += 500) {
+        const chunk = uniqueIds.slice(index, index + 500);
+        const rows = db
+          .select({ id: sqliteConversations.id, ownerUserId: sqliteConversations.ownerUserId })
+          .from(sqliteConversations)
+          .where(inArray(sqliteConversations.id, chunk))
+          .all();
+        for (const row of rows) owners.set(row.id, row.ownerUserId);
+      }
+      return owners;
     },
     async findMessageById(messageId, scope) {
-      const row = db.select().from(sqliteConversationMessages).where(eq(sqliteConversationMessages.id, messageId)).get();
+      const row = db
+        .select()
+        .from(sqliteConversationMessages)
+        .where(eq(sqliteConversationMessages.id, messageId))
+        .get();
       if (row && !sqliteConversationOwnedByScope(db, row.conversationId, scope)) return undefined;
       return row ? conversationMessageFromRow(row) : undefined;
     },
@@ -83,64 +127,97 @@ function createSqliteConversationRepository(db: SqliteDatabase): ConversationRep
       const createdAt = parseConversationDateOrNow(input.message.createdAt);
       const now = new Date();
       const ownerUserId = scopeOwnerUserId(scope);
-      const existing = db.select().from(sqliteConversations).where(eq(sqliteConversations.id, input.conversationId)).get();
-      if (existing && existing.ownerUserId !== ownerUserId) throw new ConversationOwnershipError();
-      db.insert(sqliteConversations)
-        .values({
-          id: input.conversationId,
-          model: input.model ?? existing?.model ?? null,
-          title: existing?.title ?? conversationTitle(input.message.content),
-          summary: existing?.summary ?? conversationSummary(input.message.content),
-          ownerUserId,
-          messageCount: existing?.messageCount ?? 0,
-          createdAt: existing?.createdAt ?? createdAt,
-          updatedAt: now
-        })
-        .onConflictDoUpdate({
-          target: sqliteConversations.id,
-          set: {
+      return db.transaction((tx) => {
+        const existing = tx
+          .select()
+          .from(sqliteConversations)
+          .where(eq(sqliteConversations.id, input.conversationId))
+          .get();
+        if (existing && existing.ownerUserId !== ownerUserId) {
+          throw new ConversationOwnershipError();
+        }
+
+        const existingMessage = tx
+          .select({
+            id: sqliteConversationMessages.id,
+            conversationId: sqliteConversationMessages.conversationId,
+          })
+          .from(sqliteConversationMessages)
+          .where(eq(sqliteConversationMessages.id, input.message.id))
+          .get();
+        if (existingMessage && existingMessage.conversationId !== input.conversationId) {
+          throw new MessageIdConflictError();
+        }
+
+        tx.insert(sqliteConversations)
+          .values({
+            id: input.conversationId,
+            model: input.model ?? existing?.model ?? null,
+            title: existing?.title ?? conversationTitle(input.message.content),
+            summary: existing?.summary ?? conversationSummary(input.message.content),
+            ownerUserId,
+            messageCount: existing?.messageCount ?? 0,
+            createdAt: existing?.createdAt ?? createdAt,
             updatedAt: now,
-            ...(input.model ? { model: input.model } : {})
-          }
-        })
-        .run();
+          })
+          .onConflictDoUpdate({
+            target: sqliteConversations.id,
+            set: {
+              updatedAt: now,
+              ...(input.model ? { model: input.model } : {}),
+            },
+          })
+          .run();
 
-      db.insert(sqliteConversationMessages)
-        .values({
-          id: input.message.id,
-          conversationId: input.conversationId,
-          role: input.message.role,
-          content: input.message.content,
-          createdAt,
-          payload: JSON.stringify(input.message.payload)
-        })
-        .onConflictDoUpdate({
-          target: sqliteConversationMessages.id,
-          set: {
-            role: input.message.role,
-            content: input.message.content,
-            createdAt,
-            payload: JSON.stringify(input.message.payload)
-          }
-        })
-        .run();
+        if (existingMessage) {
+          tx.update(sqliteConversationMessages)
+            .set({
+              role: input.message.role,
+              content: input.message.content,
+              createdAt,
+              payload: JSON.stringify(input.message.payload),
+            })
+            .where(
+              and(
+                eq(sqliteConversationMessages.id, input.message.id),
+                eq(sqliteConversationMessages.conversationId, input.conversationId),
+              ),
+            )
+            .run();
+        } else {
+          tx.insert(sqliteConversationMessages)
+            .values({
+              id: input.message.id,
+              conversationId: input.conversationId,
+              role: input.message.role,
+              content: input.message.content,
+              createdAt,
+              payload: JSON.stringify(input.message.payload),
+            })
+            .run();
+        }
 
-      refreshSqliteConversationSummary(db, input.conversationId);
-      const detail = getSqliteConversationDetail(db, input.conversationId, scope);
-      if (!detail) throw new Error("Conversation was not persisted.");
-      return detail;
+        refreshSqliteConversationSummary(tx, input.conversationId);
+        const detail = getSqliteConversationDetail(tx, input.conversationId, scope);
+        if (!detail) throw new Error("Conversation was not persisted.");
+        return detail;
+      });
     },
     async deleteConversation(conversationId, scope) {
       if (!sqliteConversationOwnedByScope(db, conversationId, scope)) return;
       db.transaction((tx) => {
-        const hasActiveRun = Boolean(tx
-          .select({ runId: sqliteAgentRunLedgers.runId })
-          .from(sqliteAgentRunLedgers)
-          .where(and(
-            eq(sqliteAgentRunLedgers.conversationId, conversationId),
-            eq(sqliteAgentRunLedgers.status, "running"),
-          ))
-          .get());
+        const hasActiveRun = Boolean(
+          tx
+            .select({ runId: sqliteAgentRunLedgers.runId })
+            .from(sqliteAgentRunLedgers)
+            .where(
+              and(
+                eq(sqliteAgentRunLedgers.conversationId, conversationId),
+                eq(sqliteAgentRunLedgers.status, "running"),
+              ),
+            )
+            .get(),
+        );
         if (hasActiveRun) throw new ConversationRunActiveError();
 
         const runIds = tx
@@ -154,16 +231,28 @@ function createSqliteConversationRepository(db: SqliteDatabase): ConversationRep
           tx.delete(sqliteAgentRunLedgers).where(inArray(sqliteAgentRunLedgers.runId, runIds)).run();
         }
         tx.delete(sqliteProblemAttempts).where(eq(sqliteProblemAttempts.conversationId, conversationId)).run();
-        tx.delete(sqliteConversationBlackboardEntries).where(eq(sqliteConversationBlackboardEntries.conversationId, conversationId)).run();
-        tx.delete(sqliteConversationMessages).where(eq(sqliteConversationMessages.conversationId, conversationId)).run();
+        tx.delete(sqliteConversationBlackboardEntries)
+          .where(eq(sqliteConversationBlackboardEntries.conversationId, conversationId))
+          .run();
+        tx.delete(sqliteConversationMessages)
+          .where(eq(sqliteConversationMessages.conversationId, conversationId))
+          .run();
         tx.delete(sqliteConversations).where(eq(sqliteConversations.id, conversationId)).run();
       });
-    }
+    },
   };
 }
 
-function getSqliteConversationDetail(db: SqliteDatabase, conversationId: string, scope?: ConversationDataScope): DesktopConversationDetail | undefined {
-  const row = db.select().from(sqliteConversations).where(and(eq(sqliteConversations.id, conversationId), sqliteOwnerCondition(scope))).get();
+function getSqliteConversationDetail(
+  db: SqliteExecutor,
+  conversationId: string,
+  scope?: ConversationDataScope,
+): DesktopConversationDetail | undefined {
+  const row = db
+    .select()
+    .from(sqliteConversations)
+    .where(and(eq(sqliteConversations.id, conversationId), sqliteOwnerCondition(scope)))
+    .get();
   if (!row) return undefined;
   return {
     ...conversationSummaryFromRow(row),
@@ -173,7 +262,7 @@ function getSqliteConversationDetail(db: SqliteDatabase, conversationId: string,
       .where(eq(sqliteConversationMessages.conversationId, conversationId))
       .orderBy(asc(sqliteConversationMessages.createdAt))
       .all()
-      .map(conversationMessageFromRow)
+      .map(conversationMessageFromRow),
   };
 }
 
@@ -187,13 +276,16 @@ function sqliteOwnerCondition(scope?: ConversationDataScope) {
 }
 
 function sqliteConversationOwnedByScope(db: SqliteDatabase, conversationId: string, scope?: ConversationDataScope) {
-  return Boolean(db.select({ id: sqliteConversations.id })
-    .from(sqliteConversations)
-    .where(and(eq(sqliteConversations.id, conversationId), sqliteOwnerCondition(scope)))
-    .get());
+  return Boolean(
+    db
+      .select({ id: sqliteConversations.id })
+      .from(sqliteConversations)
+      .where(and(eq(sqliteConversations.id, conversationId), sqliteOwnerCondition(scope)))
+      .get(),
+  );
 }
 
-function refreshSqliteConversationSummary(db: SqliteDatabase, conversationId: string) {
+function refreshSqliteConversationSummary(db: SqliteExecutor, conversationId: string) {
   const rows = db
     .select()
     .from(sqliteConversationMessages)
@@ -208,7 +300,7 @@ function refreshSqliteConversationSummary(db: SqliteDatabase, conversationId: st
       title: conversationTitle(firstUser.content),
       summary: conversationSummary(latest.content),
       messageCount: rows.length,
-      updatedAt: latest.createdAt
+      updatedAt: latest.createdAt,
     })
     .where(eq(sqliteConversations.id, conversationId))
     .run();
@@ -222,7 +314,7 @@ function conversationSummaryFromRow(row: ConversationRow): DesktopConversationSu
     summary: row.summary,
     messageCount: row.messageCount,
     createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString()
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -234,11 +326,13 @@ function conversationMessageFromRow(row: ConversationMessageRow): DesktopConvers
     role: row.role,
     content: row.content,
     createdAt: row.createdAt.toISOString(),
-    ...payload
+    ...payload,
   };
 }
 
-function parseConversationJsonPayload(row: ConversationMessageRow):
+function parseConversationJsonPayload(
+  row: ConversationMessageRow,
+):
   | { payload: DesktopConversationMessage["payload"] }
   | { payload: null; decodeFailure: { code: "conversation_payload_json_invalid" } } {
   if (typeof row.payload !== "string") return { payload: row.payload as DesktopConversationMessage["payload"] };

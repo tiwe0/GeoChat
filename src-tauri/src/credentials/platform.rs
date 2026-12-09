@@ -1,5 +1,7 @@
 use super::{CredentialError, CredentialStore, SecretValue};
 use crate::atomic_json_file::{AtomicJsonFile, AtomicJsonFileLock};
+#[cfg(any(windows, test))]
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 #[cfg(unix)]
 use std::fs::File;
@@ -16,8 +18,18 @@ const CREDENTIAL_FILE_NAME: &str = "provider-credentials.json";
 const CREDENTIAL_LOCK_NAME: &str = ".provider-credentials.lock";
 const CREDENTIAL_FILE_VERSION: u32 = 1;
 const MAX_CREDENTIAL_FILE_BYTES: u64 = 2 * 1024 * 1024;
+#[cfg(any(windows, test))]
+const DPAPI_ENVELOPE_FORMAT: &str = "dpapi-v1";
 #[cfg(windows)]
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+
+#[cfg(any(windows, test))]
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DpapiCredentialEnvelope {
+    format: String,
+    ciphertext: String,
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -45,7 +57,10 @@ impl PlatformCredentialStore {
         let store = Self { path };
         let lock = store.lock()?;
         store.remove_orphaned_temporary_files(&lock)?;
-        store.read_locked(&lock)?;
+        let (document, needs_migration) = store.read_locked_with_migration(&lock)?;
+        if needs_migration {
+            store.write_locked(&lock, &document)?;
+        }
         Ok(store)
     }
 
@@ -104,14 +119,25 @@ impl PlatformCredentialStore {
         Ok(())
     }
 
-    fn read_locked(&self, _lock: &AtomicJsonFileLock) -> Result<CredentialFile, CredentialError> {
+    fn read_locked(&self, lock: &AtomicJsonFileLock) -> Result<CredentialFile, CredentialError> {
+        self.read_locked_with_migration(lock)
+            .map(|(document, _)| document)
+    }
+
+    fn read_locked_with_migration(
+        &self,
+        _lock: &AtomicJsonFileLock,
+    ) -> Result<(CredentialFile, bool), CredentialError> {
         let metadata = match fs::symlink_metadata(&self.path) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(CredentialFile {
-                    schema_version: CREDENTIAL_FILE_VERSION,
-                    credentials: BTreeMap::new(),
-                });
+                return Ok((
+                    CredentialFile {
+                        schema_version: CREDENTIAL_FILE_VERSION,
+                        credentials: BTreeMap::new(),
+                    },
+                    false,
+                ));
             }
             Err(_) => return Err(CredentialError::StoreFailure),
         };
@@ -149,17 +175,14 @@ impl PlatformCredentialStore {
         if bytes.len() as u64 > MAX_CREDENTIAL_FILE_BYTES {
             return Err(CredentialError::CorruptEntry);
         }
-        let document: CredentialFile =
-            serde_json::from_slice(&bytes).map_err(|_| CredentialError::CorruptEntry)?;
-        if document.schema_version != CREDENTIAL_FILE_VERSION
-            || document
-                .credentials
-                .keys()
-                .any(|reference| super::validate_credential_ref(reference).is_err())
+        #[cfg(windows)]
         {
-            return Err(CredentialError::CorruptEntry);
+            decode_dpapi_or_legacy_credential_file(&bytes, dpapi::unprotect_bytes)
         }
-        Ok(document)
+        #[cfg(not(windows))]
+        {
+            parse_and_validate_credential_file(&bytes).map(|document| (document, false))
+        }
     }
 
     fn write_locked(
@@ -172,13 +195,17 @@ impl PlatformCredentialStore {
             .iter()
             .map(|(reference, value)| (reference.as_str(), value.expose_secret()))
             .collect();
-        let bytes = Zeroizing::new(
+        let plaintext = Zeroizing::new(
             serde_json::to_vec_pretty(&CredentialFileRef {
                 schema_version: CREDENTIAL_FILE_VERSION,
                 credentials,
             })
             .map_err(|_| CredentialError::StoreFailure)?,
         );
+        #[cfg(windows)]
+        let bytes = encode_dpapi_envelope(&plaintext, dpapi::protect_bytes)?;
+        #[cfg(not(windows))]
+        let bytes = plaintext;
         if bytes.len() as u64 > MAX_CREDENTIAL_FILE_BYTES {
             return Err(CredentialError::InvalidInput);
         }
@@ -250,6 +277,176 @@ impl CredentialStore for PlatformCredentialStore {
             .read_locked(&lock)?
             .credentials
             .contains_key(credential_ref))
+    }
+}
+
+fn parse_and_validate_credential_file(bytes: &[u8]) -> Result<CredentialFile, CredentialError> {
+    let document: CredentialFile =
+        serde_json::from_slice(bytes).map_err(|_| CredentialError::CorruptEntry)?;
+    if document.schema_version != CREDENTIAL_FILE_VERSION
+        || document
+            .credentials
+            .keys()
+            .any(|reference| super::validate_credential_ref(reference).is_err())
+    {
+        return Err(CredentialError::CorruptEntry);
+    }
+    Ok(document)
+}
+
+#[cfg(any(windows, test))]
+fn encode_dpapi_envelope(
+    plaintext: &[u8],
+    protect: impl FnOnce(&[u8]) -> Result<Vec<u8>, CredentialError>,
+) -> Result<Zeroizing<Vec<u8>>, CredentialError> {
+    let ciphertext = protect(plaintext)?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(&ciphertext);
+    let envelope = DpapiCredentialEnvelope {
+        format: DPAPI_ENVELOPE_FORMAT.to_owned(),
+        ciphertext: encoded,
+    };
+    serde_json::to_vec_pretty(&envelope)
+        .map(Zeroizing::new)
+        .map_err(|_| CredentialError::StoreFailure)
+}
+
+#[cfg(any(windows, test))]
+fn decode_dpapi_or_legacy_credential_file(
+    bytes: &[u8],
+    unprotect: impl FnOnce(&[u8]) -> Result<Zeroizing<Vec<u8>>, CredentialError>,
+) -> Result<(CredentialFile, bool), CredentialError> {
+    if let Ok(envelope) = serde_json::from_slice::<DpapiCredentialEnvelope>(bytes) {
+        if envelope.format != DPAPI_ENVELOPE_FORMAT {
+            return Err(CredentialError::CorruptEntry);
+        }
+        let ciphertext = base64::engine::general_purpose::STANDARD
+            .decode(envelope.ciphertext.as_bytes())
+            .map_err(|_| CredentialError::CorruptEntry)?;
+        let plaintext = unprotect(&ciphertext)?;
+        let document = parse_and_validate_credential_file(&plaintext)?;
+        return Ok((document, false));
+    }
+    // Seamless backwards-compatible read of legacy plaintext credential files on Windows.
+    let document = parse_and_validate_credential_file(bytes)?;
+    Ok((document, true))
+}
+
+#[cfg(windows)]
+mod dpapi {
+    use super::CredentialError;
+    use std::{ffi::c_void, ptr, slice};
+    use zeroize::{Zeroize, Zeroizing};
+
+    const CRYPTPROTECT_UI_FORBIDDEN: u32 = 0x0000_0001;
+
+    #[repr(C)]
+    struct DataBlob {
+        cb_data: u32,
+        pb_data: *mut u8,
+    }
+
+    #[link(name = "crypt32")]
+    unsafe extern "system" {
+        fn CryptProtectData(
+            p_data_in: *const DataBlob,
+            sz_data_descr: *const u16,
+            p_optional_entropy: *const DataBlob,
+            pv_reserved: *mut c_void,
+            p_prompt_struct: *const c_void,
+            dw_flags: u32,
+            p_data_out: *mut DataBlob,
+        ) -> i32;
+
+        fn CryptUnprotectData(
+            p_data_in: *const DataBlob,
+            ppsz_data_descr: *mut *mut u16,
+            p_optional_entropy: *const DataBlob,
+            pv_reserved: *mut c_void,
+            p_prompt_struct: *const c_void,
+            dw_flags: u32,
+            p_data_out: *mut DataBlob,
+        ) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn LocalFree(h_mem: *mut c_void) -> *mut c_void;
+    }
+
+    pub(super) fn protect_bytes(plaintext: &[u8]) -> Result<Vec<u8>, CredentialError> {
+        let len = u32::try_from(plaintext.len()).map_err(|_| CredentialError::InvalidInput)?;
+        let input = DataBlob {
+            cb_data: len,
+            pb_data: plaintext.as_ptr() as *mut u8,
+        };
+        let mut output = DataBlob {
+            cb_data: 0,
+            pb_data: ptr::null_mut(),
+        };
+        // SAFETY: `input` points to valid read-only memory of length `len`; `output` is
+        // populated by DPAPI with a LocalAlloc buffer that we free with `LocalFree`.
+        let ok = unsafe {
+            CryptProtectData(
+                &input,
+                ptr::null(),
+                ptr::null(),
+                ptr::null_mut(),
+                ptr::null(),
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        };
+        if ok == 0 || output.pb_data.is_null() {
+            return Err(CredentialError::StoreFailure);
+        }
+        // SAFETY: DPAPI returned success with a non-null buffer of `output.cb_data` bytes.
+        let ciphertext =
+            unsafe { slice::from_raw_parts(output.pb_data, output.cb_data as usize) }.to_vec();
+        // SAFETY: `output.pb_data` was allocated by `CryptProtectData` and must be freed via `LocalFree`.
+        unsafe {
+            LocalFree(output.pb_data.cast::<c_void>());
+        }
+        Ok(ciphertext)
+    }
+
+    pub(super) fn unprotect_bytes(
+        ciphertext: &[u8],
+    ) -> Result<Zeroizing<Vec<u8>>, CredentialError> {
+        let len = u32::try_from(ciphertext.len()).map_err(|_| CredentialError::CorruptEntry)?;
+        let input = DataBlob {
+            cb_data: len,
+            pb_data: ciphertext.as_ptr() as *mut u8,
+        };
+        let mut output = DataBlob {
+            cb_data: 0,
+            pb_data: ptr::null_mut(),
+        };
+        // SAFETY: `input` points to valid read-only ciphertext of length `len`; `output` is
+        // populated by DPAPI with a LocalAlloc buffer that we zeroize and free with `LocalFree`.
+        let ok = unsafe {
+            CryptUnprotectData(
+                &input,
+                ptr::null_mut(),
+                ptr::null(),
+                ptr::null_mut(),
+                ptr::null(),
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        };
+        if ok == 0 || output.pb_data.is_null() {
+            return Err(CredentialError::CorruptEntry);
+        }
+        // SAFETY: DPAPI returned success with a non-null buffer of `output.cb_data` bytes.
+        let out_slice =
+            unsafe { slice::from_raw_parts_mut(output.pb_data, output.cb_data as usize) };
+        let plaintext = Zeroizing::new(out_slice.to_vec());
+        out_slice.zeroize();
+        // SAFETY: `output.pb_data` was allocated by `CryptUnprotectData` and must be freed via `LocalFree`.
+        unsafe {
+            LocalFree(output.pb_data.cast::<c_void>());
+        }
+        Ok(plaintext)
     }
 }
 
@@ -466,6 +663,94 @@ mod tests {
             PlatformCredentialStore::new(&root),
             Err(CredentialError::CorruptEntry)
         ));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn dpapi_envelope_round_trips_and_supports_legacy_plaintext_migration() {
+        let credential_ref = reference();
+        let plaintext = serde_json::to_vec_pretty(&serde_json::json!({
+            "schemaVersion": CREDENTIAL_FILE_VERSION,
+            "credentials": {
+                credential_ref.clone(): "secret-value-123"
+            }
+        }))
+        .unwrap();
+
+        // Simulated XOR protect/unprotect so envelope framing is tested on all platforms.
+        let encoded = encode_dpapi_envelope(&plaintext, |bytes| {
+            Ok(bytes.iter().map(|b| b ^ 0x5A).collect())
+        })
+        .unwrap();
+        let envelope_json: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+        assert_eq!(envelope_json["format"], DPAPI_ENVELOPE_FORMAT);
+        assert!(!String::from_utf8_lossy(&encoded).contains("secret-value-123"));
+
+        let (decoded, was_legacy) = decode_dpapi_or_legacy_credential_file(&encoded, |bytes| {
+            Ok(Zeroizing::new(bytes.iter().map(|b| b ^ 0x5A).collect()))
+        })
+        .unwrap();
+        assert!(!was_legacy);
+        assert_eq!(
+            decoded
+                .credentials
+                .get(&credential_ref)
+                .unwrap()
+                .expose_secret(),
+            "secret-value-123"
+        );
+
+        // Legacy plaintext JSON must be readable and flagged for migration.
+        let (legacy_doc, was_legacy) = decode_dpapi_or_legacy_credential_file(&plaintext, |_| {
+            panic!("legacy plaintext must not invoke unprotect")
+        })
+        .unwrap();
+        assert!(was_legacy);
+        assert_eq!(
+            legacy_doc
+                .credentials
+                .get(&credential_ref)
+                .unwrap()
+                .expose_secret(),
+            "secret-value-123"
+        );
+
+        // Unknown envelope format and invalid base64 fail closed as CorruptEntry.
+        let bad_format = br#"{"format":"dpapi-v99","ciphertext":"AAAA"}"#;
+        assert!(matches!(
+            decode_dpapi_or_legacy_credential_file(bad_format, |_| Ok(Zeroizing::new(Vec::new()))),
+            Err(CredentialError::CorruptEntry)
+        ));
+        let bad_base64 = br#"{"format":"dpapi-v1","ciphertext":"***not-base64***"}"#;
+        assert!(matches!(
+            decode_dpapi_or_legacy_credential_file(bad_base64, |_| Ok(Zeroizing::new(Vec::new()))),
+            Err(CredentialError::CorruptEntry)
+        ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_store_encrypts_at_rest_and_migrates_legacy_plaintext() {
+        let root = root("windows-dpapi");
+        let credential_ref = reference();
+        let path = root.join(CREDENTIAL_FILE_NAME);
+        let legacy = serde_json::to_vec_pretty(&serde_json::json!({
+            "schemaVersion": CREDENTIAL_FILE_VERSION,
+            "credentials": {
+                credential_ref.clone(): "legacy-windows-secret"
+            }
+        }))
+        .unwrap();
+        fs::write(&path, &legacy).unwrap();
+
+        let store = PlatformCredentialStore::new(&root).unwrap();
+        assert_eq!(
+            store.get(&credential_ref).unwrap().expose_secret(),
+            "legacy-windows-secret"
+        );
+        let migrated = fs::read_to_string(&path).unwrap();
+        assert!(migrated.contains("\"format\": \"dpapi-v1\""));
+        assert!(!migrated.contains("legacy-windows-secret"));
         fs::remove_dir_all(root).unwrap();
     }
 }

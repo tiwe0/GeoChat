@@ -1,4 +1,5 @@
 ---
+
 name: factorization-formulas
 description: 因式分解、乘法公式、配方和代数结构识别的二级技能。
 category: middle-school-number-algebra

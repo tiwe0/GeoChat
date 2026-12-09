@@ -1,4 +1,5 @@
 ---
+
 name: dynamic-parameter-exploration
 description: 用单一主滑块组织参数实验、分步演示、动态可见性和预测验证的通用技能。
 category: middle-high-school-functions

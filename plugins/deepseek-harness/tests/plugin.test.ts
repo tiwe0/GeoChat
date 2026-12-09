@@ -8,6 +8,7 @@ import { LocalAttachmentStore } from "@deepseek-ai/dsh-attachment-local";
 import { SkillRegistry } from "@deepseek-ai/dsh-skill";
 import { SystemPrompt } from "@deepseek-ai/dsh-system-prompt";
 import { ToolRuntime } from "@deepseek-ai/dsh-tools";
+import { ToolExecutionPipeline, executeToolBatch } from "@deepseek-ai/dsh-tools/pipeline";
 import { test } from "node:test";
 import { registerCanvasTools } from "../src/index.ts";
 import { CanvasOpener } from "../src/canvas-opener.ts";
@@ -44,7 +45,7 @@ test("real ToolRuntime opens only the calling session, rejects model-supplied se
     registerCanvasTools(root, canvas, false, undefined, opener);
     const ui = opener.register("session-open", "page-a");
     const controls = readyLease(opener.requests, ui.id);
-    const running = execute(tools, "geochat_open_canvas", {}, "session-open");
+    const running = execute(root, "geochat_open_canvas", {}, "session-open");
     const command = (await controls.next()).value;
     assert.equal(command.toolName, "openCanvas");
     const applet = readyLease(canvas, "session-open");
@@ -53,9 +54,9 @@ test("real ToolRuntime opens only the calling session, rejects model-supplied se
     const result = await running;
     if (result.isError) assert.fail(result.error.message);
     assert.deepEqual(result.value, { opened: true, connected: true, ready: true, busy: false, queued: 0 });
-    const override = await execute(tools, "geochat_open_canvas", { sessionId: "other" }, "session-open");
+    const override = await execute(root, "geochat_open_canvas", { sessionId: "other" }, "session-open");
     assert.equal(override.isError, true);
-    const other = await execute(tools, "geochat_open_canvas", {}, "other");
+    const other = await execute(root, "geochat_open_canvas", {}, "other");
     assert.equal(other.isError, true);
     applet.closeSettled();
     ui.dispose();
@@ -130,16 +131,11 @@ test("registers the native tool and skill surface in real Harness registries", a
 });
 
 test("the real ToolRuntime executes offline command search as canonical JSON", async () => {
-  const { root, tools, cleanup } = await createHarnessServices();
+  const { root, cleanup } = await createHarnessServices();
   const broker = new NativeCanvasBroker();
   try {
     registerCanvasTools(root, broker, false);
-    const result = await tools.execute({
-      callId: "search-1" as never,
-      name: "geochat_search_commands",
-      arguments: { query: "圆", topN: 2 },
-      signal: new AbortController().signal
-    });
+    const result = await execute(root, "geochat_search_commands", { query: "圆", topN: 2 });
     if (result.isError) assert.fail(result.error.message);
     assert.equal(result.isError, false);
     const value = result.value as { results?: Array<{ command?: string }> };
@@ -193,12 +189,12 @@ for (const normalizedImageMaxBytes of [undefined, 80]) {
   test(`PNG export preserves attachment metadata and rendering after ${normalizedImageMaxBytes ? "WebP normalization" : "PNG storage"}`, async () => {
     const pngBase64 =
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==";
-    const { root, tools, cleanup } = await createHarnessServices(normalizedImageMaxBytes);
+    const { root, cleanup } = await createHarnessServices(normalizedImageMaxBytes);
     const broker = new NativeCanvasBroker();
     const lease = readyLease(broker, "session-png");
     try {
       registerCanvasTools(root, broker, false);
-      const execution = execute(tools, "geochat_capture_canvas", {}, "session-png");
+      const execution = execute(root, "geochat_capture_canvas", {}, "session-png");
       const command = (await lease.next()).value;
       assert.equal(command.toolName, "getPNGBase64");
       lease.reply({ id: command.id, ok: true, result: { ok: true, mediaType: "image/png", base64: pngBase64 } });
@@ -260,12 +256,12 @@ test("tool argument validation rejects unknown, missing, non-finite and unsuppor
 test("frame export returns multiple native images without raw base64 in canonical history", async () => {
   const png =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==";
-  const { root, tools, cleanup } = await createHarnessServices();
+  const { root, cleanup } = await createHarnessServices();
   const broker = new NativeCanvasBroker();
   const lease = readyLease(broker, "frames");
   try {
     registerCanvasTools(root, broker, false);
-    const running = execute(tools, "geochat_captureFrames", { count: 2, intervalMs: 100 }, "frames");
+    const running = execute(root, "geochat_captureFrames", { count: 2, intervalMs: 100 }, "frames");
     const command = (await lease.next()).value;
     assert.equal(command.toolName, "captureFrames");
     lease.reply({
@@ -303,12 +299,7 @@ test("native execution rejects script calls before connecting and search hides s
       } as never),
       /rejects commands tagged risk:script-execution/
     );
-    const result = await tools.execute({
-      callId: "safe-search-1" as never,
-      name: "geochat_search_commands",
-      arguments: { query: "Execute", topN: 12 },
-      signal: new AbortController().signal
-    });
+    const result = await execute(root, "geochat_search_commands", { query: "Execute", topN: 12 });
     if (result.isError) assert.fail(result.error.message);
     const value = result.value as { results: Array<{ tags: string[] }> };
     assert.ok(value.results.every((entry) => !entry.tags.includes("risk:script-execution")));
@@ -319,14 +310,14 @@ test("native execution rejects script calls before connecting and search hides s
 });
 
 test("routes native canvas calls by the executing Harness session and requires an agent", async () => {
-  const { root, tools, cleanup } = await createHarnessServices();
+  const { root, cleanup } = await createHarnessServices();
   const broker = new NativeCanvasBroker();
   const first = readyLease(broker, "session-a");
   const second = readyLease(broker, "session-b");
   try {
     registerCanvasTools(root, broker, false);
-    const firstExecution = execute(tools, "geochat_exists", { name: "A" }, "session-a");
-    const secondExecution = execute(tools, "geochat_exists", { name: "B" }, "session-b");
+    const firstExecution = execute(root, "geochat_exists", { name: "A" }, "session-a");
+    const secondExecution = execute(root, "geochat_exists", { name: "B" }, "session-b");
     const firstCommand = await first.next();
     const secondCommand = await second.next();
     assert.equal(firstCommand.done, false);
@@ -340,12 +331,7 @@ test("routes native canvas calls by the executing Harness session and requires a
     assert.equal((await firstExecution).isError, false);
     assert.equal((await secondExecution).isError, false);
 
-    const missingAgent = await tools.execute({
-      callId: "missing-agent" as never,
-      name: "geochat_exists",
-      arguments: { name: "A" },
-      signal: new AbortController().signal
-    });
+    const missingAgent = await execute(root, "geochat_exists", { name: "A" });
     assert.equal(missingAgent.isError, true);
     if (!missingAgent.isError) assert.fail("missing agent unexpectedly succeeded");
     assert.match(missingAgent.error.message, /active Harness session/i);
@@ -368,12 +354,25 @@ async function replyNext(lease: NativeCanvasLease, result: unknown): Promise<voi
   if (next.value.type === "execute") assert.equal(lease.reply({ id: next.value.id, ok: true, result }), true);
 }
 
-function execute(tools: ToolRuntime, name: string, arguments_: Record<string, unknown>, sessionId: string) {
-  return tools.execute({
-    callId: `${name}-${sessionId}` as never,
-    name,
-    arguments: arguments_,
-    agent: { id: sessionId } as never,
-    signal: new AbortController().signal
-  });
+async function execute(root: Context, name: string, arguments_: Record<string, unknown>, sessionId?: string) {
+  const pipeline = new ToolExecutionPipeline(root);
+  const batch = await executeToolBatch(
+    {
+      calls: [
+        {
+          type: "tool-call",
+          id: `${name}-${sessionId ?? "standalone"}` as never,
+          name,
+          arguments: JSON.stringify(arguments_)
+        }
+      ],
+      ...(sessionId ? { agent: { id: sessionId } as never } : {}),
+      signal: new AbortController().signal
+    },
+    pipeline,
+    () => 4
+  );
+  const outcome = batch.results[0]?.result;
+  assert.ok(outcome, `missing tool batch result for ${name}`);
+  return outcome;
 }

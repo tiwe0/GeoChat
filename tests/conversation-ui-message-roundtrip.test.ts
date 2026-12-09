@@ -333,9 +333,9 @@ describe("UIMessage conversation persistence roundtrip", () => {
     }
   });
 
-  test.each(toolStateCases)("preserves $name through SQLite restart and renderer decode", async ({ part }) => {
+  test.each(toolStateCases)("preserves $name through SQLite restart and renderer decode", async ({ name, part }) => {
     const message = {
-      id: `assistant-${part.state}`,
+      id: `assistant-${name}`,
       role: "assistant",
       metadata: {
         tokenUsage: { inputTokens: 9, outputTokens: 4, totalTokens: 13 },
@@ -471,7 +471,10 @@ function nativeDependencies(
         cacheHit: false,
       };
     },
-    createId: () => `generated-provider-policy-${generatedId += 1}`,
+    createId: () => {
+      generatedId += 1;
+      return `generated-provider-policy-${generatedId}`;
+    },
   };
   return {
     dependencies,

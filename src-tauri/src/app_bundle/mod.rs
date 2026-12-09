@@ -9,12 +9,15 @@ use crate::env_config::conditional_env;
 // tests and update tooling rather than the production binary itself.
 #[allow(unused_imports)]
 pub(crate) use downloader::{download_app_bundle_assets, read_url_bytes};
+#[cfg(test)]
+pub(crate) use installer::rollback_app_bundle_installation;
 #[allow(unused_imports)]
 pub(crate) use installer::RemoteAppBundleManifest;
 pub(crate) use installer::{
     app_bundle_manifest_url, app_bundle_rollback_available, app_bundle_updates_root,
-    install_configured_app_bundle, read_remote_app_bundle_manifest,
-    rollback_app_bundle_installation, shell_update_required_message, AppBundleInstallResult,
+    install_configured_app_bundle, install_configured_app_bundle_with_before_switch,
+    read_remote_app_bundle_manifest, rollback_app_bundle_installation_with_before_switch,
+    shell_update_required_message, AppBundleInstallResult,
 };
 pub(crate) use manifest::{
     app_bundle_requires_shell_update, bundled_resource_root, is_newer_app_bundle_version,
@@ -68,6 +71,7 @@ fn development_env(name: &str) -> Option<String> {
         name,
         app_bundle_runtime_env_overrides_enabled(
             cfg!(debug_assertions),
+            cfg!(feature = "installed-client-smoke"),
             installed_client_update_smoke_env_enabled(),
         ),
     )
@@ -81,13 +85,28 @@ fn development_dist_root() -> Option<PathBuf> {
 
 fn app_bundle_runtime_env_overrides_enabled(
     debug_assertions: bool,
-    installed_client_smoke: bool,
+    installed_client_smoke_feature: bool,
+    installed_client_smoke_env: bool,
 ) -> bool {
-    debug_assertions || installed_client_smoke
+    debug_assertions || (installed_client_smoke_feature && installed_client_smoke_env)
 }
 
 fn installed_client_update_smoke_env_enabled() -> bool {
-    env::var("GEOCHAT_APP_BUNDLE_INSTALLED_CLIENT_SMOKE").as_deref() == Ok("1")
+    installed_client_update_smoke_env_enabled_for(
+        cfg!(debug_assertions),
+        cfg!(feature = "installed-client-smoke"),
+        env::var("GEOCHAT_APP_BUNDLE_INSTALLED_CLIENT_SMOKE")
+            .ok()
+            .as_deref(),
+    )
+}
+
+fn installed_client_update_smoke_env_enabled_for(
+    debug_assertions: bool,
+    installed_client_smoke_feature: bool,
+    env_value: Option<&str>,
+) -> bool {
+    (debug_assertions || installed_client_smoke_feature) && env_value.map(str::trim) == Some("1")
 }
 
 #[cfg(test)]
@@ -323,10 +342,44 @@ mod tests {
     }
 
     #[test]
-    fn app_bundle_runtime_env_overrides_stay_scoped_to_smoke_mode() {
-        assert!(!app_bundle_runtime_env_overrides_enabled(false, false));
-        assert!(app_bundle_runtime_env_overrides_enabled(true, false));
-        assert!(app_bundle_runtime_env_overrides_enabled(false, true));
+    fn app_bundle_runtime_env_overrides_reject_release_env_backdoor() {
+        // Default release builds (!debug && !feature) must reject env overrides even when env=1.
+        assert!(!app_bundle_runtime_env_overrides_enabled(
+            false, false, false
+        ));
+        assert!(!app_bundle_runtime_env_overrides_enabled(
+            false, false, true
+        ));
+        assert!(!installed_client_update_smoke_env_enabled_for(
+            false,
+            false,
+            Some("1")
+        ));
+
+        // Debug builds always allow dev env overrides.
+        assert!(app_bundle_runtime_env_overrides_enabled(true, false, false));
+        assert!(app_bundle_runtime_env_overrides_enabled(true, false, true));
+        assert!(installed_client_update_smoke_env_enabled_for(
+            true,
+            false,
+            Some("1")
+        ));
+
+        // Feature-gated smoke builds allow env overrides only when explicitly opted in via env=1.
+        assert!(!app_bundle_runtime_env_overrides_enabled(
+            false, true, false
+        ));
+        assert!(app_bundle_runtime_env_overrides_enabled(false, true, true));
+        assert!(installed_client_update_smoke_env_enabled_for(
+            false,
+            true,
+            Some("1")
+        ));
+        assert!(!installed_client_update_smoke_env_enabled_for(
+            false,
+            true,
+            Some("0")
+        ));
     }
 
     #[test]

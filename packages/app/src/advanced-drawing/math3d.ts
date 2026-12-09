@@ -1,7 +1,10 @@
 export type Point3D = [number, number, number];
 
 export function assertNondegenerateTetrahedron(vertices: Point3D[], macroName: string) {
-  const volume6 = dot3(sub3(vertices[1], vertices[0]), cross3(sub3(vertices[2], vertices[0]), sub3(vertices[3], vertices[0])));
+  const volume6 = dot3(
+    sub3(vertices[1], vertices[0]),
+    cross3(sub3(vertices[2], vertices[0]), sub3(vertices[3], vertices[0])),
+  );
   if (Math.abs(volume6) < 1e-8) {
     throw new Error(`${macroName} requires four non-coplanar points.`);
   }
@@ -63,18 +66,13 @@ export function circumsphereCenter(vertices: Point3D[]): Point3D {
 
 export function tetrahedronIncenter(vertices: Point3D[]): Point3D {
   const [a, b, c, d] = vertices;
-  const weights = [
-    triangleArea(b, c, d),
-    triangleArea(a, c, d),
-    triangleArea(a, b, d),
-    triangleArea(a, b, c)
-  ];
+  const weights = [triangleArea(b, c, d), triangleArea(a, c, d), triangleArea(a, b, d), triangleArea(a, b, c)];
   const total = weights.reduce((sum, value) => sum + value, 0);
   if (total <= 1e-8) throw new Error("Tetrahedron incenter is undefined for degenerate faces.");
   return [
     (weights[0] * a[0] + weights[1] * b[0] + weights[2] * c[0] + weights[3] * d[0]) / total,
     (weights[0] * a[1] + weights[1] * b[1] + weights[2] * c[1] + weights[3] * d[1]) / total,
-    (weights[0] * a[2] + weights[1] * b[2] + weights[2] * c[2] + weights[3] * d[2]) / total
+    (weights[0] * a[2] + weights[1] * b[2] + weights[2] * c[2] + weights[3] * d[2]) / total,
   ];
 }
 
@@ -87,7 +85,10 @@ export function projectPointToPlane(point: Point3D, a: Point3D, b: Point3D, c: P
 }
 
 export function centroid3D(points: Point3D[]): Point3D {
-  const total = points.reduce<Point3D>((sum, point) => [sum[0] + point[0], sum[1] + point[1], sum[2] + point[2]], [0, 0, 0]);
+  const total = points.reduce<Point3D>(
+    (sum, point) => [sum[0] + point[0], sum[1] + point[1], sum[2] + point[2]],
+    [0, 0, 0],
+  );
   return [total[0] / points.length, total[1] / points.length, total[2] / points.length];
 }
 
@@ -98,8 +99,15 @@ function triangleArea(a: Point3D, b: Point3D, c: Point3D) {
 function solve3x3(matrix: Point3D[], rhs: number[], errorMessage: string): Point3D {
   const det = determinant3(matrix);
   if (Math.abs(det) < 1e-8) throw new Error(errorMessage);
-  const replaceColumn = (column: number) => matrix.map((row, rowIndex) => row.map((value, columnIndex) => columnIndex === column ? rhs[rowIndex] : value) as Point3D);
-  return [determinant3(replaceColumn(0)) / det, determinant3(replaceColumn(1)) / det, determinant3(replaceColumn(2)) / det];
+  const replaceColumn = (column: number) =>
+    matrix.map(
+      (row, rowIndex) => row.map((value, columnIndex) => (columnIndex === column ? rhs[rowIndex] : value)) as Point3D,
+    );
+  return [
+    determinant3(replaceColumn(0)) / det,
+    determinant3(replaceColumn(1)) / det,
+    determinant3(replaceColumn(2)) / det,
+  ];
 }
 
 function determinant3(matrix: Point3D[]) {
@@ -123,7 +131,7 @@ function cross3(left: Point3D, right: Point3D): Point3D {
   return [
     left[1] * right[2] - left[2] * right[1],
     left[2] * right[0] - left[0] * right[2],
-    left[0] * right[1] - left[1] * right[0]
+    left[0] * right[1] - left[1] * right[0],
   ];
 }
 

@@ -10,34 +10,34 @@ import type { AdvancedDrawingToolDefinition, AdvancedDrawingToolName } from "./t
 export const ADVANCED_DRAWING_TOOL_REGISTRY = {
   drawTriangularPrismSkeleton: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawTriangularPrismSkeleton,
-    compile: compileTriangularPrismSkeleton
+    compile: compileTriangularPrismSkeleton,
   },
   drawSquarePyramidSkeleton: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawSquarePyramidSkeleton,
-    compile: compileSquarePyramidSkeleton
+    compile: compileSquarePyramidSkeleton,
   },
   drawTetrahedronCircumsphere: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawTetrahedronCircumsphere,
-    compile: compileTetrahedronCircumsphere
+    compile: compileTetrahedronCircumsphere,
   },
   drawTetrahedronInsphere: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawTetrahedronInsphere,
-    compile: compileTetrahedronInsphere
+    compile: compileTetrahedronInsphere,
   },
   drawUnitCircleTrigProjection: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawUnitCircleTrigProjection,
-    compile: compileUnitCircleTrigProjection
+    compile: compileUnitCircleTrigProjection,
   },
   drawParabolaFocusDirectrix: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawParabolaFocusDirectrix,
-    compile: compileParabolaFocusDirectrix
+    compile: compileParabolaFocusDirectrix,
   },
   drawQuadraticVertexDiagram: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawQuadraticVertexDiagram,
-    compile: compileQuadraticVertexDiagram
+    compile: compileQuadraticVertexDiagram,
   },
   drawClassicalProbabilityGrid: {
     ...ADVANCED_DRAWING_TOOL_METADATA.drawClassicalProbabilityGrid,
-    compile: compileClassicalProbabilityGrid
-  }
+    compile: compileClassicalProbabilityGrid,
+  },
 } satisfies Record<AdvancedDrawingToolName, AdvancedDrawingToolDefinition>;

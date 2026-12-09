@@ -8,6 +8,7 @@ import { createProviderRegistry, customProvider, type LanguageModel } from "ai";
 import type { AgentModelConfig, AgentModelProtocol } from "@geochat-ai/app/models";
 import {
   CredentialResolutionError,
+  isReservedInternalLoopbackUrl,
   type CredentialResolver,
   type ResolvedCredentialEnvelope,
 } from "../credentials/resolver";
@@ -15,15 +16,15 @@ import {
 const SDK_CREDENTIAL_PLACEHOLDER = "credential-resolved-per-request";
 const AUTH_QUERY_PARAMETERS = ["key", "api_key", "apiKey", "access_token"] as const;
 
-type TrustedCredentialBinding = Readonly<Pick<
-  ResolvedCredentialEnvelope,
-  "schemaVersion" | "provider" | "protocol" | "canonicalBaseUrl"
->>;
+type TrustedCredentialBinding = Readonly<
+  Pick<ResolvedCredentialEnvelope, "schemaVersion" | "provider" | "protocol" | "canonicalBaseUrl">
+>;
 
 export type BackendLanguageModelOptions = {
   abortSignal?: AbortSignal;
   fetchImplementation?: typeof fetch;
   correlationId?: string;
+  environment?: Record<string, string | undefined>;
 };
 
 export async function createBackendLanguageModel(
@@ -31,12 +32,10 @@ export async function createBackendLanguageModel(
   credentialResolver: CredentialResolver,
   options: BackendLanguageModelOptions = {},
 ): Promise<LanguageModel> {
-  const resolved = await credentialResolver.resolve(
-    config.credentialRef,
-    options.abortSignal,
-    { correlationId: options.correlationId }
-  );
-  validateRequestedBinding(config, resolved);
+  const resolved = await credentialResolver.resolve(config.credentialRef, options.abortSignal, {
+    correlationId: options.correlationId,
+  });
+  validateRequestedBinding(config, resolved, options.environment);
   const binding = trustedBinding(resolved);
   const secureFetch = createCredentialBoundFetch({
     credentialRef: config.credentialRef,
@@ -45,6 +44,7 @@ export async function createBackendLanguageModel(
     fetchImplementation: options.fetchImplementation,
     abortSignal: options.abortSignal,
     correlationId: options.correlationId,
+    environment: options.environment,
   });
   const registry = createProviderRegistry({
     configured: customProvider({
@@ -63,24 +63,23 @@ export function createCredentialBoundFetch(input: {
   fetchImplementation?: typeof fetch;
   abortSignal?: AbortSignal;
   correlationId?: string;
+  environment?: Record<string, string | undefined>;
 }): typeof fetch {
   const fetchImplementation = input.fetchImplementation ?? fetch;
   return (async (requestInput: string | URL | Request, requestInit?: RequestInit) => {
-    const requested = requestInput instanceof Request
-      ? new Request(requestInput, requestInit)
-      : new Request(requestInput.toString(), requestInit);
-    const destination = validateProviderDestination(requested.url, input.binding.canonicalBaseUrl);
-    const signal = requestInit?.signal
-      ?? (requestInput instanceof Request ? requestInput.signal : input.abortSignal);
+    const requested =
+      requestInput instanceof Request
+        ? new Request(requestInput, requestInit)
+        : new Request(requestInput.toString(), requestInit);
+    const destination = validateProviderDestination(requested.url, input.binding.canonicalBaseUrl, input.environment);
+    const signal = requestInit?.signal ?? (requestInput instanceof Request ? requestInput.signal : input.abortSignal);
 
     // Resolve immediately before the network call. The closure retains only the
     // immutable, non-secret binding; deletion and rotation therefore take effect
     // for every retry, stream, and subsequent model step.
-    const current = await input.credentialResolver.resolve(
-      input.credentialRef,
-      signal ?? undefined,
-      { correlationId: input.correlationId }
-    );
+    const current = await input.credentialResolver.resolve(input.credentialRef, signal ?? undefined, {
+      correlationId: input.correlationId,
+    });
     validateImmutableBinding(input.binding, current);
 
     const headers = authenticatedHeaders(requested.headers, input.binding.protocol, current.secret);
@@ -142,13 +141,20 @@ function providerSdkBaseUrl(binding: TrustedCredentialBinding) {
   return binding.canonicalBaseUrl.replace(/\/+$/, "");
 }
 
-function validateRequestedBinding(config: AgentModelConfig, resolved: ResolvedCredentialEnvelope) {
+function validateRequestedBinding(
+  config: AgentModelConfig,
+  resolved: ResolvedCredentialEnvelope,
+  environment: Record<string, string | undefined> = Bun.env,
+) {
   const requestedProtocol = config.protocol ?? defaultProtocol(config.provider);
   if (config.provider !== resolved.provider || requestedProtocol !== resolved.protocol) {
     throw credentialBindingError(
       "credential_binding_mismatch",
       "The saved credential does not match the requested model provider.",
     );
+  }
+  if (isReservedInternalLoopbackUrl(resolved.canonicalBaseUrl, environment)) {
+    throw credentialBindingError("credential_destination_blocked", "The provider request destination is not allowed.");
   }
 }
 
@@ -169,10 +175,10 @@ function trustedBinding(resolved: ResolvedCredentialEnvelope): TrustedCredential
 
 function validateImmutableBinding(binding: TrustedCredentialBinding, current: ResolvedCredentialEnvelope) {
   if (
-    current.schemaVersion !== binding.schemaVersion
-    || current.provider !== binding.provider
-    || current.protocol !== binding.protocol
-    || current.canonicalBaseUrl !== binding.canonicalBaseUrl
+    current.schemaVersion !== binding.schemaVersion ||
+    current.provider !== binding.provider ||
+    current.protocol !== binding.protocol ||
+    current.canonicalBaseUrl !== binding.canonicalBaseUrl
   ) {
     throw credentialBindingError(
       "credential_binding_changed",
@@ -181,10 +187,20 @@ function validateImmutableBinding(binding: TrustedCredentialBinding, current: Re
   }
 }
 
-function validateProviderDestination(value: string, canonicalBaseUrl: string) {
+function validateProviderDestination(
+  value: string,
+  canonicalBaseUrl: string,
+  environment: Record<string, string | undefined> = Bun.env,
+) {
   const destination = new URL(value);
   const base = new URL(canonicalBaseUrl);
-  if (destination.username || destination.password || destination.origin !== base.origin) {
+  if (
+    destination.username ||
+    destination.password ||
+    destination.origin !== base.origin ||
+    isReservedInternalLoopbackUrl(destination, environment) ||
+    isReservedInternalLoopbackUrl(base, environment)
+  ) {
     throw credentialBindingError("credential_destination_blocked", "The provider request destination is not allowed.");
   }
   const basePath = normalizedPath(base.pathname);

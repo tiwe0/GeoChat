@@ -15,10 +15,17 @@
     "answer": {
       "kind": "numeric",
       "expected": 3,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "origin-circle",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      }
     ]
   },
   "limits": {

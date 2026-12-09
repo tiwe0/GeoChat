@@ -67,16 +67,15 @@ export async function installAppBundleFromManifest(options: AppBundleInstallOpti
     throw new Error("App bundle install requires a manifest signature.");
   }
 
-  const { manifest, manifestBytes, signatureBytes } = await readAppBundleManifestInfo(options.manifestUrl, options.signature);
+  const { manifest, manifestBytes, signatureBytes } = await readAppBundleManifestInfo(
+    options.manifestUrl,
+    options.signature,
+  );
   if (manifest.requiresShellUpdate === true) {
-    throw new Error(
-      `App bundle ${manifest.bundleVersion} requires a newer application shell.`
-    );
+    throw new Error(`App bundle ${manifest.bundleVersion} requires a newer application shell.`);
   }
   if (options.shellVersion && !isShellVersionCompatible(manifest, options.shellVersion)) {
-    throw new Error(
-      `App bundle ${manifest.bundleVersion} is not compatible with shell ${options.shellVersion}.`
-    );
+    throw new Error(`App bundle ${manifest.bundleVersion} is not compatible with shell ${options.shellVersion}.`);
   }
   const stagingRoot = resolve(options.updatesRoot, `staging-${process.pid}-${Date.now()}`);
   const currentRoot = resolve(options.updatesRoot, "current");
@@ -115,7 +114,7 @@ export async function installAppBundleFromManifest(options: AppBundleInstallOpti
     return {
       bundleVersion: manifest.bundleVersion,
       assetCount: manifest.assets.length,
-      installedRoot: currentRoot
+      installedRoot: currentRoot,
     };
   } catch (error) {
     rmSync(stagingRoot, { recursive: true, force: true });
@@ -144,11 +143,14 @@ export function rollbackAppBundleInstallation(options: AppBundleRollbackOptions)
   return {
     bundleVersion: previousManifest.bundleVersion,
     rolledBackRoot: currentRoot,
-    failedRoot: failed
+    failedRoot: failed,
   };
 }
 
-export async function readAppBundleManifestInfo(manifestUrl: string, signature?: SignatureConfig): Promise<AppBundleManifestInfo> {
+export async function readAppBundleManifestInfo(
+  manifestUrl: string,
+  signature?: SignatureConfig,
+): Promise<AppBundleManifestInfo> {
   const manifestBytes = await readUrlBytes(manifestUrl);
   let signatureBytes: Uint8Array | undefined;
   if (signature) {
@@ -157,7 +159,7 @@ export async function readAppBundleManifestInfo(manifestUrl: string, signature?:
   return {
     manifest: parseManifest(Buffer.from(manifestBytes).toString("utf8")),
     manifestBytes,
-    ...(signatureBytes ? { signatureBytes } : {})
+    ...(signatureBytes ? { signatureBytes } : {}),
   };
 }
 
@@ -192,7 +194,7 @@ export function parseManifest(input: string): AppBundleManifest {
     return {
       path: asset.path,
       sha256: asset.sha256.toLowerCase(),
-      ...(asset.url ? { url: asset.url } : {})
+      ...(asset.url ? { url: asset.url } : {}),
     };
   });
 
@@ -211,7 +213,7 @@ export function parseManifest(input: string): AppBundleManifest {
     ...(typeof value.maxShellVersion === "string" ? { maxShellVersion: value.maxShellVersion } : {}),
     assets,
     backend: { entry: value.backend.entry },
-    renderer: { entry: value.renderer.entry }
+    renderer: { entry: value.renderer.entry },
   };
 }
 
@@ -241,7 +243,7 @@ function assertBundleAssetUrlPath(path: string, label: string) {
     throw new Error(`Unsafe bundle asset URL for ${label}: ${path}`);
   }
 
-  let decoded;
+  let decoded: string;
   try {
     decoded = decodeURIComponent(path);
   } catch {
@@ -289,15 +291,31 @@ function parseSortableAppBundleVersion(version: string) {
 function versionMatchesUpperBound(version: string, upperBound: string) {
   const normalizedVersion = normalizeVersionTag(version);
   const normalizedUpperBound = normalizeVersionTag(upperBound);
-  if (normalizedUpperBound.endsWith(".x")) {
-    return normalizedVersion.startsWith(`${normalizedUpperBound.slice(0, -2)}.`);
+  if (normalizedUpperBound.endsWith(".x") || normalizedUpperBound.endsWith(".X")) {
+    const prefix = normalizedUpperBound.slice(0, -2).trim();
+    if (!prefix) return false;
+    const rawMaxParts = prefix.split(".");
+    if (!rawMaxParts.every((part) => /^\d+$/.test(part))) return false;
+    const maxParts = rawMaxParts.map(Number);
+    const versionParts = normalizedVersion.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : 0));
+    for (let index = 0; index < maxParts.length; index += 1) {
+      const versionPart = versionParts[index] ?? 0;
+      const maxPart = maxParts[index];
+      if (versionPart < maxPart) return true;
+      if (versionPart > maxPart) return false;
+    }
+    return true;
   }
   return compareVersions(normalizedVersion, normalizedUpperBound) <= 0;
 }
 
 function compareVersions(left: string, right: string) {
-  const leftParts = normalizeVersionTag(left).split(".").map((part) => Number(part));
-  const rightParts = normalizeVersionTag(right).split(".").map((part) => Number(part));
+  const leftParts = normalizeVersionTag(left)
+    .split(".")
+    .map((part) => Number(part));
+  const rightParts = normalizeVersionTag(right)
+    .split(".")
+    .map((part) => Number(part));
   const length = Math.max(leftParts.length, rightParts.length);
   for (let index = 0; index < length; index += 1) {
     const leftValue = Number.isFinite(leftParts[index]) ? leftParts[index] : 0;

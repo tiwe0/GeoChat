@@ -1,9 +1,11 @@
 ---
+
 name: camera-framing
 description: 3D 立体几何构图后的摄像机、视角和遮挡调整技能，适合棱柱、棱锥、球、截面和空间角。
 category: visual-post-processing
 parent: visual-post-processing
 level: 2
+maturity: default
 tags: [摄像机, 视角, 3D, 立体几何, 棱柱, 棱锥, 球, 截面, 遮挡, 裁剪]
 tools: [getCanvasContext, searchGeoGebraCommands, executeGeoGebraCommands, setPerspective]
 ---

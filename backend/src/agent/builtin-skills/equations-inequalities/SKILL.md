@@ -1,4 +1,5 @@
 ---
+
 name: equations-inequalities
 description: 初高中方程、不等式、方程组、含参数讨论和区间解集可视化技能。
 category: middle-high-school-algebra

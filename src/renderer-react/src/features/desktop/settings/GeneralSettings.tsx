@@ -1,5 +1,16 @@
 import { FolderOpenIcon } from "lucide-react";
-import { Box, Stack, Typography, FormControlLabel, Switch, Button, IconButton, MenuItem, TextField, Tooltip } from "@mui/material";
+import {
+  Box,
+  Stack,
+  Typography,
+  FormControlLabel,
+  Switch,
+  Button,
+  IconButton,
+  MenuItem,
+  TextField,
+  Tooltip,
+} from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DesktopLogLevel } from "../../../../../shared/desktop-api";
@@ -58,21 +69,30 @@ function GraphicsSection() {
   const { t } = useTranslation();
   const graphics = useGraphicsState();
   const { status } = graphics;
-  const stateLabel = status.mode === "system_managed"
-    ? t("settings.hardwareAccelerationSystemManaged")
-    : status.mode === "compatibility"
-      ? t("settings.hardwareAccelerationCompatibility")
-      : status.enabled
-        ? t("settings.hardwareAccelerationEnabled")
-        : t("settings.hardwareAccelerationDisabled");
+  const stateLabel =
+    status.mode === "system_managed"
+      ? t("settings.hardwareAccelerationSystemManaged")
+      : status.mode === "compatibility"
+        ? t("settings.hardwareAccelerationCompatibility")
+        : status.enabled
+          ? t("settings.hardwareAccelerationEnabled")
+          : t("settings.hardwareAccelerationDisabled");
   const detail = graphics.error ? (
-    <Typography variant="caption" color="error.main">{graphics.error}</Typography>
+    <Typography variant="caption" color="error.main">
+      {graphics.error}
+    </Typography>
   ) : status.restartRequired ? (
-    <Typography variant="caption" color="text.secondary">{t("settings.hardwareAccelerationRestart")}</Typography>
+    <Typography variant="caption" color="text.secondary">
+      {t("settings.hardwareAccelerationRestart")}
+    </Typography>
   ) : status.mode === "system_managed" ? (
-    <Typography variant="caption" color="text.secondary">{t("settings.hardwareAccelerationSystemManagedDetail")}</Typography>
+    <Typography variant="caption" color="text.secondary">
+      {t("settings.hardwareAccelerationSystemManagedDetail")}
+    </Typography>
   ) : status.mode === "compatibility" ? (
-    <Typography variant="caption" color="text.secondary">{t("settings.hardwareAccelerationCompatibilityDetail")}</Typography>
+    <Typography variant="caption" color="text.secondary">
+      {t("settings.hardwareAccelerationCompatibilityDetail")}
+    </Typography>
   ) : null;
 
   return (
@@ -91,7 +111,11 @@ function GraphicsSection() {
             onChange={(event) => void graphics.setEnabled(event.target.checked)}
           />
         }
-        label={<Typography variant="body2" sx={{ fontWeight: 600 }}>{stateLabel}</Typography>}
+        label={
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {stateLabel}
+          </Typography>
+        }
       />
       <SettingsDisclosure open={detail !== null}>
         <Box className="settings-inline-detail">{detail}</Box>
@@ -105,9 +129,13 @@ function LoggingSection() {
   const logging = useLoggingState();
   const { status } = logging;
   const detail = !logging.available ? (
-    <Typography variant="caption" color="text.secondary">{t("settings.loggingUnavailable")}</Typography>
+    <Typography variant="caption" color="text.secondary">
+      {t("settings.loggingUnavailable")}
+    </Typography>
   ) : logging.error ? (
-    <Typography variant="caption" color="error.main">{logging.error}</Typography>
+    <Typography variant="caption" color="error.main">
+      {logging.error}
+    </Typography>
   ) : null;
 
   return (
@@ -191,13 +219,23 @@ function McpSection({ mcp }: { mcp: McpController }) {
   const { t } = useTranslation();
   const { status, busy } = mcp;
   const detail = status.error ? (
-    <Typography variant="caption" color="error.main">{status.error}</Typography>
+    <Typography variant="caption" color="error.main">
+      {status.error}
+    </Typography>
   ) : status.enabled && status.running && status.endpoint ? (
-    <Typography variant="caption" color="text.secondary" noWrap title={status.endpoint} sx={{ display: "block", maxWidth: "100%" }}>
+    <Typography
+      variant="caption"
+      color="text.secondary"
+      noWrap
+      title={status.endpoint}
+      sx={{ display: "block", maxWidth: "100%" }}
+    >
       {status.endpoint}
     </Typography>
   ) : status.enabled ? (
-    <Typography variant="caption" color="text.secondary">{t("settings.mcpStarting")}</Typography>
+    <Typography variant="caption" color="text.secondary">
+      {t("settings.mcpStarting")}
+    </Typography>
   ) : null;
 
   return (

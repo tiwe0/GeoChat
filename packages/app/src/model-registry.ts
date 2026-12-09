@@ -74,7 +74,7 @@ export type AgentModelRegistrySchema = {
   models: readonly AgentModelDefinition[];
 };
 
-const CUSTOM_MODEL_MAX_TOOL_STEPS = 8;
+export const CUSTOM_MODEL_MAX_TOOL_STEPS = 20;
 export const MIN_AGENT_MAX_TOOL_STEPS = 1;
 export const MAX_AGENT_MAX_TOOL_STEPS = 64;
 
@@ -83,45 +83,47 @@ const AGENT_PROVIDER_REGISTRY_DATA = [
     id: "deepseek",
     label: "DeepSeek（深度求索）",
     defaultBaseUrl: "https://api.deepseek.com",
-    allowedHosts: ["api.deepseek.com"]
+    allowedHosts: ["api.deepseek.com"],
   },
   {
     id: "openai",
     label: "OpenAI",
     defaultBaseUrl: "https://api.openai.com/v1",
-    allowedHosts: ["api.openai.com"]
+    allowedHosts: ["api.openai.com"],
   },
   {
     id: "anthropic",
     label: "Anthropic Claude",
     defaultBaseUrl: "https://api.anthropic.com/v1",
-    allowedHosts: ["api.anthropic.com"]
+    allowedHosts: ["api.anthropic.com"],
   },
   {
     id: "google",
     label: "Google Gemini",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    allowedHosts: ["generativelanguage.googleapis.com"]
+    allowedHosts: ["generativelanguage.googleapis.com"],
   },
   {
     id: "openrouter",
     label: "OpenRouter",
     defaultBaseUrl: "https://openrouter.ai/api/v1",
-    allowedHosts: ["openrouter.ai"]
+    allowedHosts: ["openrouter.ai"],
   },
   {
     id: "qwen",
     label: "通义千问（阿里云百炼）",
     defaultBaseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    allowedHosts: ["dashscope.aliyuncs.com", "dashscope-us.aliyuncs.com"]
-  }
+    allowedHosts: ["dashscope.aliyuncs.com", "dashscope-us.aliyuncs.com"],
+  },
 ] as const satisfies readonly AgentProviderDefinition[];
 
 export const AGENT_PROVIDER_REGISTRY: readonly Readonly<AgentProviderDefinition>[] = Object.freeze(
-  AGENT_PROVIDER_REGISTRY_DATA.map((provider) => Object.freeze({
-    ...provider,
-    allowedHosts: Object.freeze([...provider.allowedHosts])
-  }))
+  AGENT_PROVIDER_REGISTRY_DATA.map((provider) =>
+    Object.freeze({
+      ...provider,
+      allowedHosts: Object.freeze([...provider.allowedHosts]),
+    }),
+  ),
 );
 
 const AGENT_MODEL_REGISTRY_DATA = [
@@ -131,7 +133,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "DeepSeek V4.1 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 32,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "deepseek",
@@ -139,7 +141,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "DeepSeek V4 Pro",
     capabilities: ["text", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openai",
@@ -147,7 +149,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-5.6 Terra",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openai",
@@ -155,7 +157,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-5.6 Luna",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openai",
@@ -163,7 +165,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-5.6 Sol",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 20,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openai",
@@ -171,7 +173,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-6 Astra",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 24,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "anthropic",
@@ -179,7 +181,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Claude Sonnet 5",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "anthropic",
@@ -187,7 +189,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Claude Opus 5",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 20,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "anthropic",
@@ -195,7 +197,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Claude Fable 5.1",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 20,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "anthropic",
@@ -203,7 +205,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Claude Haiku 4.5",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "google",
@@ -211,7 +213,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Gemini 3.8 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "google",
@@ -219,7 +221,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Gemini 3.5 Flash-Lite",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "google",
@@ -227,7 +229,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Gemini 3.1 Pro Preview",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
@@ -235,7 +237,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Gemini 3.8 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
@@ -243,7 +245,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-5.6 Terra",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
@@ -251,15 +253,15 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "GPT-6 Astra",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 24,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
-    id: "anthropic/claude-sonnet-4.6",
-    label: "Claude Sonnet 4.6",
+    id: "anthropic/claude-sonnet-5",
+    label: "Claude Sonnet 5",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
@@ -267,7 +269,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "DeepSeek V4.1 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 24,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "openrouter",
@@ -275,7 +277,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen 3.8 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -283,7 +285,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen 3.7 Plus",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -291,7 +293,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen 3.8 Flash",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -299,7 +301,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen 3.8 Max",
     capabilities: ["text", "imageInput", "toolCalling"],
     maxToolSteps: 20,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -307,7 +309,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen Plus",
     capabilities: ["text", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -315,7 +317,7 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen Turbo",
     capabilities: ["text", "toolCalling"],
     maxToolSteps: 12,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   },
   {
     provider: "qwen",
@@ -323,15 +325,17 @@ const AGENT_MODEL_REGISTRY_DATA = [
     label: "Qwen Math Plus",
     capabilities: ["text", "toolCalling"],
     maxToolSteps: 16,
-    defaultTemperature: 0.2
-  }
+    defaultTemperature: 0.2,
+  },
 ] as const satisfies readonly AgentModelDefinition[];
 
 export const AGENT_MODEL_REGISTRY: readonly Readonly<AgentModelDefinition>[] = Object.freeze(
-  AGENT_MODEL_REGISTRY_DATA.map((model) => Object.freeze({
-    ...model,
-    capabilities: Object.freeze([...model.capabilities])
-  }))
+  AGENT_MODEL_REGISTRY_DATA.map((model) =>
+    Object.freeze({
+      ...model,
+      capabilities: Object.freeze([...model.capabilities]),
+    }),
+  ),
 );
 
 const AGENT_MODEL_REGISTRY_SCHEMA_KIND = "geochat-model-registry-schema";
@@ -344,7 +348,7 @@ function cloneProviderDefinition(provider: AgentProviderDefinition): AgentProvid
     id: provider.id,
     label: provider.label,
     defaultBaseUrl: provider.defaultBaseUrl,
-    allowedHosts: [...provider.allowedHosts]
+    allowedHosts: [...provider.allowedHosts],
   };
 }
 
@@ -355,7 +359,7 @@ function cloneModelDefinition(model: AgentModelDefinition): AgentModelDefinition
     label: model.label,
     capabilities: [...model.capabilities],
     maxToolSteps: model.maxToolSteps,
-    defaultTemperature: model.defaultTemperature
+    defaultTemperature: model.defaultTemperature,
   };
 }
 
@@ -368,7 +372,11 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 function isAgentModelCapabilityArray(value: unknown): value is AgentModelCapability[] {
-  return isStringArray(value) && value.length > 0 && value.every((entry) => AGENT_MODEL_CAPABILITIES.has(entry as AgentModelCapability));
+  return (
+    isStringArray(value) &&
+    value.length > 0 &&
+    value.every((entry) => AGENT_MODEL_CAPABILITIES.has(entry as AgentModelCapability))
+  );
 }
 
 function isFiniteNumberInRange(value: unknown, min: number, max: number) {
@@ -408,13 +416,14 @@ export function createAgentModelRegistrySchema(): AgentModelRegistrySchema {
     kind: AGENT_MODEL_REGISTRY_SCHEMA_KIND,
     version: AGENT_MODEL_REGISTRY_SCHEMA_VERSION,
     providers: AGENT_PROVIDER_REGISTRY.map(cloneProviderDefinition),
-    models: AGENT_MODEL_REGISTRY.map(cloneModelDefinition)
+    models: AGENT_MODEL_REGISTRY.map(cloneModelDefinition),
   };
 }
 
 export function isAgentModelRegistrySchema(value: unknown): value is AgentModelRegistrySchema {
   if (!isRecord(value)) return false;
-  if (value.kind !== AGENT_MODEL_REGISTRY_SCHEMA_KIND || value.version !== AGENT_MODEL_REGISTRY_SCHEMA_VERSION) return false;
+  if (value.kind !== AGENT_MODEL_REGISTRY_SCHEMA_KIND || value.version !== AGENT_MODEL_REGISTRY_SCHEMA_VERSION)
+    return false;
   if (!Array.isArray(value.providers) || !Array.isArray(value.models)) return false;
   if (!value.providers.length || !value.models.length) return false;
   if (!value.providers.every(isAgentProviderDefinition) || !value.models.every(isAgentModelDefinition)) return false;
@@ -436,25 +445,49 @@ export function normalizeAgentModelRegistrySchema(value: unknown): AgentModelReg
     kind: AGENT_MODEL_REGISTRY_SCHEMA_KIND,
     version: AGENT_MODEL_REGISTRY_SCHEMA_VERSION,
     providers,
-    models
+    models,
   };
 }
 
+const NON_VISION_MODEL_PATTERN = /(?:embedding|whisper|tts|audio|transcribe|moderation|realtime)/i;
+const VISION_MODEL_FAMILY_PATTERN =
+  /(?:^|\/)(?:gpt-(?:4o|4\.1|5|6)|o[34](?:$|-|\.)|claude-|gemini-(?!embedding)|qwen3|qwen-vl|qvq|deepseek-v4\.1|deepseek-vl)/i;
+const REASONING_MODEL_FAMILY_PATTERN =
+  /(?:^|\/)(?:gpt-(?:5|6)|o[134](?:$|-|\.)|claude-(?:3[.-]7|4|5|sonnet-[45]|opus-[45]|haiku-[45]|fable-[45])|gemini-(?:2\.5|3)|qwen3|qwq|deepseek-v4|deepseek-r)/i;
+
+export function inferredDiscoveredModelSupportsImages(model: string): boolean {
+  const id = model.trim();
+  if (!id || NON_VISION_MODEL_PATTERN.test(id)) return false;
+  return VISION_MODEL_FAMILY_PATTERN.test(id);
+}
+
+export function inferredDiscoveredModelSupportsReasoning(provider: string, model: string): boolean {
+  const id = model.trim();
+  if (!id) return false;
+  if (provider === "deepseek" && /flash/i.test(id)) return false;
+  return REASONING_MODEL_FAMILY_PATTERN.test(id);
+}
+
 function normalizeRemoteModelDefinitionForLocalRuntime(model: AgentModelDefinition): AgentModelDefinition {
-  const localDefinition = AGENT_MODEL_REGISTRY.find((entry) => entry.provider === model.provider && entry.id === model.id);
+  const localDefinition = AGENT_MODEL_REGISTRY.find(
+    (entry) => entry.provider === model.provider && entry.id === model.id,
+  );
   if (localDefinition) {
     return {
       ...cloneModelDefinition(model),
       capabilities: [...localDefinition.capabilities],
       maxToolSteps: localDefinition.maxToolSteps,
-      defaultTemperature: localDefinition.defaultTemperature
+      defaultTemperature: localDefinition.defaultTemperature,
     };
   }
+  const capabilities: AgentModelCapability[] = inferredDiscoveredModelSupportsImages(model.id)
+    ? ["text", "imageInput", "toolCalling"]
+    : ["text", "toolCalling"];
   return {
     ...cloneModelDefinition(model),
-    capabilities: ["text", "toolCalling"],
+    capabilities,
     maxToolSteps: CUSTOM_MODEL_MAX_TOOL_STEPS,
-    defaultTemperature: 0.2
+    defaultTemperature: 0.2,
   };
 }
 
@@ -474,7 +507,10 @@ export function getAgentProviderOptions() {
   return getAgentProviderOptionsForSchema();
 }
 
-export function getAgentProviderDefinitionForSchema(provider: string, schema?: AgentModelRegistrySchema): AgentProviderDefinition | undefined {
+export function getAgentProviderDefinitionForSchema(
+  provider: string,
+  schema?: AgentModelRegistrySchema,
+): AgentProviderDefinition | undefined {
   const definition = registryProviders(schema).find((entry) => entry.id === provider);
   return definition ? cloneProviderDefinition(definition) : undefined;
 }
@@ -488,7 +524,7 @@ export function getAgentProviderProxyPolicy(provider: string) {
     return {
       provider,
       defaultBaseUrl: "",
-      allowedHosts: [] as readonly string[]
+      allowedHosts: [] as readonly string[],
     };
   }
   const definition = getAgentProviderDefinition(provider);
@@ -496,12 +532,16 @@ export function getAgentProviderProxyPolicy(provider: string) {
     ? {
         provider: definition.id,
         defaultBaseUrl: definition.defaultBaseUrl,
-        allowedHosts: definition.allowedHosts
+        allowedHosts: definition.allowedHosts,
       }
     : undefined;
 }
 
-export function getAgentModelDefinitionForSchema(provider: string, model: string, schema?: AgentModelRegistrySchema): AgentModelDefinition | undefined {
+export function getAgentModelDefinitionForSchema(
+  provider: string,
+  model: string,
+  schema?: AgentModelRegistrySchema,
+): AgentModelDefinition | undefined {
   const definition = registryModels(schema).find((entry) => entry.provider === provider && entry.id === model);
   return definition ? cloneModelDefinition(definition) : undefined;
 }
@@ -511,13 +551,15 @@ export function getAgentModelDefinition(provider: string, model: string): AgentM
 }
 
 export function getAgentModelOptionsForSchema(provider: string, schema?: AgentModelRegistrySchema): AgentModelOption[] {
-  return registryModels(schema).filter((entry) => entry.provider === provider).map((entry) => ({
-    value: entry.id,
-    label: entry.label,
-    supportsImages: modelHasCapability(entry, "imageInput"),
-    supportsTools: toolCallingModeSupportsTools(toolCallingModeForDefinition(entry)),
-    toolCallingMode: toolCallingModeForDefinition(entry)
-  }));
+  return registryModels(schema)
+    .filter((entry) => entry.provider === provider)
+    .map((entry) => ({
+      value: entry.id,
+      label: entry.label,
+      supportsImages: modelHasCapability(entry, "imageInput"),
+      supportsTools: toolCallingModeSupportsTools(toolCallingModeForDefinition(entry)),
+      toolCallingMode: toolCallingModeForDefinition(entry),
+    }));
 }
 
 export function getAgentModelOptions(provider: string): AgentModelOption[] {
@@ -548,7 +590,7 @@ export function normalizeAgentModelConfig(value: Partial<AgentModelConfig> | und
     credentialRef: typeof value?.credentialRef === "string" ? value.credentialRef : "",
     ...(isAgentModelProtocol(value?.protocol) ? { protocol: value.protocol } : {}),
     ...(typeof value?.supportsImages === "boolean" ? { supportsImages: value.supportsImages } : {}),
-    maxToolSteps: normalizeAgentMaxToolSteps(value?.maxToolSteps)
+    maxToolSteps: normalizeAgentMaxToolSteps(value?.maxToolSteps),
   });
 }
 
@@ -593,8 +635,13 @@ export function agentModelSupportsTools(provider: string, model: string) {
 export function agentModelSupportsReasoning(provider: string, model: string) {
   if (provider === CUSTOM_AGENT_PROVIDER_ID) return true;
   const policy = getAgentModelPolicy({ provider, model });
-  if (!policy.isKnownModel) return false;
-  return !(provider === "deepseek" && /flash/i.test(model));
+  if (policy.isKnownModel) {
+    return !(provider === "deepseek" && /flash/i.test(model));
+  }
+  if (policy.isCustomModel) {
+    return inferredDiscoveredModelSupportsReasoning(provider, model);
+  }
+  return false;
 }
 
 export function toolCallingModeSupportsTools(mode: AgentToolCallingMode) {
@@ -621,7 +668,11 @@ function modelPolicyMaxToolSteps(defaultMaxToolSteps: number, config: Pick<Agent
   return normalizeAgentMaxToolSteps(config.maxToolSteps) ?? defaultMaxToolSteps;
 }
 
-export function getAgentModelPolicyForSchema(config: Pick<AgentModelConfig, "provider" | "model"> & Partial<Pick<AgentModelConfig, "maxToolSteps" | "supportsImages">>, schema?: AgentModelRegistrySchema): AgentModelPolicy {
+export function getAgentModelPolicyForSchema(
+  config: Pick<AgentModelConfig, "provider" | "model"> &
+    Partial<Pick<AgentModelConfig, "maxToolSteps" | "supportsImages">>,
+  schema?: AgentModelRegistrySchema,
+): AgentModelPolicy {
   const provider = getAgentProviderDefinitionForSchema(config.provider, schema);
   const definition = getAgentModelDefinitionForSchema(config.provider, config.model, schema);
   if (definition) {
@@ -634,20 +685,26 @@ export function getAgentModelPolicyForSchema(config: Pick<AgentModelConfig, "pro
       maxToolSteps: modelPolicyMaxToolSteps(definition.maxToolSteps, config),
       defaultTemperature: definition.defaultTemperature,
       isKnownModel: true,
-      isCustomModel: false
+      isCustomModel: false,
     };
   }
 
   if ((provider || config.provider === CUSTOM_AGENT_PROVIDER_ID) && config.model.trim()) {
+    const supportsImages =
+      config.provider === CUSTOM_AGENT_PROVIDER_ID
+        ? config.supportsImages === true
+        : typeof config.supportsImages === "boolean"
+          ? config.supportsImages
+          : inferredDiscoveredModelSupportsImages(config.model);
     return {
       definition: undefined,
-      supportsImages: config.provider === CUSTOM_AGENT_PROVIDER_ID ? config.supportsImages === true : false,
+      supportsImages,
       supportsTools: true,
       toolCallingMode: "assumed",
       maxToolSteps: modelPolicyMaxToolSteps(CUSTOM_MODEL_MAX_TOOL_STEPS, config),
       defaultTemperature: 0.2,
       isKnownModel: false,
-      isCustomModel: true
+      isCustomModel: true,
     };
   }
 
@@ -659,11 +716,14 @@ export function getAgentModelPolicyForSchema(config: Pick<AgentModelConfig, "pro
     maxToolSteps: 0,
     defaultTemperature: 0.2,
     isKnownModel: false,
-    isCustomModel: false
+    isCustomModel: false,
   };
 }
 
-export function getAgentModelPolicy(config: Pick<AgentModelConfig, "provider" | "model"> & Partial<Pick<AgentModelConfig, "maxToolSteps" | "supportsImages">>): AgentModelPolicy {
+export function getAgentModelPolicy(
+  config: Pick<AgentModelConfig, "provider" | "model"> &
+    Partial<Pick<AgentModelConfig, "maxToolSteps" | "supportsImages">>,
+): AgentModelPolicy {
   return getAgentModelPolicyForSchema(config);
 }
 
@@ -671,7 +731,9 @@ export function isAgentModelProtocol(value: unknown): value is AgentModelProtoco
   return value === "openai-compatible" || value === "anthropic" || value === "google";
 }
 
-export function agentModelPolicySnapshotFor(config: Pick<AgentModelConfig, "provider" | "model"> & Partial<Pick<AgentModelConfig, "maxToolSteps">>): AgentModelPolicySnapshot {
+export function agentModelPolicySnapshotFor(
+  config: Pick<AgentModelConfig, "provider" | "model"> & Partial<Pick<AgentModelConfig, "maxToolSteps">>,
+): AgentModelPolicySnapshot {
   const policy = getAgentModelPolicy(config);
   return {
     provider: config.provider,
@@ -683,7 +745,7 @@ export function agentModelPolicySnapshotFor(config: Pick<AgentModelConfig, "prov
     maxToolSteps: policy.maxToolSteps,
     defaultTemperature: policy.defaultTemperature,
     isKnownModel: policy.isKnownModel,
-    isCustomModel: policy.isCustomModel
+    isCustomModel: policy.isCustomModel,
   };
 }
 

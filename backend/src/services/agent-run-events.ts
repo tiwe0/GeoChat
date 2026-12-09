@@ -1,63 +1,66 @@
 import { createHash } from "node:crypto";
-import type {
-  AgentRunLedgerRecord
-} from "@geochat-ai/app/agent-run";
-import type { AgentErrorEventInput, AgentRunRepository } from "../db/agent-run-repository";
+import type { AgentRunLedgerRecord } from "@geochat-ai/app/agent-run";
+import type { AgentRunRepository } from "../db/agent-run-repository";
+
+const DEFAULT_BACKFILL_LEDGER_LIMIT = 500;
+
+export async function saveAgentRunFailureEvents(
+  agentRunRepository: Pick<AgentRunRepository, "saveErrorEvent">,
+  run: AgentRunLedgerRecord,
+) {
+  if (run.status === "failed") {
+    const message = run.error ?? "Agent run failed.";
+    await agentRunRepository.saveErrorEvent({
+      eventId: `run:${run.runId}:failed:${shortHash(message)}`,
+      runId: run.runId,
+      conversationId: run.conversationId,
+      source: "run",
+      code: "run_failed",
+      severity: "error",
+      message,
+      modelProvider: run.modelProvider,
+      modelId: run.modelId,
+      createdAt: run.completedAt ?? undefined,
+      payload: { run },
+    });
+  }
+
+  for (const tool of run.tools) {
+    if (tool.status !== "failed") continue;
+    const message = tool.error ?? `${tool.toolName} failed.`;
+    await agentRunRepository.saveErrorEvent({
+      eventId: `tool:${run.runId}:${tool.toolCallId}:failed`,
+      runId: run.runId,
+      conversationId: run.conversationId,
+      source: "tool",
+      code: "tool_failed",
+      severity: "error",
+      message,
+      modelProvider: run.modelProvider,
+      modelId: run.modelId,
+      toolCallId: tool.toolCallId,
+      toolName: tool.toolName,
+      createdAt: tool.completedAt ?? tool.startedAt,
+      payload: { tool, run: summarizeRunForErrorEvent(run) },
+    });
+  }
+}
 
 export function createAgentRunEventService(agentRunRepository: AgentRunRepository) {
-  async function saveAgentErrorEvent(input: AgentErrorEventInput) {
-    await agentRunRepository.saveErrorEvent(input);
+  async function saveFailureEvents(run: AgentRunLedgerRecord) {
+    await saveAgentRunFailureEvents(agentRunRepository, run);
   }
 
-  async function saveAgentRunFailureEvents(run: AgentRunLedgerRecord) {
-    if (run.status === "failed") {
-      const message = run.error ?? "Agent run failed.";
-      await saveAgentErrorEvent({
-        eventId: `run:${run.runId}:failed:${shortHash(message)}`,
-        runId: run.runId,
-        conversationId: run.conversationId,
-        source: "run",
-        code: "run_failed",
-        severity: "error",
-        message,
-        modelProvider: run.modelProvider,
-        modelId: run.modelId,
-        createdAt: run.completedAt ?? undefined,
-        payload: { run }
-      });
-    }
-
-    for (const tool of run.tools) {
-      if (tool.status !== "failed") continue;
-      const message = tool.error ?? `${tool.toolName} failed.`;
-      await saveAgentErrorEvent({
-        eventId: `tool:${run.runId}:${tool.toolCallId}:failed`,
-        runId: run.runId,
-        conversationId: run.conversationId,
-        source: "tool",
-        code: "tool_failed",
-        severity: "error",
-        message,
-        modelProvider: run.modelProvider,
-        modelId: run.modelId,
-        toolCallId: tool.toolCallId,
-        toolName: tool.toolName,
-        createdAt: tool.completedAt ?? tool.startedAt,
-        payload: { tool, run: summarizeRunForErrorEvent(run) }
-      });
+  async function backfillPersistedAgentErrorEvents(limit = DEFAULT_BACKFILL_LEDGER_LIMIT) {
+    for (const run of await agentRunRepository.listLedgers(limit)) {
+      if (run.status !== "failed" && !run.tools.some((tool) => tool.status === "failed")) continue;
+      await saveFailureEvents(run);
     }
   }
-
-  async function backfillPersistedAgentErrorEvents() {
-    for (const run of await agentRunRepository.listAllLedgers()) {
-      await saveAgentRunFailureEvents(run);
-    }
-  }
-
 
   return {
     backfillPersistedAgentErrorEvents,
-    saveAgentRunFailureEvents,
+    saveAgentRunFailureEvents: saveFailureEvents,
   };
 }
 
@@ -75,7 +78,7 @@ function summarizeRunForErrorEvent(run: AgentRunLedgerRecord) {
     toolCount: run.tools.length,
     startedAt: run.startedAt,
     completedAt: run.completedAt ?? null,
-    error: run.error ?? null
+    error: run.error ?? null,
   };
 }
 

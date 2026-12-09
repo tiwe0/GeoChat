@@ -17,10 +17,12 @@ export type AssistantSessionAction =
   | "delete-current-conversation"
   | "delete-pending-selection";
 
-type AssistantSessionTransitionTable = Readonly<Record<
-  AssistantSessionTransitionKind,
-  Readonly<Partial<Record<AssistantSessionAction, AssistantSessionTransitionKind>>>
->>;
+type AssistantSessionTransitionTable = Readonly<
+  Record<
+    AssistantSessionTransitionKind,
+    Readonly<Partial<Record<AssistantSessionAction, AssistantSessionTransitionKind>>>
+  >
+>;
 
 export const ASSISTANT_SESSION_TRANSITION_TABLE: AssistantSessionTransitionTable = Object.freeze({
   [AssistantSessionTransitionKind.Idle]: Object.freeze({
@@ -86,10 +88,12 @@ export type SelectConversationToken = Readonly<{
   conversationId: string;
 }>;
 
-export type AssistantSessionControllerOptions = Partial<Pick<
-  AssistantSessionSnapshot,
-  "conversationId" | "title" | "threadId" | "model" | "thinkingEnabled" | "thinkingEffort"
->> & {
+export type AssistantSessionControllerOptions = Partial<
+  Pick<
+    AssistantSessionSnapshot,
+    "conversationId" | "title" | "threadId" | "model" | "thinkingEnabled" | "thinkingEffort"
+  >
+> & {
   threadIdFactory?: () => string;
 };
 
@@ -217,10 +221,7 @@ export class AssistantSessionController {
     return token;
   }
 
-  commitSelectConversation(
-    token: SelectConversationToken,
-    selected: SelectedConversationSession,
-  ): boolean {
+  commitSelectConversation(token: SelectConversationToken, selected: SelectedConversationSession): boolean {
     if (!this.#matchesSelectConversation(token)) return false;
     this.#assertTransition("commit-select-conversation", AssistantSessionTransitionKind.Idle);
     this.#replace({
@@ -260,16 +261,12 @@ export class AssistantSessionController {
 
   activateForSubmit(activation: SubmitSessionActivation = {}): AssistantSessionSnapshot {
     const previousConversationId = this.#snapshot.conversationId;
-    const conversationId = activation.conversationId
-      ?? previousConversationId
-      ?? this.#snapshot.threadId;
+    const conversationId = activation.conversationId ?? previousConversationId ?? this.#snapshot.threadId;
     const switchedConversation = conversationId !== previousConversationId;
     this.#assertTransition("activate-for-submit", AssistantSessionTransitionKind.Idle);
     this.#replace({
       conversationId,
-      title: activation.title === undefined
-        ? switchedConversation ? null : this.#snapshot.title
-        : activation.title,
+      title: activation.title === undefined ? (switchedConversation ? null : this.#snapshot.title) : activation.title,
       threadId: switchedConversation ? conversationId : this.#snapshot.threadId,
       generation: this.#snapshot.generation + 1,
       transition: IDLE_TRANSITION,
@@ -292,8 +289,8 @@ export class AssistantSessionController {
 
     const transition = this.#snapshot.transition;
     if (
-      transition.kind === AssistantSessionTransitionKind.SelectConversation
-      && transition.conversationId === conversationId
+      transition.kind === AssistantSessionTransitionKind.SelectConversation &&
+      transition.conversationId === conversationId
     ) {
       this.#assertTransition("delete-pending-selection", AssistantSessionTransitionKind.Idle);
       this.#replace({
@@ -318,16 +315,20 @@ export class AssistantSessionController {
 
   #matchesNewConversation(token: NewConversationToken): boolean {
     const transition = this.#snapshot.transition;
-    return transition.kind === AssistantSessionTransitionKind.NewConversation
-      && transition.generation === token.generation
-      && transition.threadId === token.threadId;
+    return (
+      transition.kind === AssistantSessionTransitionKind.NewConversation &&
+      transition.generation === token.generation &&
+      transition.threadId === token.threadId
+    );
   }
 
   #matchesSelectConversation(token: SelectConversationToken): boolean {
     const transition = this.#snapshot.transition;
-    return transition.kind === AssistantSessionTransitionKind.SelectConversation
-      && transition.generation === token.generation
-      && transition.conversationId === token.conversationId;
+    return (
+      transition.kind === AssistantSessionTransitionKind.SelectConversation &&
+      transition.generation === token.generation &&
+      transition.conversationId === token.conversationId
+    );
   }
 
   #assertTransition(action: AssistantSessionAction, next: AssistantSessionTransitionKind): void {
@@ -337,9 +338,11 @@ export class AssistantSessionController {
     }
   }
 
-  #replace(patch: Partial<Omit<AssistantSessionSnapshot, "transition">> & {
-    transition?: AssistantSessionTransition;
-  }): void {
+  #replace(
+    patch: Partial<Omit<AssistantSessionSnapshot, "transition">> & {
+      transition?: AssistantSessionTransition;
+    },
+  ): void {
     const next = freezeSnapshot({
       ...this.#snapshot,
       ...patch,

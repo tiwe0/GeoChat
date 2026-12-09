@@ -9,15 +9,18 @@ type TokenUsageProps = {
 };
 
 function aggregateTokenUsage(messages: UIMessage<ChatMessageMetadata>[]): ChatTokenUsage {
-  return messages.reduce<ChatTokenUsage>((total, message) => {
-    const usage = message.metadata?.tokenUsage;
-    if (!usage) return total;
-    return {
-      inputTokens: total.inputTokens + usage.inputTokens,
-      outputTokens: total.outputTokens + usage.outputTokens,
-      totalTokens: total.totalTokens + usage.totalTokens,
-    };
-  }, { inputTokens: 0, outputTokens: 0, totalTokens: 0 });
+  return messages.reduce<ChatTokenUsage>(
+    (total, message) => {
+      const usage = message.metadata?.tokenUsage;
+      if (!usage) return total;
+      return {
+        inputTokens: total.inputTokens + usage.inputTokens,
+        outputTokens: total.outputTokens + usage.outputTokens,
+        totalTokens: total.totalTokens + usage.totalTokens,
+      };
+    },
+    { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+  );
 }
 
 export function TokenUsage({ messages }: TokenUsageProps) {

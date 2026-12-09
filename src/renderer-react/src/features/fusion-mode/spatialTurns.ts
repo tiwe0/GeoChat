@@ -57,16 +57,18 @@ function sameIds(left: readonly string[], right: readonly string[]) {
 }
 
 function sameTurn(left: FusionSpatialTurn, right: FusionSpatialTurn) {
-  return left.id === right.id
-    && left.anchor.x === right.anchor.x
-    && left.anchor.y === right.anchor.y
-    && sameIds(left.messageIds, right.messageIds)
-    && sameIds(left.selectionObjectNames, right.selectionObjectNames)
-    && left.status === right.status
-    && left.collapsed === right.collapsed
-    && left.pinned === right.pinned
-    && left.dismissed === right.dismissed
-    && left.createdAt === right.createdAt;
+  return (
+    left.id === right.id &&
+    left.anchor.x === right.anchor.x &&
+    left.anchor.y === right.anchor.y &&
+    sameIds(left.messageIds, right.messageIds) &&
+    sameIds(left.selectionObjectNames, right.selectionObjectNames) &&
+    left.status === right.status &&
+    left.collapsed === right.collapsed &&
+    left.pinned === right.pinned &&
+    left.dismissed === right.dismissed &&
+    left.createdAt === right.createdAt
+  );
 }
 
 function preserveIdentity(previous: FusionSpatialState, next: FusionSpatialState): FusionSpatialState {
@@ -79,9 +81,7 @@ export function beginFusionSpatialTurn(
   input: { id: string; anchor: FusionPoint; selectionObjectNames?: readonly string[]; createdAt?: number },
 ): FusionSpatialState {
   if (state.turns.some((turn) => turn.id === input.id)) return state;
-  const currentIndex = state.activeTurnId
-    ? state.turns.findIndex((turn) => turn.id === state.activeTurnId)
-    : -1;
+  const currentIndex = state.activeTurnId ? state.turns.findIndex((turn) => turn.id === state.activeTurnId) : -1;
   const current = currentIndex >= 0 ? state.turns[currentIndex] : undefined;
   if (current && !current.dismissed && !current.pinned) {
     // A spatial turn represents the current conversation, not one backend run.
@@ -150,18 +150,17 @@ export function synchronizeFusionSpatialTurns(
 
   if (activeIndex >= 0) {
     const active = turns[activeIndex]!;
-    const group = active.messageIds.length === 0
-      ? [...groups].reverse().find((candidate) => candidate.messageIds.some((id) => !assignedIds.has(id)))
-      : undefined;
+    const group =
+      active.messageIds.length === 0
+        ? [...groups].reverse().find((candidate) => candidate.messageIds.some((id) => !assignedIds.has(id)))
+        : undefined;
     // `ready` is not a reliable terminal signal while AI SDK is handing a
     // renderer tool result back into an automatically continued run. Keep the
     // spatial turn active until the chat lifecycle emits its explicit finish
     // event (or the user stops it) so the card cannot flicker completed and
     // active between tool steps.
     const nextStatus: FusionTurnStatus = input.chatStatus === "error" ? "error" : "active";
-    const nextMessageIds = active.messageIds.length > 0
-      ? visibleMessageIds
-      : group?.messageIds ?? active.messageIds;
+    const nextMessageIds = active.messageIds.length > 0 ? visibleMessageIds : (group?.messageIds ?? active.messageIds);
     turns[activeIndex] = {
       ...active,
       messageIds: nextMessageIds,
@@ -189,9 +188,9 @@ export function synchronizeFusionSpatialTurns(
         activeTurnId = selected.id;
         resumedSelectedTurn = true;
       } else {
-      // `onFinish` can settle the spatial turn one React commit before the AI
-      // SDK publishes its final status/message snapshot. Merge that last
-      // snapshot into the completed turn, but never reopen it as a fresh run.
+        // `onFinish` can settle the spatial turn one React commit before the AI
+        // SDK publishes its final status/message snapshot. Merge that last
+        // snapshot into the completed turn, but never reopen it as a fresh run.
         turns[selectedIndex] = sameIds(selected.messageIds, visibleMessageIds)
           ? selected
           : { ...selected, messageIds: visibleMessageIds };
@@ -205,14 +204,17 @@ export function synchronizeFusionSpatialTurns(
     // A run may start in window mode and then cross into fusion mode. Reuse a
     // matching conversation flow when possible; only a genuinely unrelated
     // message history receives a new spatial identity.
-    const group = [...groups].reverse().find((candidate) => (
-      candidate.id !== settledSelectedGroupId
-      && candidate.messageIds.some((id) => !assignedIds.has(id))
-    )) ?? (settledSelectedGroupId ? undefined : groups.at(-1));
+    const group =
+      [...groups]
+        .reverse()
+        .find(
+          (candidate) =>
+            candidate.id !== settledSelectedGroupId && candidate.messageIds.some((id) => !assignedIds.has(id)),
+        ) ?? (settledSelectedGroupId ? undefined : groups.at(-1));
     if (!group) return preserveIdentity(state, { turns, activeTurnId });
-    const matchingIndex = turns.findIndex((turn) => (
-      !turn.dismissed && turn.messageIds.some((id) => visibleMessageIds.includes(id))
-    ));
+    const matchingIndex = turns.findIndex(
+      (turn) => !turn.dismissed && turn.messageIds.some((id) => visibleMessageIds.includes(id)),
+    );
     if (matchingIndex >= 0) {
       const matching = turns[matchingIndex]!;
       turns[matchingIndex] = {
@@ -261,12 +263,8 @@ export function synchronizeFusionSpatialTurns(
   return preserveIdentity(state, { turns, activeTurnId });
 }
 
-function updateTurn(
-  state: FusionSpatialState,
-  turnId: string,
-  update: (turn: FusionSpatialTurn) => FusionSpatialTurn,
-) {
-  const turns = state.turns.map((turn) => turn.id === turnId ? update(turn) : turn);
+function updateTurn(state: FusionSpatialState, turnId: string, update: (turn: FusionSpatialTurn) => FusionSpatialTurn) {
+  const turns = state.turns.map((turn) => (turn.id === turnId ? update(turn) : turn));
   return preserveIdentity(state, { ...state, turns });
 }
 
@@ -275,44 +273,46 @@ export function toggleFusionTurnCollapsed(state: FusionSpatialState, turnId: str
 }
 
 export function toggleFusionTurnPinned(state: FusionSpatialState, turnId: string) {
-  return updateTurn(state, turnId, (turn) => turn.status === "active"
-    ? turn
-    : {
-      ...turn,
-      pinned: !turn.pinned,
-      collapsed: turn.pinned ? turn.collapsed : false,
-      dismissed: false,
-    });
+  return updateTurn(state, turnId, (turn) =>
+    turn.status === "active"
+      ? turn
+      : {
+          ...turn,
+          pinned: !turn.pinned,
+          collapsed: turn.pinned ? turn.collapsed : false,
+          dismissed: false,
+        },
+  );
 }
 
 export function dismissFusionTurn(state: FusionSpatialState, turnId: string) {
-  return updateTurn(state, turnId, (turn) => turn.status === "active"
-    ? turn
-    : { ...turn, dismissed: true });
+  return updateTurn(state, turnId, (turn) => (turn.status === "active" ? turn : { ...turn, dismissed: true }));
 }
 
 export function retryFusionTurn(state: FusionSpatialState, turnId: string): FusionSpatialState {
   const turn = state.turns.find((candidate) => candidate.id === turnId);
   if (!turn || turn.status !== "error") return state;
   return {
-    turns: state.turns.map((candidate) => candidate.id === turnId
-      ? { ...candidate, status: "active" as const, collapsed: false, dismissed: false }
-      : candidate),
+    turns: state.turns.map((candidate) =>
+      candidate.id === turnId
+        ? { ...candidate, status: "active" as const, collapsed: false, dismissed: false }
+        : candidate,
+    ),
     activeTurnId: turnId,
   };
 }
 
 export function failFusionTurn(state: FusionSpatialState, turnId: string) {
-  return updateTurn(state, turnId, (turn) => turn.status === "completed"
-    ? turn
-    : { ...turn, status: "error", collapsed: false, dismissed: false });
+  return updateTurn(state, turnId, (turn) =>
+    turn.status === "completed" ? turn : { ...turn, status: "error", collapsed: false, dismissed: false },
+  );
 }
 
 export function completeActiveFusionTurn(state: FusionSpatialState) {
   if (!state.activeTurnId) return state;
-  return updateTurn(state, state.activeTurnId, (turn) => turn.status === "active"
-    ? { ...turn, status: "completed" }
-    : turn);
+  return updateTurn(state, state.activeTurnId, (turn) =>
+    turn.status === "active" ? { ...turn, status: "completed" } : turn,
+  );
 }
 
 export function collapseLatestFusionTurn(state: FusionSpatialState) {
@@ -327,25 +327,19 @@ export function collapseLatestFusionTurn(state: FusionSpatialState) {
  * followed by explicitly pinned turns, then the newest remaining turns. The
  * returned order remains chronological without fading older cards.
  */
-export function selectVisibleFusionTurns(
-  turns: readonly FusionSpatialTurn[],
-  limit = MAX_VISIBLE_FUSION_TURNS,
-) {
+export function selectVisibleFusionTurns(turns: readonly FusionSpatialTurn[], limit = MAX_VISIBLE_FUSION_TURNS) {
   if (limit <= 0) return [];
   const candidates = turns.filter((turn) => !turn.dismissed);
   if (candidates.length <= limit) return candidates;
   const prioritized = [...candidates].sort((left, right) => {
-    const priority = (turn: FusionSpatialTurn) => turn.status === "active" ? 3 : turn.pinned ? 2 : 1;
+    const priority = (turn: FusionSpatialTurn) => (turn.status === "active" ? 3 : turn.pinned ? 2 : 1);
     return priority(right) - priority(left) || right.createdAt - left.createdAt;
   });
   const selected = new Set(prioritized.slice(0, limit).map((turn) => turn.id));
   return candidates.filter((turn) => selected.has(turn.id));
 }
 
-export function clampFusionTurnAnchors(
-  state: FusionSpatialState,
-  clamp: (point: FusionPoint) => FusionPoint,
-) {
+export function clampFusionTurnAnchors(state: FusionSpatialState, clamp: (point: FusionPoint) => FusionPoint) {
   const turns = state.turns.map((turn) => ({ ...turn, anchor: clamp(turn.anchor) }));
   return preserveIdentity(state, { ...state, turns });
 }

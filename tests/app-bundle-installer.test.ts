@@ -444,6 +444,36 @@ describe("app bundle installer", () => {
     expect(isShellVersionCompatible(rangedManifest, "0.1.9")).toBe(true);
     expect(isShellVersionCompatible(rangedManifest, "0.0.9")).toBe(false);
     expect(isShellVersionCompatible(rangedManifest, "1.0.0")).toBe(false);
+
+    const multiMinorManifest = parseManifest(
+      validManifestPatch({
+        shellVersion: "0.7.0",
+        minShellVersion: "0.5.0",
+        maxShellVersion: "0.7.x"
+      })
+    );
+    expect(isShellVersionCompatible(multiMinorManifest, "0.6.0")).toBe(true);
+    expect(isShellVersionCompatible(multiMinorManifest, "0.7.99")).toBe(true);
+    expect(isShellVersionCompatible(multiMinorManifest, "0.8.0")).toBe(false);
+
+    const uppercaseWildcardManifest = parseManifest(
+      validManifestPatch({
+        shellVersion: "0.7.0",
+        minShellVersion: "0.5.0",
+        maxShellVersion: "0.7.X"
+      })
+    );
+    expect(isShellVersionCompatible(uppercaseWildcardManifest, "0.7.1")).toBe(true);
+    expect(isShellVersionCompatible(uppercaseWildcardManifest, "0.8.0")).toBe(false);
+
+    const malformedWildcardManifest = parseManifest(
+      validManifestPatch({
+        shellVersion: "0.7.0",
+        minShellVersion: "0.1.0",
+        maxShellVersion: ".x"
+      })
+    );
+    expect(isShellVersionCompatible(malformedWildcardManifest, "0.7.0")).toBe(false);
   });
 
   test("compares sortable app-bundle versions while leaving opaque versions unranked", () => {

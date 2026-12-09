@@ -3,7 +3,7 @@ import type { ToolExecutionResult } from "@geochat-ai/app/geogebra-protocol";
 import type { GeoGebraRuntimePort } from "../../geogebra/runtime";
 import { runRendererCanvasTransaction } from "../agent-run/toolWorker";
 
-type ReplayToolName = "resetCanvas" | "executeGeoGebraCommands" | "setPerspective";
+type ReplayToolName = "resetCanvas" | "executeGeoGebraCommands" | "setPerspective" | "__restoreCanvasXml";
 type ReplayExecutor = (toolName: ReplayToolName, args: unknown) => Promise<ToolExecutionResult>;
 
 export type CanvasReplayAction =
@@ -26,7 +26,9 @@ export function extractCanvasReplayActions(messages: readonly UIMessage[]): Canv
         actions.push({ type: "perspective", input });
       } else if (toolName === "executeGeoGebraCommands") {
         const commands = Array.isArray(input.commands)
-          ? input.commands.filter((command): command is string => typeof command === "string" && Boolean(command.trim()))
+          ? input.commands.filter(
+              (command): command is string => typeof command === "string" && Boolean(command.trim()),
+            )
           : [];
         if (!commands.length) continue;
         if (input.resetBefore === true) actions.push({ type: "reset", input: perspectiveInput(input) });
@@ -38,7 +40,9 @@ export function extractCanvasReplayActions(messages: readonly UIMessage[]): Canv
 }
 
 function isSuccessfulReplayOutput(value: unknown) {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value) && (value as Record<string, unknown>).ok === true);
+  return Boolean(
+    value && typeof value === "object" && !Array.isArray(value) && (value as Record<string, unknown>).ok === true,
+  );
 }
 
 export async function replayConversationCanvas(
@@ -46,23 +50,39 @@ export async function replayConversationCanvas(
   actions: readonly CanvasReplayAction[],
   execute?: ReplayExecutor,
   shouldContinue: () => boolean = () => true,
+  options: { checkpointXml?: string | null } = {},
 ) {
-  // Selecting a text-only conversation must not destroy the current canvas.
-  if (!actions.length) return;
+  const checkpointXml =
+    typeof options.checkpointXml === "string" && options.checkpointXml.trim() ? options.checkpointXml.trim() : null;
+
+  // Selecting a text-only conversation without a checkpoint must not destroy the current canvas.
+  if (!checkpointXml && !actions.length) return;
+
+  const runWork = async (runner: ReplayExecutor) => {
+    if (checkpointXml) {
+      assertReplayCurrent(shouldContinue);
+      const restored = await runner("__restoreCanvasXml", { xml: checkpointXml });
+      if (restored.ok) return;
+      if (!actions.length) {
+        throw new Error(`Canvas checkpoint restore failed: ${restored.error ?? "unknown error"}`);
+      }
+    }
+    await replayActions(actions, runner, shouldContinue);
+  };
 
   if (!execute) {
-    return runRendererCanvasTransaction(runtime, {
-      label: "conversation-replay",
-      supersedeKey: "conversation-replay",
-      shouldContinue,
-    }, (transactionExecute) => replayActions(
-      actions,
-      (toolName, args) => transactionExecute(toolName, args),
-      shouldContinue,
-    ));
+    return runRendererCanvasTransaction(
+      runtime,
+      {
+        label: "conversation-replay",
+        supersedeKey: "conversation-replay",
+        shouldContinue,
+      },
+      (transactionExecute) => runWork((toolName, args) => transactionExecute(toolName, args)),
+    );
   }
 
-  return replayActions(actions, execute, shouldContinue);
+  return runWork(execute);
 }
 
 async function replayActions(
@@ -112,7 +132,7 @@ function perspectiveInput(input: Record<string, unknown>) {
 }
 
 function readRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function readFailedCommandIndex(result: ToolExecutionResult) {

@@ -1,7 +1,4 @@
-import type {
-  GeoGebraSelectionContext,
-  GeoGebraSelectionRefreshReason,
-} from "../geogebra/selection-context";
+import type { GeoGebraSelectionContext, GeoGebraSelectionRefreshReason } from "../geogebra/selection-context";
 import { AssistantWorkspace } from "../features/assistant-workspace/AssistantWorkspace";
 
 export type AssistantPanelProps = {

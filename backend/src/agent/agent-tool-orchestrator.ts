@@ -1,18 +1,7 @@
-import {
-  agentWorkflowCanvasMutationTools,
-  agentWorkflowCanvasVerificationTools,
-} from "@geochat-ai/app/agent-policy";
-import {
-  isFunctionCallArgs,
-  isFunctionCallToolName,
-  type FunctionCallToolName,
-} from "@geochat-ai/app/functioncalls";
+import { agentWorkflowCanvasMutationTools, agentWorkflowCanvasVerificationTools } from "@geochat-ai/app/agent-policy";
+import { isFunctionCallArgs, isFunctionCallToolName, type FunctionCallToolName } from "@geochat-ai/app/functioncalls";
 import type { PatchBlackboardArgs, ReadBlackboardArgs } from "@geochat-ai/app/blackboard";
-import {
-  upsertAgentRunTool,
-  type AgentRunLedgerRecord,
-  type AgentRunToolRecord,
-} from "@geochat-ai/app/agent-run";
+import { upsertAgentRunTool, type AgentRunLedgerRecord, type AgentRunToolRecord } from "@geochat-ai/app/agent-run";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import type { NativeChatDependencies, NativeToolExecutionContext } from "./native-chat-ports";
@@ -22,14 +11,18 @@ const logger = createStructuredLogger("agent.tool-orchestrator");
 export function createNativeToolExecutionContext(
   getRun: () => AgentRunLedgerRecord,
   blackboard: NativeChatDependencies["blackboard"],
+  enabledAdvancedTools?: readonly string[] | null,
 ): NativeToolExecutionContext {
   const run = getRun();
   return {
     runId: run.runId,
     conversationId: run.conversationId,
     prompt: run.prompt,
+    ...(enabledAdvancedTools !== undefined ? { enabledAdvancedTools } : {}),
     locale: run.locale ?? "zh-CN",
-    get toolHistory() { return getRun().tools; },
+    get toolHistory() {
+      return getRun().tools;
+    },
     readBlackboard: (args: ReadBlackboardArgs) => blackboard.listEntries(run.conversationId, args),
     patchBlackboard: (args: PatchBlackboardArgs, context: { runId: string; toolCallId: string }) =>
       blackboard.patchEntries(run.conversationId, args, context),
@@ -85,7 +78,8 @@ export function mergeCompletedNativeUITools(run: AgentRunLedgerRecord, messages:
       if (!isToolUIPart(part)) continue;
       const toolName = getToolName(part);
       if (!isFunctionCallToolName(toolName)) continue;
-      if (part.state !== "output-available" && part.state !== "output-error" && part.state !== "output-denied") continue;
+      if (part.state !== "output-available" && part.state !== "output-error" && part.state !== "output-denied")
+        continue;
       const previous = existingById.get(part.toolCallId);
       const args = completedUIToolArgs(part, toolName, previous?.args);
       if (args === null) {
@@ -98,19 +92,28 @@ export function mergeCompletedNativeUITools(run: AgentRunLedgerRecord, messages:
         continue;
       }
       const now = new Date().toISOString();
-      const output = part.state === "output-available" && "output" in part ? part.output : previous?.result;
+      const output =
+        part.state === "output-available" && "output" in part
+          ? redactLargeLedgerImagePayload(part.output)
+          : previous?.result;
       const outputError = toolOutputError(output);
       const tool: AgentRunToolRecord = {
         toolCallId: part.toolCallId,
         toolName: toolName as FunctionCallToolName,
-        status: part.state === "output-available" && !outputError ? "succeeded" : "failed",
+        status:
+          part.state === "output-denied"
+            ? "cancelled"
+            : part.state === "output-available" && !outputError
+              ? "succeeded"
+              : "failed",
         args,
         result: output,
-        error: part.state === "output-error" && "errorText" in part && typeof part.errorText === "string"
-          ? part.errorText
-          : part.state === "output-denied"
-            ? "Tool output was denied."
-            : outputError,
+        error:
+          part.state === "output-error" && "errorText" in part && typeof part.errorText === "string"
+            ? part.errorText
+            : part.state === "output-denied"
+              ? "Tool output was denied."
+              : outputError,
         startedAt: previous?.startedAt ?? now,
         completedAt: previous?.completedAt ?? now,
         durationMs: previous?.durationMs ?? 0,
@@ -122,10 +125,7 @@ export function mergeCompletedNativeUITools(run: AgentRunLedgerRecord, messages:
   return next;
 }
 
-export function activeNativeToolNames(
-  run: Pick<AgentRunLedgerRecord, "tools">,
-  availableToolNames: readonly string[],
-) {
+export function activeNativeToolNames(run: Pick<AgentRunLedgerRecord, "tools">, availableToolNames: readonly string[]) {
   void run;
   return availableToolNames.filter(isFunctionCallToolName);
 }
@@ -150,9 +150,7 @@ export function nativeConvergenceInstruction(
   return "";
 }
 
-export function countVerifiedCanvasMutationCycles(
-  tools: readonly Pick<AgentRunToolRecord, "toolName" | "status">[],
-) {
+export function countVerifiedCanvasMutationCycles(tools: readonly Pick<AgentRunToolRecord, "toolName" | "status">[]) {
   let pendingMutation = false;
   let cycles = 0;
   for (const tool of tools) {
@@ -169,11 +167,7 @@ export function countVerifiedCanvasMutationCycles(
   return cycles;
 }
 
-function completedUIToolArgs(
-  part: UIMessage["parts"][number],
-  toolName: FunctionCallToolName,
-  previousArgs: unknown,
-) {
+function completedUIToolArgs(part: UIMessage["parts"][number], toolName: FunctionCallToolName, previousArgs: unknown) {
   const payload = part as unknown as Record<string, unknown>;
   const candidates = [payload.input, parseRawToolInput(payload.rawInput), previousArgs];
   return candidates.find((candidate) => isFunctionCallArgs(toolName, candidate)) ?? null;
@@ -192,7 +186,22 @@ function toolOutputError(output: unknown) {
   if (!output || typeof output !== "object" || Array.isArray(output)) return null;
   const payload = output as Record<string, unknown>;
   if (payload.ok !== false) return null;
-  return typeof payload.error === "string" && payload.error.trim()
-    ? payload.error
-    : "Tool execution failed.";
+  return typeof payload.error === "string" && payload.error.trim() ? payload.error : "Tool execution failed.";
+}
+
+function redactLargeLedgerImagePayload(value: unknown, key = ""): unknown {
+  if (typeof value === "string") {
+    if ((/(base64|dataurl|data_url)/i.test(key) || value.startsWith("data:image/")) && value.length > 512) {
+      return `[redacted image payload: ${value.length} chars]`;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((item) => redactLargeLedgerImagePayload(item, key));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([childKey, childValue]) => [
+      childKey,
+      redactLargeLedgerImagePayload(childValue, childKey),
+    ]),
+  );
 }

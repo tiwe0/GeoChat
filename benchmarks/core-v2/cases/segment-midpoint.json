@@ -1,0 +1,48 @@
+{
+  "id": "segment-midpoint",
+  "version": "1.0.0",
+  "path": "cases/segment-midpoint.json",
+  "publicTask": {
+    "title": "Segment midpoint",
+    "prompt": "Create A=(-2,4), B=(6,0), and their midpoint M. Return only the x-coordinate of M.",
+    "tags": [
+      "point",
+      "midpoint"
+    ],
+    "difficulty": "smoke"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 2,
+      "absoluteTolerance": 1e-9
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "point-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "point-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "midpoint-m",
+        "type": "point",
+        "label": "M",
+        "cardinality": "exactly-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 120000,
+    "maxToolCalls": 12
+  }
+}

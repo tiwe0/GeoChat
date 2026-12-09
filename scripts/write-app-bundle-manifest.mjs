@@ -8,7 +8,7 @@ const manifestPath = resolve(distRoot, "app-bundle-manifest.json");
 const mutableBundleRoots = new Set(["backend", "renderer", "vendor"]);
 const includedRoots = ["backend", "renderer", "vendor"];
 const bundleVersion = normalizeBundleVersion(
-  process.env.GEOCHAT_APP_BUNDLE_VERSION?.trim() || `${packageJson.version}+${Date.now()}`
+  process.env.GEOCHAT_APP_BUNDLE_VERSION?.trim() || `${packageJson.version}+${Date.now()}`,
 );
 const bundleObjectPrefix = safeBundleObjectPrefix(bundleVersion);
 
@@ -71,7 +71,7 @@ const assets = includedRoots.flatMap((rootName) => {
       return {
         path,
         url: `${bundleObjectPrefix}/${path}`,
-        sha256: sha256(resolve(distRoot, path))
+        sha256: sha256(resolve(distRoot, path)),
       };
     });
 });
@@ -85,16 +85,16 @@ writeFileSync(
       shellVersion: packageJson.version,
       requiresShellUpdate: false,
       backend: {
-        entry: "backend/backend.bundle.js"
+        entry: "backend/backend.bundle.js",
       },
       renderer: {
-        entry: "renderer/index.html"
+        entry: "renderer/index.html",
       },
-      assets
+      assets,
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 
 console.log(`Wrote ${relative(process.cwd(), manifestPath)} with ${assets.length} assets.`);

@@ -1,4 +1,5 @@
 ---
+
 name: object-view-layer-management
 description: 按语义管理对象在不同视图、图层和教学阶段中的可见性，同时保留核心数学关系和可操作性。
 category: geogebra-workflow

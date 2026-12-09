@@ -30,6 +30,7 @@ export function FusionComposer(props: {
   sendLabel: string;
   stopLabel: string;
   dragLabel: string;
+  supportsImages?: boolean;
   error?: string | null;
   onFocus?: () => void;
   onSubmit?: () => void;
@@ -48,7 +49,10 @@ export function FusionComposer(props: {
     const report = (entry?: ResizeObserverEntry) => {
       // Layout size is stable during the surface's transform-based entrance.
       const bounds = entry?.borderBoxSize?.[0];
-      props.onSizeChange?.({ width: bounds?.inlineSize ?? root.offsetWidth, height: bounds?.blockSize ?? root.offsetHeight });
+      props.onSizeChange?.({
+        width: bounds?.inlineSize ?? root.offsetWidth,
+        height: bounds?.blockSize ?? root.offsetHeight,
+      });
     };
     report();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((entries) => report(entries[0]));
@@ -144,6 +148,7 @@ export function FusionComposer(props: {
           removeAttachmentLabel={props.removeAttachmentLabel}
           sendLabel={props.sendLabel}
           stopLabel={props.stopLabel}
+          supportsImages={props.supportsImages}
           onFocus={props.onFocus}
           onSubmit={props.onSubmit}
           onAttachmentError={props.onAttachmentError}

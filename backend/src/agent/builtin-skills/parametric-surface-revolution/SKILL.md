@@ -1,4 +1,5 @@
 ---
+
 name: parametric-surface-revolution
 description: 3D 参数曲面、二元函数曲面、旋转曲面、截线和曲面构图技能。
 category: high-school-solid-geometry

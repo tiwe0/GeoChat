@@ -33,15 +33,15 @@ describe("assistant-ui process grouping", () => {
     expect(source).toContain('reasoning: ["group-process", "group-reasoning"]');
     expect(source).toContain('"tool-call": ["group-process", "group-tools"]');
     expect(source).toContain("{({ part, children }) => {");
-    expect(source).toContain("<AssistantProcessGroup indices={part.indices} status={part.status}>{children}</AssistantProcessGroup>");
+    expect(source.replace(/\s+/g, " ")).toMatch(/<AssistantProcessGroup indices=\{part\.indices\} status=\{part\.status\}>\s*\{children\}\s*<\/AssistantProcessGroup>/);
     expect(source).not.toContain("collectAssistantProcessRuns");
   });
 
-  test("keeps failed or unfinished process evidence expanded", () => {
+  test("keeps failed, pending-approval, or unfinished process evidence expanded", () => {
     const source = readFileSync(messagePartsPath, "utf8");
     expect(source).toContain('const hasFailure = groupedParts.some((part) => part.status.type === "incomplete")');
-    expect(source).toContain("useState(() => active || hasFailure || !hasFinalContent)");
-    expect(source).toContain("if (hasFailure) setExpanded(true)");
+    expect(source).toContain("shouldExpandAssistantProcessGroup({ active, hasFailure, hasPendingApproval, hasFinalContent })");
+    expect(source).toContain("if (hasFailure || hasPendingApproval) setExpanded(true)");
     expect(assistantUiToolStatus({ type: "incomplete", reason: "error", error: "timeout" })).toBe("failed");
   });
 

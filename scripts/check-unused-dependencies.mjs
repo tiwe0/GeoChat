@@ -29,15 +29,15 @@ export const UNUSED_DEPENDENCY_ALLOWLIST = Object.freeze({
   "@tauri-apps/cli": "invoked by the tauri:* package scripts and CI packaging jobs",
   "@types/bun": "loaded through tsconfig compilerOptions.types for Bun globals",
   "@types/node": "loaded through tsconfig compilerOptions.types for Node globals",
-  "typescript": "the tsc binary implements the typecheck and lint package scripts",
+  typescript: "the tsc binary implements the typecheck and lint package scripts",
 });
 
 function isSkippedDirectory(root, candidate) {
   const segments = relative(root, candidate).split("\\").join("/").split("/");
   const path = segments.join("/");
-  return [...SKIPPED_DIRECTORIES].some((entry) => entry.includes("/")
-    ? path === entry || path.startsWith(`${entry}/`)
-    : segments.includes(entry));
+  return [...SKIPPED_DIRECTORIES].some((entry) =>
+    entry.includes("/") ? path === entry || path.startsWith(`${entry}/`) : segments.includes(entry),
+  );
 }
 
 function walkSourceFiles(root, directory = root, files = []) {
@@ -54,11 +54,11 @@ function walkSourceFiles(root, directory = root, files = []) {
 
 export function packageNameFromSpecifier(specifier) {
   if (
-    !specifier
-    || specifier.startsWith(".")
-    || specifier.startsWith("/")
-    || specifier.startsWith("node:")
-    || specifier.startsWith("bun:")
+    !specifier ||
+    specifier.startsWith(".") ||
+    specifier.startsWith("/") ||
+    specifier.startsWith("node:") ||
+    specifier.startsWith("bun:")
   ) {
     return null;
   }
@@ -68,17 +68,16 @@ export function packageNameFromSpecifier(specifier) {
 
 export function extractPackageSpecifiers(sourceText, fileName = "source.ts") {
   const specifiers = new Set();
-  const parseableSource = sourceText.startsWith("#!")
-    ? sourceText.replace(/^#![^\n]*(?:\n|$)/, "")
-    : sourceText;
+  const parseableSource = sourceText.startsWith("#!") ? sourceText.replace(/^#![^\n]*(?:\n|$)/, "") : sourceText;
   const extension = extname(fileName);
-  const loader = extension === ".tsx"
-    ? "tsx"
-    : extension === ".jsx"
-      ? "jsx"
-      : [".ts", ".mts", ".cts"].includes(extension)
-        ? "ts"
-        : "js";
+  const loader =
+    extension === ".tsx"
+      ? "tsx"
+      : extension === ".jsx"
+        ? "jsx"
+        : [".ts", ".mts", ".cts"].includes(extension)
+          ? "ts"
+          : "js";
   const transpiler = new Bun.Transpiler({ loader });
   for (const imported of transpiler.scanImports(parseableSource)) {
     const packageName = packageNameFromSpecifier(imported.path);
@@ -141,15 +140,14 @@ export function inspectUnusedDependencies(projectRoot = process.cwd()) {
 
   const unused = [];
   for (const dependency of Object.keys(declared).sort()) {
-    const runtimePackage = dependency.startsWith("@types/")
-      ? correspondingRuntimePackage(dependency)
-      : null;
+    const runtimePackage = dependency.startsWith("@types/") ? correspondingRuntimePackage(dependency) : null;
     if (
-      used.has(dependency)
-      || requiredPeers.has(dependency)
-      || (runtimePackage && used.has(runtimePackage))
-      || Object.hasOwn(UNUSED_DEPENDENCY_ALLOWLIST, dependency)
-    ) continue;
+      used.has(dependency) ||
+      requiredPeers.has(dependency) ||
+      (runtimePackage && used.has(runtimePackage)) ||
+      Object.hasOwn(UNUSED_DEPENDENCY_ALLOWLIST, dependency)
+    )
+      continue;
     unused.push(dependency);
   }
   return { unused, used };
@@ -164,9 +162,10 @@ export function formatUnusedDependencyReport(unused) {
   ].join("\n");
 }
 
-const invokedPath = process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
-  ? pathToFileURL(resolve(process.argv[1])).href
-  : null;
+const invokedPath =
+  process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
+    ? pathToFileURL(resolve(process.argv[1])).href
+    : null;
 if (invokedPath === import.meta.url) {
   const { unused } = inspectUnusedDependencies();
   console.log(formatUnusedDependencyReport(unused));

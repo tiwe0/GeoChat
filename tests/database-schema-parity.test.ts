@@ -55,7 +55,9 @@ function drizzleContracts(): Map<string, TableContract> {
       if (column.primary) primaryKeyPositions.set(column.name, 1);
     }
     for (const key of config.primaryKeys) {
-      key.columns.forEach((column, index) => primaryKeyPositions.set(column.name, index + 1));
+      key.columns.forEach((column, index) => {
+        primaryKeyPositions.set(column.name, index + 1);
+      });
     }
     const indexes = config.indexes.map(({ config: index }) => ({
       name: index.name,

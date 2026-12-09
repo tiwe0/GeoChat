@@ -6,6 +6,7 @@ import { createAgentRunRepository } from "../backend/src/db/agent-run-repository
 const model = {
   provider: "openai" as const,
   model: "gpt-5.5",
+  credentialRef: "cred-openai",
   apiKey: "secret-not-for-persistence",
   customBaseUrl: "",
 };
@@ -16,7 +17,7 @@ function createRun(runId = `run-${crypto.randomUUID()}`) {
     conversationId: "conversation-1",
     userMessageId: "user-1",
     assistantMessageId: "assistant-1",
-    model,
+    model: model as Parameters<typeof createAgentRunLedger>[0]["model"],
     locale: "zh-CN",
     thinking: true,
     thinkingEffort: "standard",
@@ -120,7 +121,7 @@ describe("AI SDK run ledger", () => {
     Bun.env.GEOCHAT_DESKTOP_DB_PATH = databasePath;
     try {
       const db = createDatabase();
-      const repository = createAgentRunRepository({ driver: "sqlite", sqlitePath: databasePath }, db);
+      const repository = createAgentRunRepository({ requestedDriver: "sqlite", sqlitePath: databasePath, migrationsSchema: "sqlite" }, db);
       const run = finishAgentRunLedger(createRun("run-persist"), {
         status: "failed",
         completedAt: "2026-06-06T00:00:01.000Z",
@@ -160,7 +161,7 @@ describe("AI SDK run ledger", () => {
     Bun.env.GEOCHAT_DESKTOP_DB_PATH = databasePath;
     try {
       const db = createDatabase();
-      const repository = createAgentRunRepository({ driver: "sqlite", sqlitePath: databasePath }, db);
+      const repository = createAgentRunRepository({ requestedDriver: "sqlite", sqlitePath: databasePath, migrationsSchema: "sqlite" }, db);
       const created = await repository.createLedger(createRun("run-cas"));
       const claimed = await repository.compareAndSwapLedger({ ...created, continuationLeaseId: "lease-1" }, created.revision ?? 0);
       expect(claimed.revision).toBe(1);

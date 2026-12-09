@@ -10,7 +10,9 @@ export function isFunctionCallBackendExecutable(toolName: FunctionCallToolName) 
 }
 
 export function getFunctionCallBackendExecutableToolNames() {
-  return getFunctionCallToolNames().filter((toolName) => isFunctionCallBackendExecutable(toolName) && toolName !== "setFinished");
+  return getFunctionCallToolNames().filter(
+    (toolName) => isFunctionCallBackendExecutable(toolName) && toolName !== "setFinished",
+  );
 }
 
 export function getFunctionCallPlanningToolNames() {

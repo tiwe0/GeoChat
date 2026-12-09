@@ -10,7 +10,9 @@ export function throwIfRunCancelled(signal?: AbortSignal) {
 }
 
 export function isRunCancelledError(error: unknown) {
-  return error instanceof RunCancelledError ||
+  return (
+    error instanceof RunCancelledError ||
     (typeof DOMException !== "undefined" && error instanceof DOMException && error.name === "AbortError") ||
-    (error instanceof Error && error.name === "AbortError");
+    (error instanceof Error && error.name === "AbortError")
+  );
 }

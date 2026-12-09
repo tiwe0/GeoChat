@@ -2,7 +2,12 @@ export type UnifiedProblemUsage = "production" | "external" | "reasoning" | "eva
 
 export type UnifiedProblemModality = "text" | "image" | "multimodal";
 
-export type UnifiedProblemConstruction = "open_ended" | "multiple_choice" | "fill_blank" | "worked_solution" | "reasoning_trace";
+export type UnifiedProblemConstruction =
+  | "open_ended"
+  | "multiple_choice"
+  | "fill_blank"
+  | "worked_solution"
+  | "reasoning_trace";
 
 export type UnifiedProblemMedia = {
   kind: "image";

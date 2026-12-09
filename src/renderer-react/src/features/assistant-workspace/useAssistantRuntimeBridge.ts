@@ -30,14 +30,18 @@ type RuntimeBridgeInput = {
 };
 
 export function useAssistantRuntimeBridge(input: RuntimeBridgeInput) {
-  const attachmentAdapter = useMemo(() => createGeoChatAttachmentAdapter({
-    duplicateFile: (name) => input.t("composer.duplicateFile", { name }),
-    fileReadFailed: input.t("composer.fileReadFailed"),
-    fileTooLarge: (name) => input.t("composer.fileTooLarge", { name }),
-    tooManyFiles: (count) => input.t("composer.tooManyFiles", { count }),
-    totalTooLarge: input.t("composer.totalTooLarge"),
-    unsupportedFile: (name) => input.t("composer.unsupportedFile", { name }),
-  }), [input.t]);
+  const attachmentAdapter = useMemo(
+    () =>
+      createGeoChatAttachmentAdapter({
+        duplicateFile: (name) => input.t("composer.duplicateFile", { name }),
+        fileReadFailed: input.t("composer.fileReadFailed"),
+        fileTooLarge: (name) => input.t("composer.fileTooLarge", { name }),
+        tooManyFiles: (count) => input.t("composer.tooManyFiles", { count }),
+        totalTooLarge: input.t("composer.totalTooLarge"),
+        unsupportedFile: (name) => input.t("composer.unsupportedFile", { name }),
+      }),
+    [input.t],
+  );
 
   const projectionRef = useRef({
     messageCount: input.messages.length,
@@ -68,9 +72,7 @@ export function useAssistantRuntimeBridge(input: RuntimeBridgeInput) {
   const convertMessage = useCallback((message: ChatState["messages"][number], index: number) => {
     const projection = projectionRef.current;
     return convertToAssistantUiMessage(message, {
-      state: message.role === "assistant" && index === projection.messageCount - 1
-        ? projection.status
-        : "ready",
+      state: message.role === "assistant" && index === projection.messageCount - 1 ? projection.status : "ready",
       error: projection.error,
     });
   }, []);
@@ -108,5 +110,14 @@ export function useAssistantRuntimeBridge(input: RuntimeBridgeInput) {
   });
   input.runtimeRef.current = runtime;
 
-  return runtime;
+  const clearAttachmentReservations = useCallback(() => {
+    attachmentAdapter.clearReservations();
+  }, [attachmentAdapter]);
+
+  const resetComposer = useCallback(() => {
+    attachmentAdapter.clearReservations();
+    return runtime.thread.composer.reset();
+  }, [attachmentAdapter, runtime]);
+
+  return { runtime, resetComposer, clearAttachmentReservations };
 }

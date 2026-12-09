@@ -1,4 +1,5 @@
 ---
+
 name: inequality-interval
 description: 一元不等式、不等式组、符号表、数轴区间和参数临界点技能。
 category: middle-high-school-algebra

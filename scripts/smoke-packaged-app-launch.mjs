@@ -17,10 +17,7 @@ import { pathToFileURL } from "node:url";
 
 const STARTUP_TIMEOUT_MS = 20_000;
 
-export async function runPackagedAppLaunchSmoke(
-  args = process.argv.slice(2),
-  environment = process.env,
-) {
+export async function runPackagedAppLaunchSmoke(args = process.argv.slice(2), environment = process.env) {
   const options = parseOptions(args, environment);
   const appPath = resolve(options.appPath ?? discoverPackagedAppPath());
   const executable = resolvePackagedExecutable(appPath);
@@ -117,7 +114,9 @@ export async function verifyLaunchedBackendBoundary(origin, child, timeoutMs = S
   const conversationsUrl = `${origin}/v1/conversations`;
   const missing = await fetch(conversationsUrl, { signal: AbortSignal.timeout(2_000) });
   if (missing.status !== 401) {
-    throw new Error(`Launched packaged backend accepted a protected route without authentication: status=${missing.status}.`);
+    throw new Error(
+      `Launched packaged backend accepted a protected route without authentication: status=${missing.status}.`,
+    );
   }
   const incorrect = await fetch(conversationsUrl, {
     headers: { authorization: "Bearer incorrect-packaged-launch-smoke-token" },
@@ -163,7 +162,10 @@ function discoverPackagedAppPath() {
   if (process.platform === "darwin") {
     const root = resolve("src-tauri/target/release/bundle/macos");
     const app = existsSync(root)
-      ? readdirSync(root).filter((entry) => entry.endsWith(".app")).sort().at(-1)
+      ? readdirSync(root)
+          .filter((entry) => entry.endsWith(".app"))
+          .sort()
+          .at(-1)
       : undefined;
     if (app) return join(root, app);
   }
@@ -207,7 +209,9 @@ async function waitForHealth(url, child, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`Packaged app exited before health check passed: code=${child.exitCode} signal=${child.signalCode}.`);
+      throw new Error(
+        `Packaged app exited before health check passed: code=${child.exitCode} signal=${child.signalCode}.`,
+      );
     }
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(800) });
@@ -330,7 +334,7 @@ function bindEphemeralLoopbackPort() {
     server.listen({ host: "127.0.0.1", port: 0 }, () => {
       const address = server.address();
       const port = typeof address === "object" && address ? address.port : 0;
-      server.close(() => port > 0 ? resolvePort(port) : reject(new Error("Failed to allocate a loopback port.")));
+      server.close(() => (port > 0 ? resolvePort(port) : reject(new Error("Failed to allocate a loopback port."))));
     });
   });
 }
@@ -355,9 +359,10 @@ function assertFile(path, label) {
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) throw new Error(`Missing ${label}: ${path}`);
 }
 
-const invokedPath = process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
-  ? pathToFileURL(resolve(process.argv[1])).href
-  : null;
+const invokedPath =
+  process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
+    ? pathToFileURL(resolve(process.argv[1])).href
+    : null;
 if (invokedPath === import.meta.url) {
   try {
     await runPackagedAppLaunchSmoke();

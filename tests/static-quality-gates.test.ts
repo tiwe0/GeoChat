@@ -86,16 +86,23 @@ describe("static quality gate configuration", () => {
     expect(packageJson.devDependencies["@biomejs/biome"]).toMatch(/^\d+\.\d+\.\d+$/);
     expect(packageJson.devDependencies["canvas-confetti"]).toBeUndefined();
     expect(packageJson.devDependencies["@types/canvas-confetti"]).toBeUndefined();
+    expect(packageJson.devDependencies["effect"]).toBeUndefined();
+    expect(packageJson.devDependencies["drizzle-kit"]).toBeUndefined();
+    expect(packageJson.scripts.typecheck).toContain("tsconfig.tests.json");
   });
 
-  test("keeps the incremental Biome gate narrow and deterministic", () => {
+  test("keeps Biome lint and formatting rules broad, explicit, and deterministic", () => {
     const biome = JSON.parse(readFileSync(resolve(root, "biome.json"), "utf8"));
     expect(biome.$schema).toContain(packageJson.devDependencies["@biomejs/biome"]);
     expect(biome.formatter.enabled).toBe(true);
-    expect(biome.formatter.includes).toContain("packages/app/src/conversation-message-contract.ts");
+    expect(biome.formatter.includes).toEqual(
+      expect.arrayContaining(["packages/**", "backend/src/**", "src/**", "tools/**", "scripts/**"]),
+    );
     expect(biome.assist.enabled).toBe(false);
     expect(biome.linter.rules.preset).toBe("none");
+    expect(biome.linter.rules.correctness.recommended).toBe(true);
     expect(biome.linter.rules.correctness.noUndeclaredVariables).toBe("error");
+    expect(biome.linter.rules.suspicious.recommended).toBe(true);
     expect(biome.linter.rules.suspicious.noDebugger).toBe("error");
   });
 

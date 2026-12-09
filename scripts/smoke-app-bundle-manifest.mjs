@@ -71,7 +71,7 @@ for (const asset of manifest.assets) {
 }
 
 console.log(
-  `App bundle manifest ok: ${manifest.bundleVersion}, ${manifest.assets.length} assets, shell ${manifest.shellVersion}`
+  `App bundle manifest ok: ${manifest.bundleVersion}, ${manifest.assets.length} assets, shell ${manifest.shellVersion}`,
 );
 
 function isSafeAssetUrlPath(path) {

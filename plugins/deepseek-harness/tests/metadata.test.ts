@@ -13,7 +13,7 @@ test("uses a nested Biome configuration compatible with repository quality check
 
 test("declares native Harness and npm discovery metadata without custom marketplace fields", () => {
   assert.equal(manifest.dsh.manifestVersion, 1);
-  assert.equal(manifest.engines.dsh, "0.2.0-rc.2");
+  assert.equal(manifest.engines.dsh, "0.2.2-rc.5");
   assert.equal(manifest.author.name, "tiwe0");
   assert.equal(manifest.author.url, "https://github.com/tiwe0");
   assert.equal(manifest.repository.url, "git+https://github.com/tiwe0/GeoChat.git");

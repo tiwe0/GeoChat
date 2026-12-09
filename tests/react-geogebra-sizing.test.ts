@@ -14,7 +14,7 @@ describe("GeoGebra canvas sizing ownership", () => {
   });
 
   test("the shell sizes the applet frame without overriding GeoGebra's DPR-aware canvases", () => {
-    const wrapper = readFileSync(resolve(root, "src/renderer-react/src/geogebra/ggbdeploy-wrapper.ts"), "utf8");
+    const wrapper = readFileSync(resolve(root, "packages/geogebra-runtime/src/ggbdeploy-wrapper.ts"), "utf8");
     const styles = readFileSync(resolve(root, "src/renderer-react/src/styles.css"), "utf8");
 
     expect(wrapper).toContain('root.querySelector<HTMLElement>(".GeoGebraFrame")');

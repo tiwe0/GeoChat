@@ -34,13 +34,15 @@ export function isInternalToolResultEcho(parts: readonly unknown[], textIndex: n
 }
 
 function messagePart(value: unknown): MessagePartLike | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as MessagePartLike
-    : undefined;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as MessagePartLike) : undefined;
 }
 
 function parseJsonText(text: string) {
-  const normalized = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  const normalized = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
   if (!normalized || (normalized[0] !== "{" && normalized[0] !== "[")) return undefined;
   try {
     return JSON.parse(normalized) as unknown;

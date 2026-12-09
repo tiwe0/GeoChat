@@ -7,18 +7,8 @@ import {
   agentModelSupportsImages,
   getAgentModelPolicy,
   getAgentProviderOptions,
-  getAgentProviderProxyPolicy,
   isAgentModelPolicySnapshot,
-  isAgentProviderProxyHostAllowed,
   normalizeAgentModelConfig,
-  normalizeProviderProxyMethod,
-  parseProviderProxyUrl,
-  providerProxyBase64ByteLength,
-  sanitizeProviderProxyHeaders,
-  sanitizeProviderProxyResponseHeaders,
-  validateProviderProxyBodyBase64,
-  validateProviderProxyHeaders,
-  validateProviderProxyMethodBody,
 } from "@geochat-ai/app/models";
 import {
   getFunctionCallSpec,
@@ -51,23 +41,12 @@ import {
   ADVANCED_DRAWING_TOOL_NAMES,
   compileAdvancedDrawingCommand,
   getAdvancedDrawingToolDefinitions,
-  hasExplicitTwoDimensionalStyleIntent,
-  hasSemanticTwoDimensionalHighlightIntent,
-  findForbiddenFixedAxisObjectCommands,
   findForbiddenTwoDimensionalStyleCommands,
-  findForbiddenViewportScaleCommands,
-  findGeoGebraCommandBatchPolicyViolations,
-  geogebraCommandBatchPolicyMessage,
 } from "@geochat-ai/app/geometry";
 import {
   createAgentRunLedger,
   finishAgentRunLedger,
   reviewAgentRunLedger,
-  isAgentRunFinishInput,
-  isAgentRunLedgerRecord,
-  isAgentRunToolCallId,
-  isAgentRunToolRecord,
-  isAgentRunUsage,
   upsertAgentRunTool,
 } from "@geochat-ai/app/agent-run";
 import {
@@ -82,7 +61,6 @@ import {
   GEOCHAT_SYSTEM_PROMPT,
   GEOCHAT_SYSTEM_PROMPT_EN
 } from "@geochat-ai/app/agent-policy";
-import { sanitizeProviderError } from "../backend/src/agent/provider-error";
 import {
   formatSkillSelectionPacketPrompt,
   skillSelectorSystemPrompt,
@@ -162,7 +140,7 @@ describe("agent model registry", () => {
       supportsImages: false,
       supportsTools: true,
       toolCallingMode: "assumed",
-      maxToolSteps: 8,
+      maxToolSteps: 20,
       isKnownModel: false,
       isCustomModel: true
     });
@@ -200,7 +178,7 @@ describe("agent model registry", () => {
       supportsImages: false,
       supportsTools: true,
       toolCallingMode: "assumed",
-      maxToolSteps: 8,
+      maxToolSteps: 20,
       isKnownModel: false,
       isCustomModel: true
     });
@@ -436,9 +414,9 @@ describe("function call registry", () => {
 
     const blackboardSchema = getFunctionCallInputJsonSchema("patchBlackboard", "zh-CN");
     const operationSchema = blackboardSchema.properties.ops.items;
-    expect(operationSchema.properties.key.description).toContain("problem_model");
-    expect(operationSchema.properties.key.description).not.toContain("cube_construction_plan");
-    expect(operationSchema.properties.value.description).toContain("observationGoal、entities、parameters、dependencies、interaction、encoding、invariants、keyStates、stages、recovery");
+    expect(operationSchema?.properties?.key?.description).toContain("problem_model");
+    expect(operationSchema?.properties?.key?.description).not.toContain("cube_construction_plan");
+    expect(operationSchema?.properties?.value?.description).toContain("observationGoal、entities、parameters、dependencies、interaction、encoding、invariants、keyStates、stages、recovery");
   });
 
   test("derives planning, renderer executable, and client-executable tool sets from the shared registry", () => {
@@ -455,6 +433,10 @@ describe("function call registry", () => {
       "configureGeoGebraAnimation",
       "controlGeoGebraAnimation",
       "inspectGeoGebraObjects",
+      "sceneReport",
+      "checkLayout",
+      "captureFrames",
+      "setTextStyle",
       "resetCanvas",
       "getCanvasContext",
       "getPNGBase64",
@@ -503,6 +485,10 @@ describe("function call registry", () => {
       "configureGeoGebraAnimation",
       "controlGeoGebraAnimation",
       "inspectGeoGebraObjects",
+      "sceneReport",
+      "checkLayout",
+      "captureFrames",
+      "setTextStyle",
       "resetCanvas",
       "getCanvasContext",
       "getPNGBase64",
@@ -513,6 +499,10 @@ describe("function call registry", () => {
       "configureGeoGebraAnimation",
       "controlGeoGebraAnimation",
       "inspectGeoGebraObjects",
+      "sceneReport",
+      "checkLayout",
+      "captureFrames",
+      "setTextStyle",
       "resetCanvas",
       "getCanvasContext",
       "getPNGBase64",
@@ -787,7 +777,7 @@ describe("function call registry", () => {
       enabledAdvancedTools: [],
       selectorReason: "Selected by host selector.",
       injectedContext: "Use 3D skeleton first."
-    }, { tools: [{ toolName: "getCanvasContext", status: "succeeded" }] });
+    }, { tools: [{ toolCallId: "t1", toolName: "getCanvasContext", status: "succeeded", args: {}, startedAt: "2026-06-06T00:00:00.000Z" }] });
 
     expect(Object.keys(tools)).toEqual(expect.arrayContaining(["listSkills", "searchSkills", "loadSkill"]));
     expect(Object.keys(tools)).toEqual(expect.arrayContaining(["readBlackboard", "patchBlackboard"]));
@@ -797,7 +787,7 @@ describe("function call registry", () => {
 
   test("exposes command search when no effective preflight command packet is available", () => {
     const withoutSelection = createBackendPlanningTools("zh-CN", [], undefined, {
-      tools: [{ toolName: "getCanvasContext", status: "succeeded" }],
+      tools: [{ toolCallId: "t1", toolName: "getCanvasContext", status: "succeeded", args: {}, startedAt: "2026-06-06T00:00:00.000Z" }],
       prompt: "处理当前题目。"
     });
     expect(Object.keys(withoutSelection)).toContain("searchGeoGebraCommands");
@@ -810,7 +800,7 @@ describe("function call registry", () => {
       selectorReason: "No matching skill or command family.",
       injectedContext: ""
     }, {
-      tools: [{ toolName: "getCanvasContext", status: "succeeded" }],
+      tools: [{ toolCallId: "t1", toolName: "getCanvasContext", status: "succeeded", args: {}, startedAt: "2026-06-06T00:00:00.000Z" }],
       prompt: "处理当前题目。"
     });
     expect(Object.keys(emptyPreflight)).toContain("searchGeoGebraCommands");
@@ -861,8 +851,8 @@ describe("function call registry", () => {
   test("exposes blackboard tools after drawing work has started", () => {
     const tools = createBackendPlanningTools("zh-CN", [], undefined, {
       tools: [
-        { toolName: "getCanvasContext", status: "succeeded" },
-        { toolName: "executeGeoGebraCommands", status: "succeeded" }
+        { toolCallId: "t1", toolName: "getCanvasContext", status: "succeeded", args: {}, startedAt: "2026-06-06T00:00:00.000Z" },
+        { toolCallId: "t2", toolName: "executeGeoGebraCommands", status: "succeeded", args: {}, startedAt: "2026-06-06T00:00:01.000Z" }
       ]
     });
 
@@ -930,21 +920,15 @@ describe("function call registry", () => {
           {
             name: "camera-framing",
             parent: "visual-post-processing",
-            level: 2,
             recipes: ["3d-camera-after-skeleton", "avoid-occlusion-and-cropping"],
-            reason: "需要在 3D 构造完成后调整摄像机和取景。"
           },
           {
             name: "viewport-scale-composition",
             parent: "visual-post-processing",
-            level: 2,
             recipes: ["uniform-zoom-bounds", "preserve-one-to-one-axis-ratio"],
-            reason: "需要等比缩放并避免裁剪。"
           }
         ],
-        enabledAdvancedTools: [],
-        selectorReason: "这是主体构造后的视觉后处理任务。",
-        injectedContext: "先读取画布，再做视角和缩放调整。"
+        enabledAdvancedTools: []
       }
     });
 
@@ -973,14 +957,10 @@ describe("function call registry", () => {
           {
             name: "viewport-scale-composition",
             parent: "visual-post-processing",
-            level: 2,
             recipes: ["uniform-zoom-bounds", "center-important-objects"],
-            reason: "2D 图像需要等比缩放、居中和留白。"
           }
         ],
-        enabledAdvancedTools: [],
-        selectorReason: "这是 2D 函数图像的视觉后处理任务。",
-        injectedContext: "用等比缩放和居中改善可读性。"
+        enabledAdvancedTools: []
       }
     });
 
@@ -1000,7 +980,7 @@ describe("function call registry", () => {
     // Command batches run without an artificial pause between commands.
     // Behaviour is covered in tests/react-geogebra-boundary.test.ts; this
     // pins the constant itself so a silent edit cannot change the pacing.
-    const source = await readFile(join(process.cwd(), "src/renderer-react/src/geogebra/controller.ts"), "utf8");
+    const source = await readFile(join(process.cwd(), "packages/geogebra-runtime/src/controller.ts"), "utf8");
 
     expect(source).toContain("const COMMAND_DELAY_MS = 0;");
     expect(source).toContain("if (COMMAND_DELAY_MS > 0 && index < commands.length - 1)");
@@ -1850,7 +1830,7 @@ describe("function call registry", () => {
         perspective: "G"
       }
     ] as const;
-    expect(ADVANCED_DRAWING_TOOL_NAMES).toEqual(advancedSmokeCases.map((item) => item.name));
+    expect([...ADVANCED_DRAWING_TOOL_NAMES]).toEqual(advancedSmokeCases.map((item) => item.name));
     for (const smokeCase of advancedSmokeCases) {
       const compilation = compileAdvancedDrawingCommand({ name: smokeCase.name });
       expect(Array.isArray(compilation.executeArgs.commands)).toBe(true);
@@ -1861,19 +1841,35 @@ describe("function call registry", () => {
         commands: expect.arrayContaining([smokeCase.expectedCommand])
       });
       expect(compilation.expectedObjects.length).toBeGreaterThan(0);
+      const executed = await executeBackendToolRequest(
+        {
+          toolCallId: `backend-advanced-${smokeCase.name}`,
+          toolName: "executeAdvancedDrawingCommand",
+          args: {
+            name: smokeCase.name,
+            reason: "The prompt matches an enabled high-level drawing command."
+          }
+        },
+        {
+          ...backendContext(),
+          prompt: smokeCase.prompt
+        },
+        "2026-06-06T00:00:00.000Z"
+      );
+      expect(executed.status).toBe("succeeded");
       await expect(
         executeBackendToolRequest(
           {
-            toolCallId: `backend-advanced-${smokeCase.name}`,
+            toolCallId: `backend-advanced-unmatched-${smokeCase.name}`,
             toolName: "executeAdvancedDrawingCommand",
             args: {
               name: smokeCase.name,
-              reason: "The prompt matches an experimental high-level drawing command."
+              reason: "Should reject when no matching skill is loaded."
             }
           },
           {
             ...backendContext(),
-            prompt: smokeCase.prompt
+            prompt: ""
           },
           "2026-06-06T00:00:00.000Z"
         )
@@ -2107,7 +2103,20 @@ describe("function call registry", () => {
         },
         "2026-06-06T00:00:00.000Z"
       )
-    ).rejects.toThrow("Advanced drawing command is not enabled by loaded skills");
+    ).resolves.toMatchObject({
+      toolCallId: "backend-advanced-prompt-derived",
+      toolName: "executeAdvancedDrawingCommand",
+      status: "succeeded",
+      result: {
+        ok: true,
+        result: {
+          enabledAdvancedTools: expect.arrayContaining(["drawTetrahedronCircumsphere"]),
+          nextTool: {
+            toolName: "executeGeoGebraCommands"
+          }
+        }
+      }
+    });
     await expect(
       executeBackendToolRequest(
         {

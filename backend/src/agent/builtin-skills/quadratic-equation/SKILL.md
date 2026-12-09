@@ -1,4 +1,5 @@
 ---
+
 name: quadratic-equation
 description: 一元二次方程、判别式、根与系数关系和二次方程图像解释技能。
 category: middle-high-school-algebra

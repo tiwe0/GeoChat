@@ -1,6 +1,11 @@
 import { Box, ListItemText, Menu, MenuItem, Paper, type SxProps, type Theme } from "@mui/material";
 import { motion, useReducedMotion } from "motion/react";
-import { useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import {
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { FLOATING_SURFACE_ELEVATION } from "../../theme";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
@@ -102,9 +107,11 @@ export function AssistantWindowShell(props: {
 
   const sizeStyles: SxProps<Theme> = {
     width: collapsed ? 40 : `min(${DEFAULT_PANEL_WIDTH}px, calc(100vw - 40px))`,
-    minWidth: collapsed ? 40 : props.panelView === "user"
-      ? `min(${USER_PAGE_MIN_WIDTH}px, calc(100vw - 40px))`
-      : `min(${MIN_PANEL_WIDTH}px, calc(100vw - 40px))`,
+    minWidth: collapsed
+      ? 40
+      : props.panelView === "user"
+        ? `min(${USER_PAGE_MIN_WIDTH}px, calc(100vw - 40px))`
+        : `min(${MIN_PANEL_WIDTH}px, calc(100vw - 40px))`,
     maxWidth: collapsed ? 40 : undefined,
     height: collapsed ? 40 : `min(${DEFAULT_PANEL_HEIGHT}px, calc(100vh - 40px))`,
     minHeight: collapsed
@@ -153,18 +160,19 @@ export function AssistantWindowShell(props: {
         onHeaderPointerMove={props.onHeaderPointerMove}
       />
       {props.children}
-      {!collapsed && RESIZE_HANDLES.map((handle) => (
-        <Box
-          key={handle.direction}
-          aria-hidden="true"
-          onPointerDown={props.panelWindow.startResizing(handle.direction)}
-          onPointerMove={props.panelWindow.moveResizing}
-          onPointerUp={props.panelWindow.stopResizing}
-          onPointerCancel={props.panelWindow.stopResizing}
-          onLostPointerCapture={props.panelWindow.stopResizing}
-          sx={{ position: "absolute", zIndex: 2, cursor: handle.cursor, touchAction: "none", ...handle.position }}
-        />
-      ))}
+      {!collapsed &&
+        RESIZE_HANDLES.map((handle) => (
+          <Box
+            key={handle.direction}
+            aria-hidden="true"
+            onPointerDown={props.panelWindow.startResizing(handle.direction)}
+            onPointerMove={props.panelWindow.moveResizing}
+            onPointerUp={props.panelWindow.stopResizing}
+            onPointerCancel={props.panelWindow.stopResizing}
+            onLostPointerCapture={props.panelWindow.stopResizing}
+            sx={{ position: "absolute", zIndex: 2, cursor: handle.cursor, touchAction: "none", ...handle.position }}
+          />
+        ))}
       <Menu
         open={Boolean(contextMenu)}
         onClose={() => setContextMenu(null)}

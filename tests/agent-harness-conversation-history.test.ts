@@ -407,8 +407,7 @@ describe("conversation history", () => {
       model: {
         provider: "openai",
         model: "gpt-5.5",
-        apiKey: "",
-        customBaseUrl: ""
+        credentialRef: "cred-openai"
       },
       prompt: "画一个圆并解释半径。",
       attachmentCount: 0,
@@ -522,7 +521,7 @@ describe("conversation history", () => {
       conversationId,
       userMessageId: `${conversationId}-user`,
       assistantMessageId: `${conversationId}-assistant`,
-      model: { provider: "openai", model: "gpt-5.5", apiKey: "", customBaseUrl: "" },
+      model: { provider: "openai", model: "gpt-5.5", credentialRef: "cred-openai" },
       prompt: "保持运行中的会话。",
       attachmentCount: 0,
       startedAt: "2026-06-06T04:20:01.000Z"

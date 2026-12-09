@@ -15,7 +15,7 @@ function layoutApi(options: {
   rejectExpression?: RegExp;
 } = {}) {
   const names = options.names ?? ["Alpha", "Beta"];
-  const types = { Alpha: "text", Beta: "text", ...options.types };
+  const types: Record<string, string> = { Alpha: "text", Beta: "text", ...options.types };
   const textBounds = options.textBounds ?? {
     Alpha: [{ x: 0, y: 0 }, { x: 2, y: 1 }],
     Beta: [{ x: 1, y: 0.5 }, { x: 3, y: 1.5 }],

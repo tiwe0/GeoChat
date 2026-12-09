@@ -1,6 +1,6 @@
 use crate::credentials::{CredentialError, CredentialVault};
 use ring::hmac;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
     io::{BufReader, Read, Write},
@@ -13,6 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 const MAX_HEADER_BYTES: usize = 8 * 1024;
 const MAX_BODY_BYTES: usize = 1024;
@@ -30,7 +31,7 @@ const RATE_WINDOW: Duration = Duration::from_secs(60);
 #[derive(Clone)]
 pub(crate) struct CredentialBrokerConnection {
     pub(crate) base_url: String,
-    pub(crate) token: String,
+    pub(crate) token: Zeroizing<String>,
 }
 
 pub(crate) struct CredentialBrokerRuntime {
@@ -70,15 +71,16 @@ impl CredentialBrokerRuntime {
         }
         let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
             .map_err(|error| format!("Failed to bind credential broker: {error}"))?;
-        listener
-            .set_nonblocking(true)
-            .map_err(|error| format!("Failed to configure credential broker: {error}"))?;
         let address = listener
             .local_addr()
             .map_err(|error| format!("Failed to read credential broker address: {error}"))?;
         let connection = CredentialBrokerConnection {
             base_url: format!("http://127.0.0.1:{}/", address.port()),
-            token: format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple()),
+            token: Zeroizing::new(format!(
+                "{}{}",
+                Uuid::new_v4().simple(),
+                Uuid::new_v4().simple()
+            )),
         };
         let shutdown = Arc::new(AtomicBool::new(false));
         let thread_shutdown = shutdown.clone();
@@ -151,10 +153,26 @@ impl Drop for CounterGuard {
     }
 }
 
+fn try_increment_below(counter: &AtomicUsize, limit: usize) -> bool {
+    let mut current = counter.load(Ordering::Acquire);
+    while current < limit {
+        match counter.compare_exchange_weak(
+            current,
+            current + 1,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        ) {
+            Ok(_) => return true,
+            Err(observed) => current = observed,
+        }
+    }
+    false
+}
+
 fn run_broker(
     listener: TcpListener,
     vault: Arc<CredentialVault>,
-    token: String,
+    token: Zeroizing<String>,
     shutdown: Arc<AtomicBool>,
     limits: BrokerLimits,
 ) {
@@ -165,7 +183,7 @@ fn run_broker(
         started_at: Instant::now(),
         accepted: 0,
     }));
-    let token = Arc::<[u8]>::from(token.into_bytes());
+    let token = Arc::new(Zeroizing::new(token.as_bytes().to_vec()));
     let mut workers = Vec::<JoinHandle<()>>::new();
 
     while !shutdown.load(Ordering::Acquire) {
@@ -181,21 +199,20 @@ fn run_broker(
 
         let (stream, _) = match listener.accept() {
             Ok(connection) => connection,
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(10));
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => {
+                if shutdown.load(Ordering::Acquire) {
+                    break;
+                }
+                log::warn!(target: "geochat::credential_broker", "Credential broker accept failed: {error}");
+                thread::sleep(Duration::from_millis(50));
                 continue;
             }
-            Err(_) => continue,
         };
         if shutdown.load(Ordering::Acquire) {
             break;
         }
-        if active
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                (value < limits.max_concurrent).then_some(value + 1)
-            })
-            .is_err()
-        {
+        if !try_increment_below(&active, limits.max_concurrent) {
             if let Some(worker) =
                 spawn_overload_rejection(stream, "too_many_connections", overload_drains.clone())
             {
@@ -203,12 +220,10 @@ fn run_broker(
             }
             continue;
         }
-        if pre_auth
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                (value < limits.max_concurrent.min(MAX_PRE_AUTH_CONNECTIONS)).then_some(value + 1)
-            })
-            .is_err()
-        {
+        if !try_increment_below(
+            &pre_auth,
+            limits.max_concurrent.min(MAX_PRE_AUTH_CONNECTIONS),
+        ) {
             active.fetch_sub(1, Ordering::AcqRel);
             if let Some(worker) = spawn_overload_rejection(
                 stream,
@@ -238,7 +253,7 @@ fn run_broker(
                 if let Err(error) = handle_connection(
                     stream,
                     &worker_vault,
-                    &worker_token,
+                    worker_token.as_slice(),
                     pre_auth_guard,
                     &worker_business_rate,
                     limits,
@@ -263,12 +278,7 @@ fn spawn_overload_rejection(
     code: &'static str,
     active: Arc<AtomicUsize>,
 ) -> Option<JoinHandle<()>> {
-    if active
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-            (value < MAX_OVERLOAD_DRAIN_CONNECTIONS).then_some(value + 1)
-        })
-        .is_err()
-    {
+    if !try_increment_below(&active, MAX_OVERLOAD_DRAIN_CONNECTIONS) {
         // The accept loop must never perform a best-effort nonblocking HTTP write: it can
         // produce a truncated response and delay accepting healthy connections. Once the
         // bounded rejection pool is full, close the excess connection explicitly.
@@ -296,6 +306,16 @@ fn spawn_overload_rejection(
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ResolveRequest {
     credential_ref: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ResolveResponse<'a> {
+    schema_version: u8,
+    secret: &'a str,
+    provider: &'a str,
+    protocol: &'a str,
+    canonical_base_url: &'a str,
 }
 
 fn handle_connection(
@@ -429,14 +449,16 @@ fn handle_connection(
     match vault.resolve(&request.credential_ref) {
         Ok(resolved) => {
             log::info!(target: "geochat::credential_broker", "Credential broker request completed: correlation_id={} status=200", correlation_id.as_deref().unwrap_or("unavailable"));
-            let body = serde_json::to_vec(&json!({
-                "schemaVersion": 1,
-                "secret": resolved.secret(),
-                "provider": resolved.metadata.provider,
-                "protocol": resolved.metadata.protocol,
-                "canonicalBaseUrl": resolved.metadata.canonical_base_url,
-            }))
-            .map_err(|_| "response_serialization_failed")?;
+            let body = Zeroizing::new(
+                serde_json::to_vec(&ResolveResponse {
+                    schema_version: 1,
+                    secret: resolved.secret(),
+                    provider: &resolved.metadata.provider,
+                    protocol: &resolved.metadata.protocol,
+                    canonical_base_url: &resolved.metadata.canonical_base_url,
+                })
+                .map_err(|_| "response_serialization_failed")?,
+            );
             write_response(&mut stream, 200, &body)
         }
         Err(error) => {
@@ -746,13 +768,13 @@ mod tests {
         let connection = runtime.connection();
         for (token, extra, status) in [
             ("wrong", "", 401),
-            (&connection.token, "Origin: http://evil\r\n", 403),
+            (connection.token.as_str(), "Origin: http://evil\r\n", 403),
         ] {
             let response = valid(connection, &credential_ref, token, extra);
             assert_safe(&response, status);
             assert!(!response.contains("canary-provider-secret"));
         }
-        let request = format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: text/plain\r\nContent-Length: 100\r\n\r\n", connection.token);
+        let request = format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: text/plain\r\nContent-Length: 100\r\n\r\n", connection.token.as_str());
         let started = Instant::now();
         assert_safe(&send(connection, request), 415);
         assert!(started.elapsed() < Duration::from_secs(1));
@@ -766,9 +788,9 @@ mod tests {
         let cases = [
             ("GET /v1/credentials/resolve HTTP/1.1\r\nContent-Length: 0\r\n\r\n".into(), 404),
             ("POST /wrong HTTP/1.1\r\nContent-Length: 0\r\n\r\n".into(), 404),
-            (format!("{}{body}", headers(&c.token, body.len(), &format!("Authorization: Bearer {}\r\n", c.token))), 400),
+            (format!("{}{body}", headers(&c.token, body.len(), &format!("Authorization: Bearer {}\r\n", c.token.as_str()))), 400),
             (format!("{}{body}", headers(&c.token, body.len(), &format!("Content-Length: {}\r\n", body.len()))), 400),
-            (format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n", c.token), 400),
+            (format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n", c.token.as_str()), 400),
         ];
         for (request, status) in cases {
             let response = send(c, request);
@@ -807,7 +829,7 @@ mod tests {
             ),
             400,
         );
-        assert_safe(&send(c, format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\n\r\n", c.token)), 411);
+        assert_safe(&send(c, format!("POST /v1/credentials/resolve HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\n\r\n", c.token.as_str())), 411);
     }
 
     #[test]

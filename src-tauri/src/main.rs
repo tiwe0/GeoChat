@@ -26,7 +26,7 @@ use access::{
 use app_bundle::{resolve_startup_app_bundle, ActiveAppBundle};
 use app_bundle_protocol::{
     app_bundle_content_type, app_bundle_protocol_request_path, app_bundle_protocol_response,
-    app_bundle_renderer_response,
+    app_bundle_renderer_response, resolve_contained_bundle_asset_path, AppBundleAssetPathError,
 };
 use commands::access::{check_access, get_access_state};
 use commands::app_bundle_update::{
@@ -95,7 +95,7 @@ const APP_BUNDLE_PROTOCOL: &str = "geochat-bundle";
 const APP_INSTANCE_LOCK_NAME: &str = ".geochat-instance.lock";
 
 struct AppInstanceLock {
-    file: File,
+    file: Option<File>,
 }
 
 impl AppInstanceLock {
@@ -119,18 +119,25 @@ impl AppInstanceLock {
                 app_data_dir.display()
             )
         })?;
-        Ok(Self { file })
+        Ok(Self { file: Some(file) })
+    }
+
+    fn release(&mut self) {
+        if let Some(file) = self.file.take() {
+            let _ = File::unlock(&file);
+            drop(file);
+        }
     }
 }
 
 impl Drop for AppInstanceLock {
     fn drop(&mut self) {
-        let _ = File::unlock(&self.file);
+        self.release();
     }
 }
 
 struct DesktopState {
-    _instance_lock: AppInstanceLock,
+    instance_lock: Mutex<Option<AppInstanceLock>>,
     backend: Mutex<BackendRuntime>,
     mcp: Mutex<McpRuntime>,
     shell_update: Mutex<ShellUpdateRuntime>,
@@ -151,6 +158,18 @@ struct DesktopState {
     renderer_ready: AtomicBool,
     silent_shell_update_task_running: AtomicBool,
     update_preferences: Mutex<DesktopUpdatePreferences>,
+}
+
+impl DesktopState {
+    pub(crate) fn release_instance_lock(&self) {
+        let lock = match self.instance_lock.lock() {
+            Ok(mut guard) => guard.take(),
+            Err(poisoned) => poisoned.into_inner().take(),
+        };
+        if let Some(mut lock) = lock {
+            lock.release();
+        }
+    }
 }
 
 fn main() {
@@ -241,6 +260,7 @@ fn main() {
                 if let Ok(mut backend) = state.backend.lock() {
                     backend.stop();
                 }
+                state.release_instance_lock();
             }
             return;
         }
@@ -333,22 +353,25 @@ fn initialize_desktop_app(app: &AppHandle) -> Result<(), String> {
     let local_backend_auth_token = local_runtime_auth_token();
     let runtime_authorized = access_allows_runtime_use();
     let credential_broker = CredentialBrokerRuntime::start(credential_vault.clone())?;
-    let backend = start_backend(
-        &app_data_dir,
-        &resource_dir,
-        &local_backend_auth_token,
-        credential_broker,
-    )?;
-    app.manage(credential_state);
-    let shell_update_state = initial_shell_update_state(settings.update_preferences.clone());
     // Only activate packaged assets when the runtime actually uses them;
     // ordinary source/Vite development must not inspect stale release output.
+    // Resolve once at startup and pass the verified bundle into the sidecar
+    // launcher to avoid hashing the entire bundle twice synchronously.
     let active_app_bundle = resolve_startup_app_bundle(
         &app_data_dir,
         &resource_dir,
         env!("CARGO_PKG_VERSION"),
         should_use_built_backend(),
     );
+    let backend = start_backend(
+        &app_data_dir,
+        &resource_dir,
+        active_app_bundle.as_ref(),
+        &local_backend_auth_token,
+        credential_broker,
+    )?;
+    app.manage(credential_state);
+    let shell_update_state = initial_shell_update_state(settings.update_preferences.clone());
     let app_bundle_update_state = initial_app_bundle_update_state(
         &app_data_dir,
         active_app_bundle
@@ -357,7 +380,7 @@ fn initialize_desktop_app(app: &AppHandle) -> Result<(), String> {
     );
     let problem_bank_cache = ProblemBankCacheRuntime::new(app_data_dir.join("problem-bank-cache"))?;
     app.manage(DesktopState {
-        _instance_lock: instance_lock,
+        instance_lock: Mutex::new(Some(instance_lock)),
         backend: Mutex::new(backend),
         mcp: Mutex::new(McpRuntime::new()),
         shell_update: Mutex::new(ShellUpdateRuntime::new(shell_update_state)),
@@ -553,9 +576,34 @@ fn handle_app_bundle_protocol_request<R: tauri::Runtime>(
             b"app bundle asset is not listed in the manifest".to_vec(),
         );
     }
-    let asset_path = bundle.root.join(&request_path);
+    let asset_path = match resolve_contained_bundle_asset_path(&bundle.root, &request_path) {
+        Ok(path) => path,
+        Err(AppBundleAssetPathError::EscapesRoot) => {
+            return app_bundle_protocol_response(
+                http::StatusCode::FORBIDDEN,
+                "text/plain; charset=utf-8",
+                b"app bundle asset escapes bundle root".to_vec(),
+            );
+        }
+        Err(AppBundleAssetPathError::NotFound) => {
+            return app_bundle_protocol_response(
+                http::StatusCode::NOT_FOUND,
+                "text/plain; charset=utf-8",
+                b"app bundle asset was not found".to_vec(),
+            );
+        }
+        Err(AppBundleAssetPathError::Io(error)) => {
+            return app_bundle_protocol_response(
+                http::StatusCode::INTERNAL_SERVER_ERROR,
+                "text/plain; charset=utf-8",
+                format!("failed to resolve app bundle asset: {error}").into_bytes(),
+            );
+        }
+    };
     match fs::read(&asset_path) {
-        Ok(bytes) if request_path == "renderer/index.html" => app_bundle_renderer_response(bytes),
+        Ok(bytes) if request_path == bundle.manifest.renderer.entry => {
+            app_bundle_renderer_response(bytes)
+        }
         Ok(bytes) => app_bundle_protocol_response(
             http::StatusCode::OK,
             app_bundle_content_type(&request_path),
@@ -629,6 +677,72 @@ mod tests {
         assert!(error.contains("Another GeoChat instance"));
         drop(first);
         AppInstanceLock::acquire(&root).expect("lock should release with owner");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn release_instance_lock_allows_immediate_reacquisition_before_process_exit() {
+        use super::{
+            desktop_database_path, initial_app_bundle_update_state, initial_graphics_state,
+            initial_shell_update_state, settings::default_settings, AppBundleUpdateRuntime,
+            BackendRuntime, DesktopState, McpRuntime, ProblemBankCacheRuntime, RendererStorage,
+            ShellUpdateRuntime,
+        };
+        use std::sync::{atomic::AtomicBool, Mutex};
+
+        let root =
+            std::env::temp_dir().join(format!("geochat-instance-release-{}", Uuid::new_v4()));
+        fs::create_dir_all(&root).expect("create profile root");
+        let instance_lock = AppInstanceLock::acquire(&root).expect("acquire instance lock");
+        let settings = default_settings();
+        let (hardware_acceleration_applied, hardware_acceleration_configurable, graphics_mode) =
+            initial_graphics_state(&settings);
+        let state = DesktopState {
+            instance_lock: Mutex::new(Some(instance_lock)),
+            backend: Mutex::new(BackendRuntime::detached("http://127.0.0.1:0".to_string())),
+            mcp: Mutex::new(McpRuntime::new()),
+            shell_update: Mutex::new(ShellUpdateRuntime::new(initial_shell_update_state(
+                settings.update_preferences.clone(),
+            ))),
+            app_bundle_update: Mutex::new(AppBundleUpdateRuntime::new(
+                initial_app_bundle_update_state(&root, None),
+            )),
+            problem_bank_cache: Mutex::new(
+                ProblemBankCacheRuntime::new(root.join("problem-bank-cache"))
+                    .expect("init problem bank cache"),
+            ),
+            renderer_storage: Mutex::new(
+                RendererStorage::load(&root).expect("init renderer storage"),
+            ),
+            settings_path: root.join("settings.json"),
+            app_data_dir: root.clone(),
+            database_path: desktop_database_path(&root),
+            resource_dir: root.clone(),
+            active_app_bundle: Mutex::new(None),
+            update_preferences: Mutex::new(settings.update_preferences.clone()),
+            settings: Mutex::new(settings),
+            hardware_acceleration_applied,
+            hardware_acceleration_configurable,
+            graphics_mode,
+            local_backend_auth_token: "test-token".to_string(),
+            runtime_authorized: AtomicBool::new(true),
+            renderer_ready: AtomicBool::new(false),
+            silent_shell_update_task_running: AtomicBool::new(false),
+        };
+
+        assert!(
+            AppInstanceLock::acquire(&root).is_err(),
+            "second lock must fail while DesktopState still holds the lock"
+        );
+
+        state.release_instance_lock();
+        // Calling release a second time (e.g. during RunEvent::Exit) must remain a safe no-op.
+        state.release_instance_lock();
+
+        let reacquired = AppInstanceLock::acquire(&root)
+            .expect("second AppInstanceLock::acquire must immediately succeed after release");
+        drop(reacquired);
+        drop(state);
         let _ = fs::remove_dir_all(root);
     }
 

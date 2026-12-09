@@ -12,22 +12,14 @@ export function createDefaultWorkbenchDesktopRuntime(): WorkbenchDesktopRuntime 
   const browserWindow = typeof window === "undefined" ? undefined : window;
   return {
     desktopApi: () => browserWindow?.geochatDesktop,
-    setInterval: (
-      browserWindow?.setInterval.bind(browserWindow) ??
-      globalThis.setInterval.bind(globalThis)
-    ) as typeof window.setInterval,
-    clearInterval: (
-      browserWindow?.clearInterval.bind(browserWindow) ??
-      globalThis.clearInterval.bind(globalThis)
-    ) as typeof window.clearInterval,
-    setTimeout: (
-      browserWindow?.setTimeout.bind(browserWindow) ??
-      globalThis.setTimeout.bind(globalThis)
-    ) as typeof window.setTimeout,
-    clearTimeout: (
-      browserWindow?.clearTimeout.bind(browserWindow) ??
-      globalThis.clearTimeout.bind(globalThis)
-    ) as typeof window.clearTimeout
+    setInterval: (browserWindow?.setInterval.bind(browserWindow) ??
+      globalThis.setInterval.bind(globalThis)) as typeof window.setInterval,
+    clearInterval: (browserWindow?.clearInterval.bind(browserWindow) ??
+      globalThis.clearInterval.bind(globalThis)) as typeof window.clearInterval,
+    setTimeout: (browserWindow?.setTimeout.bind(browserWindow) ??
+      globalThis.setTimeout.bind(globalThis)) as typeof window.setTimeout,
+    clearTimeout: (browserWindow?.clearTimeout.bind(browserWindow) ??
+      globalThis.clearTimeout.bind(globalThis)) as typeof window.clearTimeout,
   };
 }
 
@@ -48,6 +40,6 @@ export function resolveWorkbenchDesktopRuntime(runtime?: Partial<WorkbenchDeskto
     setInterval: runtime?.setInterval ?? lazySetInterval,
     clearInterval: runtime?.clearInterval ?? lazyClearInterval,
     setTimeout: runtime?.setTimeout ?? lazySetTimeout,
-    clearTimeout: runtime?.clearTimeout ?? lazyClearTimeout
+    clearTimeout: runtime?.clearTimeout ?? lazyClearTimeout,
   };
 }

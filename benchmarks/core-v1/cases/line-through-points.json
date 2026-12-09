@@ -15,10 +15,29 @@
     "answer": {
       "kind": "numeric",
       "expected": 2,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "point-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "point-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "line-ab",
+        "type": "line",
+        "cardinality": "at-least-one"
+      }
     ]
   },
   "limits": {

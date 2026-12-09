@@ -137,7 +137,7 @@ describe("assistant-ui external runtime bridge", () => {
       },
     });
 
-    const cancellation = adapter.onCancel?.();
+    const cancellation = (adapter as { onCancel?: () => Promise<void> }).onCancel?.();
     await Promise.resolve();
     expect(completed).toBe(false);
 
@@ -157,7 +157,7 @@ describe("assistant-ui external runtime bridge", () => {
       },
     });
 
-    await expect(adapter.onCancel?.()).rejects.toThrow("cancel failed");
+    await expect((adapter as { onCancel?: () => Promise<void> }).onCancel?.()).rejects.toThrow("cancel failed");
   });
 
   test("rejects non-user appends before they reach the business callback", () => {

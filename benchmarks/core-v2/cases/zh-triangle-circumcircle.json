@@ -1,0 +1,62 @@
+{
+  "id": "zh-triangle-circumcircle",
+  "version": "1.0.0",
+  "path": "cases/zh-triangle-circumcircle.json",
+  "publicTask": {
+    "title": "直角三角形外接圆",
+    "prompt": "在平面直角坐标系中构造三角形 A=(0,0)、B=(6,0)、C=(0,8)，作出它的外接圆并标出外心 O。仅返回外接圆半径。",
+    "tags": [
+      "zh-CN",
+      "triangle",
+      "circle",
+      "geometry"
+    ],
+    "difficulty": "medium"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 5,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "getCanvasContext"
+    ],
+    "canvasObjects": [
+      {
+        "id": "vertex-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "vertex-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "vertex-c",
+        "type": "point",
+        "label": "C",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "circumcenter-o",
+        "type": "point",
+        "label": "O",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "circumcircle",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 180000,
+    "maxToolCalls": 16
+  }
+}

@@ -18,7 +18,9 @@ export type CreateDatabaseOptions = {
 };
 
 export function createDatabase(options: CreateDatabaseOptions = {}) {
-  const databasePath = resolve(options.databasePath ?? Bun.env.GEOCHAT_DESKTOP_DB_PATH ?? "./data/geochat-desktop.sqlite");
+  const databasePath = resolve(
+    options.databasePath ?? Bun.env.GEOCHAT_DESKTOP_DB_PATH ?? "./data/geochat-desktop.sqlite",
+  );
   mkdirSync(dirname(databasePath), { recursive: true });
 
   const sqlite = new Database(databasePath);
@@ -41,18 +43,21 @@ export function createDatabase(options: CreateDatabaseOptions = {}) {
       if (closed) return;
       closed = true;
       sqlite.close();
-    }
+    },
   });
 }
 
 function configureSqliteConnection(sqlite: Database): void {
+  sqlite.run("PRAGMA foreign_keys = ON");
   sqlite.run("PRAGMA busy_timeout = 5000");
   sqlite.run("PRAGMA journal_mode = WAL");
   sqlite.run("PRAGMA synchronous = NORMAL");
 }
 
 function reconcileInterruptedAgentRuns(sqlite: Database): void {
-  const rows = sqlite.query("SELECT run_id, revision, payload FROM agent_run_ledgers WHERE status = 'running'").all() as Array<{
+  const rows = sqlite
+    .query("SELECT run_id, revision, payload FROM agent_run_ledgers WHERE status = 'running'")
+    .all() as Array<{
     run_id: string;
     revision: number;
     payload: string;
@@ -69,17 +74,24 @@ function reconcileInterruptedAgentRuns(sqlite: Database): void {
       try {
         const payload = { ...JSON.parse(row.payload), revision: row.revision };
         if (!isAgentRunLedgerRecord(payload)) continue;
-        const hasFinished = payload.tools.some((tool) => tool.toolName === "setFinished" && tool.status === "succeeded");
-        const terminal = compactAgentRunLedgerForStorage(finishAgentRunLedger({
-          ...payload,
-          revision: row.revision + 1,
-          continuationLeaseId: null,
-          continuationLeaseExpiresAt: null,
-        }, {
-          status: hasFinished ? "succeeded" : "cancelled",
-          completedAt,
-          ...(hasFinished ? { usage: payload.usage } : { error: "Interrupted before completion." }),
-        }));
+        const hasFinished = payload.tools.some(
+          (tool) => tool.toolName === "setFinished" && tool.status === "succeeded",
+        );
+        const terminal = compactAgentRunLedgerForStorage(
+          finishAgentRunLedger(
+            {
+              ...payload,
+              revision: row.revision + 1,
+              continuationLeaseId: null,
+              continuationLeaseExpiresAt: null,
+            },
+            {
+              status: hasFinished ? "succeeded" : "cancelled",
+              completedAt,
+              ...(hasFinished ? { usage: payload.usage } : { error: "Interrupted before completion." }),
+            },
+          ),
+        );
         update.run(terminal.status, terminal.revision, Date.parse(completedAt), JSON.stringify(terminal), row.run_id);
       } catch (error) {
         logger.warn("interrupted_run_reconcile_failed", "DB_RUN_RECONCILE_FAILED", { error, runId: row.run_id });
@@ -90,11 +102,13 @@ function reconcileInterruptedAgentRuns(sqlite: Database): void {
 
 function reconcileInterruptedBenchmarkRuns(sqlite: Database): void {
   const completedAt = Date.now();
-  sqlite.query(`
+  sqlite
+    .query(`
     UPDATE benchmark_runs
     SET status = 'interrupted',
         completed_at = ?,
         error = COALESCE(error, 'Backend restarted before benchmark completion.')
     WHERE status = 'running'
-  `).run(completedAt);
+  `)
+    .run(completedAt);
 }

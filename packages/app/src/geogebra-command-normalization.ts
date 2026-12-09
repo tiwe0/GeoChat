@@ -30,10 +30,13 @@ const geogebraBuiltinIdentifiers = new Set([
   "yaxis",
   "x轴",
   "y轴",
-  "xoyplane"
+  "xoyplane",
 ]);
 
-export function normalizeGeoGebraFreeParameterCommands(commands: string[], options: { declaredNames?: Iterable<string> } = {}) {
+export function normalizeGeoGebraFreeParameterCommands(
+  commands: string[],
+  options: { declaredNames?: Iterable<string> } = {},
+) {
   const declared = new Set<string>(options.declaredNames ?? []);
   const normalizedCommands: string[] = [];
   for (const command of commands) {
@@ -89,12 +92,15 @@ function normalizeGeoGebraCommandAliases(command: string) {
     棱锥: "Pyramid",
     棱柱: "Prism",
     球面: "Sphere",
-    平面: "Plane"
+    平面: "Plane",
   };
-  return command.replace(/^(\s*(?:[\p{L}_][\p{L}\p{N}_]*\s*=\s*)?)([\p{L}_][\p{L}\p{N}_]*)\s*\(/u, (full, prefix: string, name: string) => {
-    const replacement = aliases[name];
-    return replacement ? `${prefix}${replacement}(` : full;
-  });
+  return command.replace(
+    /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*\s*=\s*)?)([\p{L}_][\p{L}\p{N}_]*)\s*\(/u,
+    (full, prefix: string, name: string) => {
+      const replacement = aliases[name];
+      return replacement ? `${prefix}${replacement}(` : full;
+    },
+  );
 }
 
 function parseGeoGebraCommandCall(command: string) {
@@ -105,7 +111,7 @@ function parseGeoGebraCommandCall(command: string) {
     prefix,
     commandName,
     args: splitGeoGebraTopLevelCommaList(rawArgs),
-    trailing
+    trailing,
   };
 }
 
@@ -161,7 +167,11 @@ function normalizeSliderCommand(call: NonNullable<ReturnType<typeof parseGeoGebr
 }
 
 function normalizeVectorCommand(call: NonNullable<ReturnType<typeof parseGeoGebraCommandCall>>) {
-  if (call.prefix.trim().endsWith("=") && (call.args.length === 2 || call.args.length === 3) && call.args.every(isNumericGeoGebraExpression)) {
+  if (
+    call.prefix.trim().endsWith("=") &&
+    (call.args.length === 2 || call.args.length === 3) &&
+    call.args.every(isNumericGeoGebraExpression)
+  ) {
     const origin = call.args.length === 2 ? "(0, 0)" : "(0, 0, 0)";
     return `${call.prefix}Vector(${origin}, (${call.args.join(", ")}))${call.trailing}`;
   }
@@ -169,7 +179,10 @@ function normalizeVectorCommand(call: NonNullable<ReturnType<typeof parseGeoGebr
 }
 
 function colorTupleFromGeoGebraArgument(value: string) {
-  const normalized = value.trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const normalized = value
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .toLowerCase();
   const namedColors: Record<string, [number, number, number]> = {
     red: [220, 60, 60],
     crimson: [220, 60, 60],
@@ -191,7 +204,7 @@ function colorTupleFromGeoGebraArgument(value: string) {
     紫色: [115, 92, 230],
     黑色: [35, 39, 47],
     灰色: [110, 118, 129],
-    白色: [255, 255, 255]
+    白色: [255, 255, 255],
   };
   return namedColors[normalized] ?? null;
 }
@@ -228,7 +241,7 @@ function splitGeoGebraTopLevelCommaList(value: string) {
       if (char === quote && value[index - 1] !== "\\") quote = null;
       continue;
     }
-    if (char === "\"" || char === "'") {
+    if (char === '"' || char === "'") {
       quote = char;
       continue;
     }
@@ -259,8 +272,8 @@ function parseGeoGebraAssignment(command: string) {
         functionMatch[2]
           .split(",")
           .map((item) => item.trim())
-          .filter((item) => /^[\p{L}_][\p{L}\p{N}_]*$/u.test(item))
-      )
+          .filter((item) => /^[\p{L}_][\p{L}\p{N}_]*$/u.test(item)),
+      ),
     };
   }
   const objectMatch = left.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*$/u);

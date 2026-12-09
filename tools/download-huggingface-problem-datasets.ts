@@ -16,7 +16,11 @@ const catalog: DatasetCatalogItem[] = [
   { group: "external", requestedId: "CMMaTH", repoId: "lizhongzhi2022/cmmath" },
   { group: "reasoning", requestedId: "AI-MO/NuminaMath-CoT", repoId: "AI-MO/NuminaMath-CoT" },
   { group: "evaluation", requestedId: "openai/gsm8k", repoId: "openai/gsm8k" },
-  { group: "evaluation", requestedId: "brucewlee1/mmlu-high-school-mathematics", repoId: "brucewlee1/mmlu-high-school-mathematics" }
+  {
+    group: "evaluation",
+    requestedId: "brucewlee1/mmlu-high-school-mathematics",
+    repoId: "brucewlee1/mmlu-high-school-mathematics",
+  },
 ];
 
 const outputRoot = resolve(process.argv[2] ?? Bun.env.GEOCHAT_HF_DATASETS_DIR ?? "data/raw/huggingface");
@@ -28,17 +32,19 @@ mkdirSync(cacheDir, { recursive: true });
 const manifest = {
   generatedAt: new Date().toISOString(),
   outputRoot,
-  datasets: [] as Array<DatasetCatalogItem & {
-    localDir: string;
-    status: "downloaded" | "failed";
-    sha: string | null;
-    gated: boolean | null;
-    private: boolean | null;
-    tags: string[];
-    fileCount: number;
-    totalBytes: number;
-    error?: string;
-  }>
+  datasets: [] as Array<
+    DatasetCatalogItem & {
+      localDir: string;
+      status: "downloaded" | "failed";
+      sha: string | null;
+      gated: boolean | null;
+      private: boolean | null;
+      tags: string[];
+      fileCount: number;
+      totalBytes: number;
+      error?: string;
+    }
+  >,
 };
 
 for (const item of catalog) {
@@ -46,22 +52,26 @@ for (const item of catalog) {
   mkdirSync(localDir, { recursive: true });
   const metadata = await fetchDatasetMetadata(item.repoId);
   console.log(`\n==> ${item.group}: ${item.requestedId} -> ${item.repoId}`);
-  const result = spawnSync("huggingface-cli", [
-    "download",
-    "--repo-type",
-    "dataset",
-    "--local-dir",
-    localDir,
-    "--cache-dir",
-    cacheDir,
-    "--max-workers",
-    maxWorkers,
-    item.repoId
-  ], {
-    cwd: process.cwd(),
-    stdio: "inherit",
-    env: { ...process.env, HF_HOME: cacheDir, HF_HUB_CACHE: join(cacheDir, "hub") }
-  });
+  const result = spawnSync(
+    "huggingface-cli",
+    [
+      "download",
+      "--repo-type",
+      "dataset",
+      "--local-dir",
+      localDir,
+      "--cache-dir",
+      cacheDir,
+      "--max-workers",
+      maxWorkers,
+      item.repoId,
+    ],
+    {
+      cwd: process.cwd(),
+      stdio: "inherit",
+      env: { ...process.env, HF_HOME: cacheDir, HF_HUB_CACHE: join(cacheDir, "hub") },
+    },
+  );
   const stats = existsSync(localDir) ? directoryStats(localDir) : { fileCount: 0, totalBytes: 0 };
   manifest.datasets.push({
     ...item,
@@ -73,7 +83,7 @@ for (const item of catalog) {
     tags: Array.isArray(metadata?.tags) ? metadata.tags : [],
     fileCount: stats.fileCount,
     totalBytes: stats.totalBytes,
-    ...(result.status === 0 ? {} : { error: `huggingface-cli exited with status ${result.status}` })
+    ...(result.status === 0 ? {} : { error: `huggingface-cli exited with status ${result.status}` }),
   });
 }
 
@@ -90,7 +100,7 @@ if (failed.length) {
 async function fetchDatasetMetadata(repoId: string) {
   const response = await fetch(`https://huggingface.co/api/datasets/${repoId}`);
   if (!response.ok) return null;
-  return await response.json() as { sha?: string; gated?: boolean; private?: boolean; tags?: string[] };
+  return (await response.json()) as { sha?: string; gated?: boolean; private?: boolean; tags?: string[] };
 }
 
 function directoryStats(dir: string) {

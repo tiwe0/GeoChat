@@ -259,5 +259,10 @@ function guestSessionId(installationId: string) {
 }
 
 function isCompletedToolPart(part: { state: string }) {
-  return part.state === "output-available" || part.state === "output-error" || part.state === "output-denied";
+  return (
+    part.state === "output-available" ||
+    part.state === "output-error" ||
+    part.state === "output-denied" ||
+    part.state === "approval-responded"
+  );
 }

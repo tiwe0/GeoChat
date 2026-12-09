@@ -3,20 +3,13 @@ import { normalizeAgentMaxToolSteps } from "./model-registry";
 import type { FunctionCallToolName } from "./functioncalls";
 import { isFunctionCallArgs } from "./functioncall-schemas";
 import { isAgentRunEntityId, isAgentRunToolCallId } from "./agent-run-ids";
-import {
-  isAgentRunTimestamp,
-  isOptionalAgentRunTimestamp,
-  isOptionalAgentRunTimestampOrNull
-} from "./agent-run-time";
-import {
-  MAX_AGENT_MODEL_STEP_TIMEOUT_MS,
-  MIN_AGENT_MODEL_STEP_TIMEOUT_MS
-} from "./agent-run-config";
+import { isAgentRunTimestamp, isOptionalAgentRunTimestamp, isOptionalAgentRunTimestampOrNull } from "./agent-run-time";
+import { MAX_AGENT_MODEL_STEP_TIMEOUT_MS, MIN_AGENT_MODEL_STEP_TIMEOUT_MS } from "./agent-run-config";
 
 export {
   DEFAULT_AGENT_MODEL_STEP_TIMEOUT_MS,
   MAX_AGENT_MODEL_STEP_TIMEOUT_MS,
-  MIN_AGENT_MODEL_STEP_TIMEOUT_MS
+  MIN_AGENT_MODEL_STEP_TIMEOUT_MS,
 } from "./agent-run-config";
 
 const agentRunToolNames = new Set<string>([
@@ -32,6 +25,10 @@ const agentRunToolNames = new Set<string>([
   "configureGeoGebraAnimation",
   "controlGeoGebraAnimation",
   "inspectGeoGebraObjects",
+  "sceneReport",
+  "checkLayout",
+  "captureFrames",
+  "setTextStyle",
   "resetCanvas",
   "getCanvasContext",
   "getPNGBase64",
@@ -41,7 +38,7 @@ const agentRunToolNames = new Set<string>([
   "showChoiceAnalysis",
   "showSelectedElements",
   "setFinished",
-  "setPerspective"
+  "setPerspective",
 ]);
 
 export type AgentRunStatus = "running" | "succeeded" | "failed" | "cancelled";
@@ -82,7 +79,6 @@ export type AgentRunSkillSelectionRecord = {
   recordedAt: string;
 };
 
-
 export type AgentRunToolRecord = {
   toolCallId: string;
   toolName: FunctionCallToolName;
@@ -96,7 +92,6 @@ export type AgentRunToolRecord = {
   completedAt?: string | null;
   durationMs?: number | null;
 };
-
 
 export type AgentRunLedgerRecord = {
   runId: string;
@@ -194,23 +189,25 @@ export function createAgentRunLedger(input: {
     usage: null,
     error: null,
     skillSelection: null,
-    tools: []
+    tools: [],
   };
 }
 
 export function upsertAgentRunTool(
   record: AgentRunLedgerRecord,
-  tool: Omit<AgentRunToolRecord, "durationMs"> & { durationMs?: number | null }
+  tool: Omit<AgentRunToolRecord, "durationMs"> & { durationMs?: number | null },
 ): AgentRunLedgerRecord {
   const currentIndex = record.tools.findIndex((item) => item.toolCallId === tool.toolCallId);
   const startedAt = currentIndex >= 0 ? record.tools[currentIndex].startedAt : tool.startedAt;
   const completedAt = tool.completedAt ?? null;
-  const durationMs = completedAt ? Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime()) : tool.durationMs ?? null;
+  const durationMs = completedAt
+    ? Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime())
+    : (tool.durationMs ?? null);
   const nextTool: AgentRunToolRecord = {
     ...tool,
     startedAt,
     completedAt,
-    durationMs
+    durationMs,
   };
   const tools = [...record.tools];
   if (currentIndex >= 0) tools[currentIndex] = nextTool;
@@ -218,20 +215,17 @@ export function upsertAgentRunTool(
   return { ...record, tools };
 }
 
-export function finishAgentRunLedger(
-  record: AgentRunLedgerRecord,
-  input: AgentRunFinishInput
-): AgentRunLedgerRecord {
+export function finishAgentRunLedger(record: AgentRunLedgerRecord, input: AgentRunFinishInput): AgentRunLedgerRecord {
   const completedAt = input.completedAt ?? new Date().toISOString();
   const usage = input.usage ?? record.usage ?? null;
-  const error = input.status === "succeeded" ? null : input.error ?? null;
+  const error = input.status === "succeeded" ? null : (input.error ?? null);
   return {
     ...record,
     status: input.status,
     completedAt,
     durationMs: Math.max(0, new Date(completedAt).getTime() - new Date(record.startedAt).getTime()),
     usage,
-    error
+    error,
   };
 }
 
@@ -241,16 +235,15 @@ export function incrementAgentRunModelStep(record: AgentRunLedgerRecord): AgentR
 
 export function mergeAgentRunUsage(
   current: AgentRunUsage | null | undefined,
-  addition: AgentRunUsage | null | undefined
+  addition: AgentRunUsage | null | undefined,
 ): AgentRunUsage | null {
   if (!current && !addition) return null;
-  const add = (left?: number, right?: number) => left === undefined && right === undefined
-    ? undefined
-    : (left ?? 0) + (right ?? 0);
+  const add = (left?: number, right?: number) =>
+    left === undefined && right === undefined ? undefined : (left ?? 0) + (right ?? 0);
   return {
     inputTokens: add(current?.inputTokens, addition?.inputTokens),
     outputTokens: add(current?.outputTokens, addition?.outputTokens),
-    totalTokens: add(current?.totalTokens, addition?.totalTokens)
+    totalTokens: add(current?.totalTokens, addition?.totalTokens),
   };
 }
 
@@ -396,7 +389,9 @@ export function isAgentRunLedgerRecord(value: unknown): value is AgentRunLedgerR
     isAgentRunStatusUsageState(payload.status, payload.usage) &&
     isOptionalStringOrNull(payload.error) &&
     isAgentRunStatusErrorState(payload.status, payload.error) &&
-    (payload.skillSelection === undefined || payload.skillSelection === null || isAgentRunSkillSelectionRecord(payload.skillSelection)) &&
+    (payload.skillSelection === undefined ||
+      payload.skillSelection === null ||
+      isAgentRunSkillSelectionRecord(payload.skillSelection)) &&
     Array.isArray(payload.tools) &&
     payload.tools.every(isAgentRunToolRecord)
   );
@@ -415,7 +410,12 @@ function isNamedReasonRecord(value: unknown) {
 function isNamedErrorRecord(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const payload = value as Record<string, unknown>;
-  return typeof payload.name === "string" && Boolean(payload.name.trim()) && typeof payload.error === "string" && Boolean(payload.error.trim());
+  return (
+    typeof payload.name === "string" &&
+    Boolean(payload.name.trim()) &&
+    typeof payload.error === "string" &&
+    Boolean(payload.error.trim())
+  );
 }
 
 function isLoadedSkillRecord(value: unknown) {
@@ -432,7 +432,6 @@ function isLoadedSkillRecord(value: unknown) {
 function isStringArray(value: unknown) {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
-
 
 function isAgentRunLifecycleTiming(status: unknown, completedAt: unknown, durationMs: unknown) {
   if (!isAgentRunStatus(status)) return false;
@@ -466,7 +465,6 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-
 function isOptionalNonNegativeInteger(value: unknown) {
   return value === undefined || isNonNegativeInteger(value);
 }
@@ -492,10 +490,6 @@ function isOptionalNonNegativeIntegerOrNull(value: unknown) {
   return value === undefined || value === null || isNonNegativeInteger(value);
 }
 
-
-
-
-
 /** How much deliberation the model is asked for on a run. */
 export type AgentRunThinkingEffort = "light" | "standard" | "extended";
 
@@ -506,13 +500,42 @@ export function normalizeAgentRunThinkingEffort(value: unknown): AgentRunThinkin
   return value === "light" || value === "standard" || value === "extended" ? value : null;
 }
 
+function redactLargeImagePayloads(value: unknown, key = ""): unknown {
+  if (typeof value === "string") {
+    if ((/(base64|dataurl|data_url)/i.test(key) || value.startsWith("data:image/")) && value.length > 512) {
+      return `[redacted image payload: ${value.length} chars]`;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((item) => redactLargeImagePayloads(item, key));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([childKey, childValue]) => [
+      childKey,
+      redactLargeImagePayloads(childValue, childKey),
+    ]),
+  );
+}
+
 /**
  * Compact large ledger payloads before persistence while preserving replayable
  * tool status, errors, and the current user turn. In-memory records remain intact.
  */
-export function compactAgentRunLedgerForStorage(record: AgentRunLedgerRecord, maxBytes = 2_000_000): AgentRunLedgerRecord {
+export function compactAgentRunLedgerForStorage(
+  record: AgentRunLedgerRecord,
+  maxBytes = 2_000_000,
+): AgentRunLedgerRecord {
+  const sanitizedRecord: AgentRunLedgerRecord = {
+    ...record,
+    tools: record.tools.map((tool) => ({
+      ...tool,
+      result: redactLargeImagePayloads(tool.result),
+      canvasBefore: redactLargeImagePayloads(tool.canvasBefore),
+      canvasAfter: redactLargeImagePayloads(tool.canvasAfter),
+    })),
+  };
   const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
-  if (byteLength(record) <= maxBytes) return record;
+  if (byteLength(sanitizedRecord) <= maxBytes) return sanitizedRecord;
 
   const compactValue = (value: unknown, depth = 0, stringLimit = 2048): unknown => {
     if (typeof value === "string") {
@@ -522,7 +545,11 @@ export function compactAgentRunLedgerForStorage(record: AgentRunLedgerRecord, ma
     if (depth > 4) return "[omitted nested payload]";
     if (Array.isArray(value)) return value.slice(0, 100).map((item) => compactValue(item, depth + 1, stringLimit));
     if (!value || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>).slice(0, 100).map(([key, child]) => [key, compactValue(child, depth + 1, stringLimit)]));
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .slice(0, 100)
+        .map(([key, child]) => [key, compactValue(child, depth + 1, stringLimit)]),
+    );
   };
 
   const compactPrompt = (prompt: string) => {
@@ -538,14 +565,14 @@ export function compactAgentRunLedgerForStorage(record: AgentRunLedgerRecord, ma
     return `${prompt.slice(0, headBudget)}\n${tail}`;
   };
 
-  let tools = record.tools.map((tool) => ({
+  let tools = sanitizedRecord.tools.map((tool) => ({
     ...tool,
     args: compactValue(tool.args),
     result: compactValue(tool.result),
     canvasBefore: compactValue(tool.canvasBefore),
-    canvasAfter: compactValue(tool.canvasAfter)
+    canvasAfter: compactValue(tool.canvasAfter),
   }));
-  let compacted: AgentRunLedgerRecord = { ...record, prompt: compactPrompt(record.prompt), tools };
+  let compacted: AgentRunLedgerRecord = { ...sanitizedRecord, prompt: compactPrompt(sanitizedRecord.prompt), tools };
 
   // Enforce a global budget, not only per-field limits. Keep the newest tool
   // records first because they are the most relevant for continuation/replay.
@@ -563,8 +590,8 @@ export function compactAgentRunLedgerForStorage(record: AgentRunLedgerRecord, ma
         args: aggressive(tool.args),
         result: aggressive(tool.result),
         canvasBefore: aggressive(tool.canvasBefore),
-        canvasAfter: aggressive(tool.canvasAfter)
-      }))
+        canvasAfter: aggressive(tool.canvasAfter),
+      })),
     };
   }
   return compacted;

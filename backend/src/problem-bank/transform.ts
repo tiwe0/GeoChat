@@ -6,7 +6,17 @@ export function transformProblemCase(input: ProblemCase): ImportedProblem | unde
   const tags = Array.isArray(input.tags) ? input.tags.filter((tag): tag is string => typeof tag === "string") : [];
   const topics = Array.isArray(metadata.sourceTopics)
     ? metadata.sourceTopics.filter((topic): topic is string => typeof topic === "string")
-    : tags.filter((tag) => ["analytic-geometry", "plane-geometry", "solid-geometry", "function", "trigonometry", "ellipse", "circle"].includes(tag));
+    : tags.filter((tag) =>
+        [
+          "analytic-geometry",
+          "plane-geometry",
+          "solid-geometry",
+          "function",
+          "trigonometry",
+          "ellipse",
+          "circle",
+        ].includes(tag),
+      );
   return {
     id: input.id,
     sourceId: problemBankSourceId,
@@ -27,7 +37,7 @@ export function transformProblemCase(input: ProblemCase): ImportedProblem | unde
     media: normalizeProblemMedia(input.media ?? metadata.sourceMedia),
     tags,
     topics,
-    rawPayload: input
+    rawPayload: input,
   };
 }
 
@@ -45,7 +55,7 @@ function normalizeProblemKind(value: unknown): ImportedProblem["kind"] {
 
 function normalizeProblemTaskType(value: unknown): ImportedProblem["taskType"] {
   return ["draw", "solve", "explain", "construct", "diagnose", "revise", "mixed", "animation"].includes(String(value))
-    ? value as ImportedProblem["taskType"]
+    ? (value as ImportedProblem["taskType"])
     : "solve";
 }
 
@@ -90,7 +100,7 @@ function normalizeProblemMediaItem(value: unknown) {
     contentType: stringifyMediaText(item.contentType),
     width: typeof item.width === "number" && Number.isFinite(item.width) ? item.width : null,
     height: typeof item.height === "number" && Number.isFinite(item.height) ? item.height : null,
-    alt: stringifyMediaText(item.alt)
+    alt: stringifyMediaText(item.alt),
   };
 }
 

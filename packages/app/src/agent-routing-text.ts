@@ -18,9 +18,10 @@ export function stripAgentSkillPolicyBlock(prompt: string) {
     const start = firstMarkerIndex(text, SKILL_POLICY_MARKERS, 0);
     if (start < 0) break;
     const nextBlackboard = firstMarkerIndex(text, BLACKBOARD_MARKERS, start + 1);
-    text = nextBlackboard >= 0
-      ? `${text.slice(0, start).trimEnd()}\n\n${text.slice(nextBlackboard).trimStart()}`
-      : text.slice(0, start).trimEnd();
+    text =
+      nextBlackboard >= 0
+        ? `${text.slice(0, start).trimEnd()}\n\n${text.slice(nextBlackboard).trimStart()}`
+        : text.slice(0, start).trimEnd();
   }
   return text.trim();
 }
@@ -32,7 +33,10 @@ export function currentUserPromptBeforeBlackboard(prompt: string) {
   if (contextIndex >= 0) {
     const currentIndex = firstMarkerIndex(withoutPolicy, CURRENT_USER_MARKERS, contextIndex);
     if (currentIndex >= 0) {
-      const currentMarker = CURRENT_USER_MARKERS.find((marker) => withoutPolicy.toLowerCase().indexOf(marker.toLowerCase(), currentIndex) === currentIndex) ?? "";
+      const currentMarker =
+        CURRENT_USER_MARKERS.find(
+          (marker) => withoutPolicy.toLowerCase().indexOf(marker.toLowerCase(), currentIndex) === currentIndex,
+        ) ?? "";
       const end = blackboardIndex > currentIndex ? blackboardIndex : withoutPolicy.length;
       return withoutPolicy.slice(currentIndex + currentMarker.length, end).trim();
     }

@@ -8,7 +8,9 @@ const localProblemBankSourceVersion = "2026-06-11";
 
 export function buildLocalProblemBankImportPlan(sourcePath: string): ProblemBankImportPlan {
   const bundle = loadLocalProblemCaseBundle(sourcePath);
-  const problems = bundle.cases.map(transformProblemCase).filter((problem): problem is NonNullable<typeof problem> => Boolean(problem));
+  const problems = bundle.cases
+    .map(transformProblemCase)
+    .filter((problem): problem is NonNullable<typeof problem> => Boolean(problem));
   const source: ProblemBankSourceSnapshot = {
     id: problemBankSourceId,
     kind: "geochat_benchmark_case",
@@ -17,11 +19,11 @@ export function buildLocalProblemBankImportPlan(sourcePath: string): ProblemBank
     sourcePath,
     sourceHash: bundle.sourceHash,
     fileCount: bundle.files.length,
-    caseCount: bundle.cases.length
+    caseCount: bundle.cases.length,
   };
   return {
     source,
     problems,
-    sets: createProblemCaseSets(problems)
+    sets: createProblemCaseSets(problems),
   };
 }

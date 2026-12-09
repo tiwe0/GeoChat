@@ -15,7 +15,7 @@ describe("fusion canvas menu", () => {
       ready: false,
       canvasControls: { getSnapshot: () => UNAVAILABLE_GEOGEBRA_CONTROLS, subscribe: () => () => {}, setToolMode: async () => {}, performAction: async () => {} },
     } as unknown as GeoGebraRuntimePort;
-    const markup = renderToStaticMarkup(createElement(GeoGebraRuntimeProvider, { runtime }, createElement(GeoGebraMenuBar, { onOpenDocuments: () => {} })));
+    const markup = renderToStaticMarkup(createElement(GeoGebraRuntimeProvider, { runtime, children: createElement(GeoGebraMenuBar, { onOpenDocuments: () => {} }) }));
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).not.toContain('role="menubar"');
     expect(markup).toContain('data-geogebra-canvas-menu="true"');
@@ -27,23 +27,24 @@ describe("fusion canvas menu", () => {
 
   test("keeps the corner trigger stationary while revealing sections leftward and submenus upward", () => {
     const source = readFileSync("src/renderer-react/src/features/geogebra/GeoGebraCanvasMenu.tsx", "utf8");
+    const normalized = source.replace(/\s+/g, " ");
     expect(source.indexOf("<AnimatePresence")).toBeLessThan(source.indexOf("<Tooltip"));
-    expect(source).toContain('anchorOrigin={{ vertical: "top", horizontal: "right" }}');
-    expect(source).toContain('transformOrigin={{ vertical: "bottom", horizontal: "right" }}');
-    expect(source).toContain("mt: -0.5, minWidth: 220");
-    expect(source).toContain('width: 0, opacity: 0, x: 8');
-    expect(source).toContain('bottom: "calc(100% + 8px)", right: 0');
-    expect(source).toContain('ref={menuBarRef}');
-    expect(source).toContain('menuBarRef.current?.querySelector<HTMLButtonElement>("button")?.focus');
-    expect(source).toContain('event.key === "ArrowUp"');
-    expect(source).toContain('minHeight: 42, boxSizing: "border-box", alignItems: "center"');
+    expect(normalized).toContain('anchorOrigin={{ vertical: "top", horizontal: "right" }}');
+    expect(normalized).toContain('transformOrigin={{ vertical: "bottom", horizontal: "right" }}');
+    expect(normalized).toContain("mt: -0.5, minWidth: 220");
+    expect(normalized).toContain('width: 0, opacity: 0, x: 8');
+    expect(normalized).toContain('bottom: "calc(100% + 8px)", right: 0');
+    expect(normalized).toContain('ref={menuBarRef}');
+    expect(normalized).toContain('menuBarRef.current?.querySelector<HTMLButtonElement>("button")?.focus');
+    expect(normalized).toContain('event.key === "ArrowUp"');
+    expect(normalized).toContain('minHeight: 42, boxSizing: "border-box", alignItems: "center"');
   });
 
   test("matches the composer bottom gutter and the right rail edge", () => {
     const source = readFileSync("src/renderer-react/src/features/geogebra/GeoGebraCanvasMenu.tsx", "utf8");
     const toolbar = readFileSync("src/renderer-react/src/features/fusion-mode/FusionToolbar.tsx", "utf8");
     const geometry = readFileSync("src/renderer-react/src/features/fusion-mode/geometry.ts", "utf8");
-    expect(source).toContain("bottom: 12, right: 18");
+    expect(source.replace(/\s+/g, " ")).toContain("bottom: 12, right: 18");
     expect(toolbar).toContain("right: 18");
     expect(geometry).toContain("FUSION_VIEWPORT_GUTTER = 12");
   });

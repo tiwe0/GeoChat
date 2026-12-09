@@ -99,7 +99,9 @@ async function main() {
     const filled = await probeUi("set_composer_text", { text: prompt });
     const filledSnapshot = uiSnapshotFromProbe(filled);
     if (filledSnapshot.composer?.text !== prompt || filledSnapshot.composer.focused !== true) {
-      throw new Error(`The real composer textarea did not retain the entered prompt: ${JSON.stringify(filledSnapshot.composer)}`);
+      throw new Error(
+        `The real composer textarea did not retain the entered prompt: ${JSON.stringify(filledSnapshot.composer)}`,
+      );
     }
     const submission = await probeUi("submit_composer");
     conversationId = await waitForUiConversationId();
@@ -107,58 +109,91 @@ async function main() {
     if (!fakeProvider.state.requests.some((request) => request.skillPolicyPresent)) {
       throw new Error("The provider did not receive the transient Agent Skill policy context.");
     }
-    const submittedUi = await waitForUiSnapshot("submitted composer and rendered messages", (snapshot) => (
-      snapshot.composer?.text === ""
-      && snapshot.messages.some((message) => message.role === "user" && message.text === prompt)
-      && snapshot.messages.some((message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText))
-    ));
+    const submittedUi = await waitForUiSnapshot(
+      "submitted composer and rendered messages",
+      (snapshot) =>
+        snapshot.composer?.text === "" &&
+        snapshot.messages.some((message) => message.role === "user" && message.text === prompt) &&
+        snapshot.messages.some(
+          (message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText),
+        ),
+    );
     const canvas = await inspectPoint();
     const preservedDraft = "Draft preserved across window and Fusion modes.";
     await probeUi("set_composer_text", { text: preservedDraft });
-    const windowUi = await waitForUiSnapshot("window draft", (snapshot) => snapshot.mode === "window" && snapshot.composer?.text === preservedDraft);
+    const windowUi = await waitForUiSnapshot(
+      "window draft",
+      (snapshot) => snapshot.mode === "window" && snapshot.composer?.text === preservedDraft,
+    );
     const windowConversationId = probeConversationId(await probeUi("snapshot"));
 
     await probeUi("switch_mode", { target: "fusion" });
-    const fusionUi = await waitForUiSnapshot("Fusion mode draft and live region", (snapshot) => (
-      snapshot.mode === "fusion"
-      && snapshot.composer?.variant === "fusion"
-      && snapshot.composer.text === preservedDraft
-      && snapshot.liveRegions.some((region) => region.politeness === "polite" && region.role === "status")
-    ));
+    const fusionUi = await waitForUiSnapshot(
+      "Fusion mode draft and live region",
+      (snapshot) =>
+        snapshot.mode === "fusion" &&
+        snapshot.composer?.variant === "fusion" &&
+        snapshot.composer.text === preservedDraft &&
+        snapshot.liveRegions.some((region) => region.politeness === "polite" && region.role === "status"),
+    );
     const fusionConversationId = probeConversationId(await probeUi("snapshot"));
     if (fusionConversationId !== windowConversationId || fusionConversationId !== conversationId) {
-      throw new Error(`Conversation identity changed while switching to Fusion: ${windowConversationId} -> ${fusionConversationId}`);
+      throw new Error(
+        `Conversation identity changed while switching to Fusion: ${windowConversationId} -> ${fusionConversationId}`,
+      );
     }
 
     await probeUi("open_fusion_panel", { target: "transcript" });
-    const transcriptUi = await waitForUiSnapshot("Fusion transcript dialog and messages", (snapshot) => (
-      snapshot.dialogs.some((dialog) => dialog.panel === "transcript")
-      && snapshot.messages.some((message) => message.role === "user" && message.text === prompt)
-      && snapshot.messages.some((message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText))
-    ));
+    const transcriptUi = await waitForUiSnapshot(
+      "Fusion transcript dialog and messages",
+      (snapshot) =>
+        snapshot.dialogs.some((dialog) => dialog.panel === "transcript") &&
+        snapshot.messages.some((message) => message.role === "user" && message.text === prompt) &&
+        snapshot.messages.some(
+          (message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText),
+        ),
+    );
     await probeUi("open_fusion_panel", { target: "transcript" });
-    await waitForUiSnapshot("closed Fusion transcript dialog", (snapshot) => snapshot.dialogs.every((dialog) => dialog.panel !== "transcript"));
+    await waitForUiSnapshot("closed Fusion transcript dialog", (snapshot) =>
+      snapshot.dialogs.every((dialog) => dialog.panel !== "transcript"),
+    );
 
     await probeUi("open_fusion_panel", { target: "settings" });
-    const settingsUi = await waitForUiSnapshot("focused Fusion settings dialog", (snapshot) => (
-      snapshot.dialogs.some((dialog) => dialog.panel === "settings" && dialog.ariaModal === "false" && dialog.containsFocus)
-    ));
+    const settingsUi = await waitForUiSnapshot("focused Fusion settings dialog", (snapshot) =>
+      snapshot.dialogs.some(
+        (dialog) => dialog.panel === "settings" && dialog.ariaModal === "false" && dialog.containsFocus,
+      ),
+    );
     const focusCycle = await probeUi("cycle_dialog_focus", { target: "settings" });
-    const focusResult = probeResult(focusCycle) as { forwardWrapped?: boolean; backwardWrapped?: boolean; focusableCount?: number };
-    if (focusResult.forwardWrapped !== true || focusResult.backwardWrapped !== true || (focusResult.focusableCount ?? 0) < 2) {
+    const focusResult = probeResult(focusCycle) as {
+      forwardWrapped?: boolean;
+      backwardWrapped?: boolean;
+      focusableCount?: number;
+    };
+    if (
+      focusResult.forwardWrapped !== true ||
+      focusResult.backwardWrapped !== true ||
+      (focusResult.focusableCount ?? 0) < 2
+    ) {
       throw new Error(`Fusion dialog focus did not explicitly loop at both boundaries: ${JSON.stringify(focusResult)}`);
     }
     await probeUi("open_fusion_panel", { target: "settings" });
-    await waitForUiSnapshot("closed Fusion settings dialog", (snapshot) => snapshot.dialogs.every((dialog) => dialog.panel !== "settings"));
+    await waitForUiSnapshot("closed Fusion settings dialog", (snapshot) =>
+      snapshot.dialogs.every((dialog) => dialog.panel !== "settings"),
+    );
 
     await probeUi("switch_mode", { target: "window" });
-    const returnedWindowUi = await waitForUiSnapshot("returned window state", (snapshot) => (
-      snapshot.mode === "window"
-      && snapshot.composer?.variant === "window"
-      && snapshot.composer.text === preservedDraft
-      && snapshot.messages.some((message) => message.role === "user" && message.text === prompt)
-      && snapshot.messages.some((message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText))
-    ));
+    const returnedWindowUi = await waitForUiSnapshot(
+      "returned window state",
+      (snapshot) =>
+        snapshot.mode === "window" &&
+        snapshot.composer?.variant === "window" &&
+        snapshot.composer.text === preservedDraft &&
+        snapshot.messages.some((message) => message.role === "user" && message.text === prompt) &&
+        snapshot.messages.some(
+          (message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText),
+        ),
+    );
     const returnedConversationId = probeConversationId(await probeUi("snapshot"));
     if (returnedConversationId !== conversationId) {
       throw new Error(`Conversation identity changed after returning to window mode: ${returnedConversationId}`);
@@ -180,7 +215,11 @@ async function main() {
         returnedWindow: returnedWindowUi,
         conversationIdPreserved: true,
         draftPreserved: true,
-        reducedMotion: { verified: false, reason: "The deterministic runner does not control the host WebView prefers-reduced-motion media environment." },
+        reducedMotion: {
+          verified: false,
+          reason:
+            "The deterministic runner does not control the host WebView prefers-reduced-motion media environment.",
+        },
       },
     };
     const conversation = await callTool<Record<string, unknown>>("get_conversation_debug_bundle", {
@@ -198,22 +237,29 @@ async function main() {
 
     const restored = await queueAndWait("restore_desktop_conversation", { conversationId });
     assertRestoreEvidence(restored.result, conversationId);
-    const restoredUi = await waitForUiSnapshot("restored message DOM", (snapshot) => (
-      snapshot.mode === "window"
-      && snapshot.messages.some((message) => message.role === "user" && message.text === deterministicPrompt)
-      && snapshot.messages.some((message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText))
-    ));
+    const restoredUi = await waitForUiSnapshot(
+      "restored message DOM",
+      (snapshot) =>
+        snapshot.mode === "window" &&
+        snapshot.messages.some((message) => message.role === "user" && message.text === deterministicPrompt) &&
+        snapshot.messages.some(
+          (message) => message.role === "assistant" && message.text.includes(fakeProvider.finalText),
+        ),
+    );
     const restoredCanvas = await inspectPoint();
     restart = { restored, ui: restoredUi, canvas: restoredCanvas };
 
     await cleanupTestProvider();
-
   } catch (error) {
     failure = error;
   } finally {
     if (testProviderCleanup.needsCleanup()) {
       await cleanupTestProvider().catch((error) => {
-        testProviderCleanup.markResult({ attempted: true, completed: false, error: redactEvidence(error instanceof Error ? error.message : String(error)) });
+        testProviderCleanup.markResult({
+          attempted: true,
+          completed: false,
+          error: redactEvidence(error instanceof Error ? error.message : String(error)),
+        });
       });
     }
     await stopDesktop(desktop);
@@ -233,7 +279,12 @@ async function main() {
     cleanup,
     firstRun,
     restart,
-    ...(failure ? { error: redactEvidence(failure instanceof Error ? failure.message : String(failure)), processLogs: processLogs.slice(-200).map(redactEvidence) } : {}),
+    ...(failure
+      ? {
+          error: redactEvidence(failure instanceof Error ? failure.message : String(failure)),
+          processLogs: processLogs.slice(-200).map(redactEvidence),
+        }
+      : {}),
   };
   writeEvidence(evidence);
   console.log(JSON.stringify(evidence, null, 2));
@@ -243,7 +294,11 @@ async function main() {
 
 function parseCleanupHandle(result: Record<string, unknown> | undefined) {
   const cleanup = result?.cleanup as Record<string, unknown> | undefined;
-  if (cleanup?.nonce !== e2eNonce || typeof cleanup.credentialRef !== "string" || typeof cleanup.restoreConfigJson !== "string") {
+  if (
+    cleanup?.nonce !== e2eNonce ||
+    typeof cleanup.credentialRef !== "string" ||
+    typeof cleanup.restoreConfigJson !== "string"
+  ) {
     throw new Error("Provider configuration did not return an exact cleanup handle.");
   }
   return { nonce: e2eNonce, credentialRef: cleanup.credentialRef, restoreConfigJson: cleanup.restoreConfigJson };
@@ -306,10 +361,18 @@ function appendProcessLog(stream: string, chunk: Buffer) {
 async function stopDesktop(child: ChildProcess | null) {
   const processGroupId = child?.pid;
   if (!processGroupId || !processGroupAlive(processGroupId)) return;
-  try { process.kill(-processGroupId, "SIGTERM"); } catch { /* group already exited */ }
+  try {
+    process.kill(-processGroupId, "SIGTERM");
+  } catch {
+    /* group already exited */
+  }
   if (await waitForProcessGroupExit(processGroupId, 5_000)) return;
-  try { process.kill(-processGroupId, "SIGKILL"); } catch { /* group already exited */ }
-  if (!await waitForProcessGroupExit(processGroupId, 5_000)) {
+  try {
+    process.kill(-processGroupId, "SIGKILL");
+  } catch {
+    /* group already exited */
+  }
+  if (!(await waitForProcessGroupExit(processGroupId, 5_000))) {
     throw new Error(`Desktop process group ${processGroupId} did not exit after SIGKILL.`);
   }
 }
@@ -350,40 +413,53 @@ async function waitForDesktopReady(requireCredential: boolean) {
         latestError = error instanceof Error ? error.message : String(error);
         return null;
       });
-    const result = action?.result;
-    if (!result) return false;
-    latestResult = result;
-    const model = result.model as { hasCredential?: boolean } | undefined;
-    const geogebra = result.geogebra as { ready?: boolean } | undefined;
-    return geogebra?.ready === true
-      && result.running === false
-      && (!requireCredential || model?.hasCredential === true)
-      ? result
-      : false;
+      const result = action?.result;
+      if (!result) return false;
+      latestResult = result;
+      const model = result.model as { hasCredential?: boolean } | undefined;
+      const geogebra = result.geogebra as { ready?: boolean } | undefined;
+      return geogebra?.ready === true &&
+        result.running === false &&
+        (!requireCredential || model?.hasCredential === true)
+        ? result
+        : false;
     }, "desktop renderer readiness");
   } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : String(error)} Latest status=${JSON.stringify(latestResult)} latestError=${latestError ?? "none"}`);
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} Latest status=${JSON.stringify(latestResult)} latestError=${latestError ?? "none"}`,
+    );
   }
 }
 
 async function queueAndWait(name: string, args: Record<string, unknown>, actionTimeoutMs = timeoutMs) {
   const queued = await callTool<{ action: ActionRecord }>(name, args);
   if (!queued.action?.id) throw new Error(`${name} did not return a queued action.`);
-  return waitUntil(async () => {
-    const listed = await callTool<{ actions: ActionRecord[] }>("list_desktop_debug_actions", { limit: 100 });
-    const action = listed.actions.find((candidate) => candidate.id === queued.action.id);
-    if (action?.status === "failed") {
-      throw Object.assign(new Error(action.error ?? `${name} failed.`), {
-        operationId: action.operationId,
-        recovery: action.recovery,
-      });
-    }
-    return action?.status === "succeeded" ? action : false;
-  }, `${name} action`, actionTimeoutMs);
+  return waitUntil(
+    async () => {
+      const listed = await callTool<{ actions: ActionRecord[] }>("list_desktop_debug_actions", { limit: 100 });
+      const action = listed.actions.find((candidate) => candidate.id === queued.action.id);
+      if (action?.status === "failed") {
+        throw Object.assign(new Error(action.error ?? `${name} failed.`), {
+          operationId: action.operationId,
+          recovery: action.recovery,
+        });
+      }
+      return action?.status === "succeeded" ? action : false;
+    },
+    `${name} action`,
+    actionTimeoutMs,
+  );
 }
 
 async function probeUi(
-  operation: "snapshot" | "set_composer_text" | "submit_composer" | "switch_mode" | "open_fusion_panel" | "close_fusion_panel" | "cycle_dialog_focus",
+  operation:
+    | "snapshot"
+    | "set_composer_text"
+    | "submit_composer"
+    | "switch_mode"
+    | "open_fusion_panel"
+    | "close_fusion_panel"
+    | "cycle_dialog_focus",
   args: { text?: string; target?: "window" | "fusion" | "history" | "settings" | "transcript" } = {},
 ) {
   return queueAndWait("probe_desktop_real_ui", { nonce: e2eNonce, operation, ...args }, 30_000);
@@ -399,7 +475,8 @@ function probeResult(action: ActionRecord) {
 
 function probeConversationId(action: ActionRecord) {
   const value = action.result?.conversationId;
-  if (typeof value !== "string") throw new Error(`Real UI probe returned no conversation identity: ${JSON.stringify(action.result)}`);
+  if (typeof value !== "string")
+    throw new Error(`Real UI probe returned no conversation identity: ${JSON.stringify(action.result)}`);
   return value;
 }
 
@@ -415,23 +492,33 @@ function uiSnapshotFromProbe(action: ActionRecord) {
 async function waitForUiSnapshot(label: string, predicate: (snapshot: UiProbeSnapshot) => boolean) {
   let latest: UiProbeSnapshot | null = null;
   try {
-    return await waitUntil(async () => {
-      const action = await probeUi("snapshot");
-      const snapshot = uiSnapshotFromProbe(action);
-      latest = snapshot;
-      return predicate(snapshot) ? snapshot : false;
-    }, `real WebView UI state: ${label}`, 45_000);
+    return await waitUntil(
+      async () => {
+        const action = await probeUi("snapshot");
+        const snapshot = uiSnapshotFromProbe(action);
+        latest = snapshot;
+        return predicate(snapshot) ? snapshot : false;
+      },
+      `real WebView UI state: ${label}`,
+      45_000,
+    );
   } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : String(error)} Latest snapshot=${JSON.stringify(latest)}`);
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} Latest snapshot=${JSON.stringify(latest)}`,
+    );
   }
 }
 
 async function waitForUiConversationId() {
-  return waitUntil(async () => {
-    const action = await probeUi("snapshot");
-    const value = action.result?.conversationId;
-    return typeof value === "string" && value.length > 0 ? value : false;
-  }, "real UI conversation identity", 30_000);
+  return waitUntil(
+    async () => {
+      const action = await probeUi("snapshot");
+      const value = action.result?.conversationId;
+      return typeof value === "string" && value.length > 0 ? value : false;
+    },
+    "real UI conversation identity",
+    30_000,
+  );
 }
 
 async function normalizeInitialUi() {
@@ -453,7 +540,9 @@ async function normalizeInitialUi() {
     snapshot = await waitForUiSnapshot("initial window mode", (candidate) => candidate.mode === "window");
   }
   if (snapshot.composer?.variant !== "window") {
-    throw new Error(`The real window composer was not available after UI normalization: ${JSON.stringify(snapshot.composer)}`);
+    throw new Error(
+      `The real window composer was not available after UI normalization: ${JSON.stringify(snapshot.composer)}`,
+    );
   }
 }
 
@@ -479,9 +568,10 @@ async function inspectPoint() {
   const objectType = type.result?.objectType;
   if (objectType !== "point") throw new Error(`GeoGebra object A was not a point: ${JSON.stringify(type.result)}`);
   const valueString = value.result?.value;
-  const coordinates = typeof valueString === "string"
-    ? valueString.match(/^\s*(?:A\s*=\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$/)
-    : null;
+  const coordinates =
+    typeof valueString === "string"
+      ? valueString.match(/^\s*(?:A\s*=\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$/)
+      : null;
   if (!coordinates || Number(coordinates[1]) !== 1 || Number(coordinates[2]) !== 2) {
     throw new Error(`GeoGebra point A did not retain exact coordinates (1,2): ${JSON.stringify(value.result)}`);
   }
@@ -495,30 +585,41 @@ function assertConversationEvidence(terminal: ConversationRecord, bundle: Record
   if (!JSON.stringify(messages).includes(fakeProvider.finalText)) {
     throw new Error("Persisted conversation did not include the deterministic final response.");
   }
-  const user = messages.find((message) => message && typeof message === "object" && (message as { role?: unknown }).role === "user") as {
-    content?: unknown;
-    payload?: { parts?: unknown };
-  } | undefined;
+  const user = messages.find(
+    (message) => message && typeof message === "object" && (message as { role?: unknown }).role === "user",
+  ) as
+    | {
+        content?: unknown;
+        payload?: { parts?: unknown };
+      }
+    | undefined;
   const expectedParts = [{ type: "text", text: deterministicPrompt }];
   if (user?.content !== deterministicPrompt || !isDeepEqualJson(user.payload?.parts, expectedParts)) {
     throw new Error(`Persisted user message was not the exact submitted transcript: ${JSON.stringify(user)}`);
   }
   const runs = Array.isArray(bundle.runs) ? bundle.runs : [];
-  const persistedRun = runs.find((run) => run && typeof run === "object") as {
-    payload?: { prompt?: unknown };
-  } | undefined;
+  const persistedRun = runs.find((run) => run && typeof run === "object") as
+    | {
+        payload?: { prompt?: unknown };
+      }
+    | undefined;
   if (persistedRun?.payload?.prompt !== deterministicPrompt) {
     throw new Error(`Persisted run prompt was not the exact submitted transcript: ${JSON.stringify(persistedRun)}`);
   }
   const blackboard = Array.isArray(bundle.blackboard) ? bundle.blackboard : [];
-  const originalProblem = blackboard.find((entry) => (
-    entry && typeof entry === "object" && (entry as { key?: unknown }).key === "original_problem"
-  )) as { value?: unknown } | undefined;
-  const currentGoal = blackboard.find((entry) => (
-    entry && typeof entry === "object" && (entry as { key?: unknown }).key === "current_goal"
-  )) as { value?: unknown } | undefined;
-  if (originalProblem?.value !== deterministicPrompt || currentGoal?.value !== `完成当前用户请求：${deterministicPrompt}`) {
-    throw new Error(`Persisted blackboard leaked transient provider context: ${JSON.stringify({ originalProblem, currentGoal })}`);
+  const originalProblem = blackboard.find(
+    (entry) => entry && typeof entry === "object" && (entry as { key?: unknown }).key === "original_problem",
+  ) as { value?: unknown } | undefined;
+  const currentGoal = blackboard.find(
+    (entry) => entry && typeof entry === "object" && (entry as { key?: unknown }).key === "current_goal",
+  ) as { value?: unknown } | undefined;
+  if (
+    originalProblem?.value !== deterministicPrompt ||
+    currentGoal?.value !== `完成当前用户请求：${deterministicPrompt}`
+  ) {
+    throw new Error(
+      `Persisted blackboard leaked transient provider context: ${JSON.stringify({ originalProblem, currentGoal })}`,
+    );
   }
 }
 
@@ -541,7 +642,7 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
       params: { name, arguments: args },
     }),
   });
-  const payload = await response.json() as {
+  const payload = (await response.json()) as {
     result?: { structuredContent?: T; content?: Array<{ type: string; text: string }>; isError?: boolean };
     error?: unknown;
   };

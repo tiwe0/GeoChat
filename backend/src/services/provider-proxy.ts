@@ -17,7 +17,7 @@ export class ProviderResponseReadError extends Error {
 export async function readBoundedProviderResponseBody(
   response: Response,
   maxBytes: number,
-  abortUpstream: () => void = () => undefined
+  abortUpstream: () => void = () => undefined,
 ): Promise<Buffer> {
   const contentLength = parseContentLength(response.headers.get("content-length"));
   if (contentLength !== undefined && contentLength > maxBytes) {

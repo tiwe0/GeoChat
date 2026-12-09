@@ -15,12 +15,6 @@ import {
 
 const originalSessionStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 afterEach(() => {
   if (originalSessionStorage) Object.defineProperty(globalThis, "sessionStorage", originalSessionStorage);
   else delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
@@ -87,12 +81,8 @@ describe("active native run recovery", () => {
     const run = await recoverInterruptedNativeRun({
       apiOrigin: "http://127.0.0.1:17369",
       getAuthToken: () => null,
-      getModel: () => "deepseek-chat",
-      locale: "zh-CN",
-      getThinking: () => true,
-      getThinkingEffort: () => "extended",
       onRestore: (value) => { restored.push(value); },
-    }, { current: null }, request as typeof fetch);
+    }, { current: null }, request as unknown as typeof fetch);
 
     expect(run?.status).toBe("running");
     expect(restored).toEqual([{
@@ -197,19 +187,19 @@ describe("active native run recovery", () => {
   test("backend runtime listener subscribes once across handler updates and still receives exit", async () => {
     const listener = new BackendRuntimeListener();
     let subscriptions = 0;
-    let emit: ((runtime: Parameters<BackendRuntimeRecoveryGate["observe"]>[0]) => void) | null = null;
+    const emitRef: { current: ((runtime: Parameters<BackendRuntimeRecoveryGate["observe"]>[0]) => void) | null } = { current: null };
     const observed: string[] = [];
-    const subscribe = async (handler: NonNullable<typeof emit>) => {
+    const subscribe = async (handler: NonNullable<typeof emitRef.current>) => {
       subscriptions += 1;
-      emit = handler;
-      return () => { emit = null; };
+      emitRef.current = handler;
+      return () => { emitRef.current = null; };
     };
 
     listener.updateHandler((runtime) => observed.push(`old:${runtime.state}`));
     await listener.start(subscribe);
     listener.updateHandler((runtime) => observed.push(`latest:${runtime.state}`));
     listener.start(subscribe);
-    emit?.({
+    emitRef.current?.({
       mode: "managed",
       state: "exited",
       baseUrl: "http://127.0.0.1:17365",

@@ -1,4 +1,5 @@
 ---
+
 name: cas-graphics-workflow
 description: 将 CAS 精确推导、代数定义与图形验证组织成同一依赖链，处理定义域、参数和精确值的一致性。
 category: geogebra-workflow

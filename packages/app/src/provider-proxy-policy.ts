@@ -24,9 +24,14 @@ export const providerProxySensitiveHeaders = [
   "sec-fetch-dest",
   "sec-fetch-mode",
   "sec-fetch-site",
-  "sec-fetch-user"
+  "sec-fetch-user",
 ] as const;
-export const providerProxySensitiveResponseHeaders = ["set-cookie", "set-cookie2", "content-length", "transfer-encoding"] as const;
+export const providerProxySensitiveResponseHeaders = [
+  "set-cookie",
+  "set-cookie2",
+  "content-length",
+  "transfer-encoding",
+] as const;
 export const providerProxyAllowedMethods = ["GET", "POST"] as const;
 
 export type ProviderProxyAllowedMethod = (typeof providerProxyAllowedMethods)[number];
@@ -72,12 +77,14 @@ export function providerProxyBase64ByteLength(value: string) {
   return Math.floor((value.length * 3) / 4) - padding;
 }
 
-export function validateProviderProxyBodyBase64(value: string | undefined): ProviderProxyBodyBase64PolicyError | undefined {
+export function validateProviderProxyBodyBase64(
+  value: string | undefined,
+): ProviderProxyBodyBase64PolicyError | undefined {
   if (value === undefined || value === "") return undefined;
   if (!isCanonicalBase64(value)) {
     return {
       error: "provider_body_invalid",
-      message: "Provider proxy request body must be standard base64."
+      message: "Provider proxy request body must be standard base64.",
     };
   }
   return undefined;
@@ -93,7 +100,7 @@ export function validateProviderProxyHeaders(headers: unknown): ProviderProxyHea
   if (!headers || typeof headers !== "object" || Array.isArray(headers)) {
     return {
       error: "provider_headers_invalid",
-      message: "Provider proxy headers must be a string map."
+      message: "Provider proxy headers must be a string map.",
     };
   }
 
@@ -101,13 +108,13 @@ export function validateProviderProxyHeaders(headers: unknown): ProviderProxyHea
     if (!isProviderProxyHeaderName(name)) {
       return {
         error: "provider_headers_invalid",
-        message: "Provider proxy header names must be valid HTTP tokens."
+        message: "Provider proxy header names must be valid HTTP tokens.",
       };
     }
     if (typeof value !== "string" || !isProviderProxyHeaderValue(value)) {
       return {
         error: "provider_headers_invalid",
-        message: "Provider proxy header values must be strings without control line breaks."
+        message: "Provider proxy header values must be strings without control line breaks.",
       };
     }
   }
@@ -121,7 +128,9 @@ export function sanitizeProviderProxyResponseHeaders(headers: Record<string, str
 
 export function normalizeProviderProxyMethod(method: string | undefined): ProviderProxyAllowedMethod | undefined {
   const normalized = (method ?? "GET").trim().toUpperCase();
-  return providerProxyAllowedMethods.includes(normalized as ProviderProxyAllowedMethod) ? (normalized as ProviderProxyAllowedMethod) : undefined;
+  return providerProxyAllowedMethods.includes(normalized as ProviderProxyAllowedMethod)
+    ? (normalized as ProviderProxyAllowedMethod)
+    : undefined;
 }
 
 export function validateProviderProxyMethodBody(input: {
@@ -132,7 +141,7 @@ export function validateProviderProxyMethodBody(input: {
   if (method === "GET" && input.bodyBase64) {
     return {
       error: "provider_body_not_allowed",
-      message: "Provider proxy GET requests cannot include a request body."
+      message: "Provider proxy GET requests cannot include a request body.",
     };
   }
   return undefined;

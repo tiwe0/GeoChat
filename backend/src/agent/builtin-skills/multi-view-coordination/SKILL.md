@@ -1,4 +1,5 @@
 ---
+
 name: multi-view-coordination
 description: 在代数、二维图形、图形2、CAS、表格与3D视图之间组织同一组数学对象并验证联动的工作流。
 category: geogebra-workflow

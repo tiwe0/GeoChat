@@ -18,6 +18,10 @@ export const FUNCTION_CALL_INPUT_JSON_SCHEMAS = {
   configureGeoGebraAnimation: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.configureGeoGebraAnimation,
   controlGeoGebraAnimation: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.controlGeoGebraAnimation,
   inspectGeoGebraObjects: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.inspectGeoGebraObjects,
+  sceneReport: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.sceneReport,
+  checkLayout: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.checkLayout,
+  captureFrames: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.captureFrames,
+  setTextStyle: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.setTextStyle,
   resetCanvas: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.resetCanvas,
   getCanvasContext: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.getCanvasContext,
   getPNGBase64: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.getPNGBase64,
@@ -27,5 +31,5 @@ export const FUNCTION_CALL_INPUT_JSON_SCHEMAS = {
   showChoiceAnalysis: CARD_FUNCTION_CALL_INPUT_JSON_SCHEMAS.showChoiceAnalysis,
   showSelectedElements: CARD_FUNCTION_CALL_INPUT_JSON_SCHEMAS.showSelectedElements,
   setFinished: AGENT_CONTROL_FUNCTION_CALL_INPUT_JSON_SCHEMAS.setFinished,
-  setPerspective: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.setPerspective
+  setPerspective: GEOGEBRA_FUNCTION_CALL_INPUT_JSON_SCHEMAS.setPerspective,
 } as const satisfies FunctionCallInputJsonSchemaMap;

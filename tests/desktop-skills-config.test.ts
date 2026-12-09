@@ -37,7 +37,7 @@ describe("desktop Agent Skill configuration", () => {
         enabled: false,
         autoActivate: true,
         enabledSkillNames: ["plane-geometry"],
-        visualProfile: "choice-comparison"
+        visualProfile: "choice-comparison" as const
       }
     };
 
@@ -55,7 +55,7 @@ describe("desktop Agent Skill configuration", () => {
         enabled: true,
         autoActivate: true,
         enabledSkillNames: ["solid-geometry", "sphere"],
-        visualProfile: "spatial-3d"
+        visualProfile: "spatial-3d" as const
       }
     };
 

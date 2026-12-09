@@ -5,9 +5,7 @@ function hasExplicitUrlScheme(value: string): boolean {
 }
 
 function isLoopbackHostname(hostname: string): boolean {
-  return hostname.toLowerCase() === "localhost"
-    || /^127(?:\.\d{1,3}){3}$/.test(hostname)
-    || hostname === "[::1]";
+  return hostname.toLowerCase() === "localhost" || /^127(?:\.\d{1,3}){3}$/.test(hostname) || hostname === "[::1]";
 }
 
 /**

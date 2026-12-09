@@ -33,7 +33,7 @@ async function renderWithCanvas(snapshot: GeoGebraControlsSnapshot, children: Re
     restoreDocumentBase64: async () => {},
   };
   return renderToStaticMarkup(
-    createElement(I18nextProvider, { i18n }, createElement(GeoGebraRuntimeProvider, { runtime }, children)),
+    createElement(I18nextProvider, { i18n, children: createElement(GeoGebraRuntimeProvider, { runtime, children }) }),
   );
 }
 
@@ -43,6 +43,9 @@ const READY_SNAPSHOT: GeoGebraControlsSnapshot = {
   mode: 1,
   gridVisible: true,
   axesVisible: true,
+  algebraVisible: false,
+  view3DVisible: false,
+  propertiesVisible: false,
   supportsToolModes: true,
   supportedActions: [],
 };

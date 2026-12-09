@@ -54,26 +54,31 @@ export function validateNativeRunContinuation(
   clientSessionId?: string,
 ) {
   if (run.status !== "running") return `Agent run is already terminal: ${run.runId} (${run.status}).`;
-  if (run.conversationId !== input.conversationId) return "Agent run conversation does not match the continuation request.";
-  if (clientSessionId !== undefined && run.clientSessionId !== clientSessionId) return "Agent run client session does not match the continuation request.";
-  if (run.userMessageId && run.userMessageId !== latestUser.id) return "Agent run user-message lineage does not match the continuation request.";
-  if (run.modelProvider !== input.model.provider || run.modelId !== input.model.model) return "Agent run model does not match the continuation request.";
-  if ((run.modelProtocol ?? null) !== (input.model.protocol ?? null)) return "Agent run model protocol does not match the continuation request.";
+  if (run.conversationId !== input.conversationId)
+    return "Agent run conversation does not match the continuation request.";
+  if (clientSessionId !== undefined && run.clientSessionId !== clientSessionId)
+    return "Agent run client session does not match the continuation request.";
+  if (run.userMessageId && run.userMessageId !== latestUser.id)
+    return "Agent run user-message lineage does not match the continuation request.";
+  if (run.modelProvider !== input.model.provider || run.modelId !== input.model.model)
+    return "Agent run model does not match the continuation request.";
+  if ((run.modelProtocol ?? null) !== (input.model.protocol ?? null))
+    return "Agent run model protocol does not match the continuation request.";
   if (run.prompt !== nativeMessageText(latestUser)) return "Agent run prompt does not match the continuation request.";
-  if (run.attachmentCount !== latestUser.parts.filter((part) => part.type === "file").length) return "Agent run attachments do not match the continuation request.";
-  if (run.requestFingerprint && run.requestFingerprint !== nativeUserMessageFingerprint(latestUser)) return "Agent run request fingerprint does not match the continuation request.";
+  if (run.attachmentCount !== latestUser.parts.filter((part) => part.type === "file").length)
+    return "Agent run attachments do not match the continuation request.";
+  if (run.requestFingerprint && run.requestFingerprint !== nativeUserMessageFingerprint(latestUser))
+    return "Agent run request fingerprint does not match the continuation request.";
   if ((run.locale ?? input.locale) !== input.locale) return "Agent run locale does not match the continuation request.";
-  if ((run.thinking ?? input.thinking) !== input.thinking) return "Agent run reasoning mode does not match the continuation request.";
+  if ((run.thinking ?? input.thinking) !== input.thinking)
+    return "Agent run reasoning mode does not match the continuation request.";
   const effort = normalizeAgentRunThinkingEffort(input.thinkingEffort) ?? "standard";
-  if ((run.thinkingEffort ?? effort) !== effort) return "Agent run reasoning effort does not match the continuation request.";
+  if ((run.thinkingEffort ?? effort) !== effort)
+    return "Agent run reasoning effort does not match the continuation request.";
   return undefined;
 }
 
-export function claimNativeRunLease(
-  run: AgentRunLedgerRecord,
-  leaseId: string,
-  now: Date,
-) {
+export function claimNativeRunLease(run: AgentRunLedgerRecord, leaseId: string, now: Date) {
   assertNativeRunTransition(run.status, "running");
   return {
     ...run,
@@ -92,11 +97,7 @@ export function releaseNativeRunLease(run: AgentRunLedgerRecord, leaseId: string
   return { ...run, continuationLeaseId: null, continuationLeaseExpiresAt: null };
 }
 
-export function terminalizeNativeModelTurn(
-  run: AgentRunLedgerRecord,
-  finishReason: string,
-  maxModelSteps: number,
-) {
+export function terminalizeNativeModelTurn(run: AgentRunLedgerRecord, finishReason: string, maxModelSteps: number) {
   if (run.status !== "running") return run;
   if (hasCompletedControlTool(run)) return finishNativeRun(run, "succeeded");
   const failedTool = latestUnrecoveredToolFailure(run);
@@ -104,11 +105,19 @@ export function terminalizeNativeModelTurn(
     return finishNativeRun(run, "failed", failedTool.error ?? `${failedTool.toolName} failed.`);
   }
   if ((run.modelStepCount ?? 0) >= maxModelSteps && finishReason === "tool-calls") {
-    return finishNativeRun(run, "failed", `Model step budget exhausted (${maxModelSteps}) before the run reached a terminal answer.`);
+    return finishNativeRun(
+      run,
+      "failed",
+      `Model step budget exhausted (${maxModelSteps}) before the run reached a terminal answer.`,
+    );
   }
   if (finishReason === "stop") return finishNativeRun(run, "succeeded");
   if (finishReason !== "tool-calls") {
-    return finishNativeRun(run, "failed", `Model stopped without a successful terminal answer (finish reason: ${finishReason}).`);
+    return finishNativeRun(
+      run,
+      "failed",
+      `Model stopped without a successful terminal answer (finish reason: ${finishReason}).`,
+    );
   }
   return run;
 }

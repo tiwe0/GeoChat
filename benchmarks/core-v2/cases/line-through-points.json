@@ -1,0 +1,47 @@
+{
+  "id": "line-through-points",
+  "version": "1.0.0",
+  "path": "cases/line-through-points.json",
+  "publicTask": {
+    "title": "Line through two points",
+    "prompt": "Create A=(0,1), B=(4,9), and the line through them. Return only the slope of the line.",
+    "tags": [
+      "line",
+      "slope"
+    ],
+    "difficulty": "smoke"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 2,
+      "absoluteTolerance": 1e-9
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "point-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "point-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "line-ab",
+        "type": "line",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 120000,
+    "maxToolCalls": 12
+  }
+}

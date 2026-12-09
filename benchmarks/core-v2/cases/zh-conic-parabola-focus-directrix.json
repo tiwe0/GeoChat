@@ -1,0 +1,56 @@
+{
+  "id": "zh-conic-parabola-focus-directrix",
+  "version": "1.0.0",
+  "path": "cases/zh-conic-parabola-focus-directrix.json",
+  "publicTask": {
+    "title": "抛物线焦点与准线等距验证",
+    "prompt": "构造抛物线 x^2=8y，标出焦点 F、准线 d 以及抛物线上一点 P=(4,2) 到焦点 F 的距离线段。仅返回点 P 到焦点 F 的距离。",
+    "tags": [
+      "zh-CN",
+      "conic",
+      "parabola",
+      "focus-directrix"
+    ],
+    "difficulty": "hard"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 4,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "getCanvasContext"
+    ],
+    "canvasObjects": [
+      {
+        "id": "focus-f",
+        "type": "point",
+        "label": "F",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "sample-point-p",
+        "type": "point",
+        "label": "P",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "directrix-d",
+        "type": "line",
+        "label": "d",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "parabola-conic",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 240000,
+    "maxToolCalls": 18
+  }
+}

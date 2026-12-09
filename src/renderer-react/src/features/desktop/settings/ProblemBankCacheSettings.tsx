@@ -14,6 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { DesktopProblemBankCacheState, DesktopProblemBankDownloadState } from "../../../../../shared/desktop-api";
 import { desktopProblemBankApi } from "../problemBankDesktop";
+import { invalidateProblemBankSession } from "../../problem-bank/problemBankStore";
 import { SettingsSection } from "./SettingsSection";
 
 const logger = createStructuredLogger("desktop.problem-bank-cache-settings");
@@ -31,18 +32,17 @@ export function ProblemBankCacheSettings() {
     if (!api) return;
     let disposed = false;
 
-    void Promise.all([
-      api.getProblemBankCacheState(),
-      api.getProblemBankDownloadStates(),
-    ]).then(([nextCacheState, nextDownloadStates]) => {
-      if (disposed) return;
-      setCacheState(nextCacheState);
-      setDownloadStates(Object.fromEntries(nextDownloadStates.map((state) => [state.bankSlug, state])));
-    }).catch((caughtError) => {
-      if (disposed) return;
-      logger.warn("settings_load_failed", "PROBLEM_BANK_CACHE_SETTINGS_LOAD_FAILED", { error: caughtError });
-      setError(caughtError instanceof Error ? caughtError.message : String(caughtError));
-    });
+    void Promise.all([api.getProblemBankCacheState(), api.getProblemBankDownloadStates()])
+      .then(([nextCacheState, nextDownloadStates]) => {
+        if (disposed) return;
+        setCacheState(nextCacheState);
+        setDownloadStates(Object.fromEntries(nextDownloadStates.map((state) => [state.bankSlug, state])));
+      })
+      .catch((caughtError) => {
+        if (disposed) return;
+        logger.warn("settings_load_failed", "PROBLEM_BANK_CACHE_SETTINGS_LOAD_FAILED", { error: caughtError });
+        setError(caughtError instanceof Error ? caughtError.message : String(caughtError));
+      });
 
     const unsubscribeCache = api.onProblemBankCacheState((state) => {
       if (!disposed) setCacheState(state);
@@ -86,6 +86,7 @@ export function ProblemBankCacheSettings() {
     setError(null);
     try {
       const next = await api.clearProblemBankCache();
+      invalidateProblemBankSession();
       setCacheState(next);
       setDownloadStates({});
       setClearDialogOpen(false);
@@ -141,7 +142,11 @@ export function ProblemBankCacheSettings() {
               {cacheState.cacheDirectory}
             </Typography>
           ) : null}
-          {error ? <Typography variant="caption" color="error.main">{error}</Typography> : null}
+          {error ? (
+            <Typography variant="caption" color="error.main">
+              {error}
+            </Typography>
+          ) : null}
         </Stack>
       </SettingsSection>
 
@@ -157,7 +162,9 @@ export function ProblemBankCacheSettings() {
             {t("settings.problemBankClearCacheCancel")}
           </Button>
           <Button color="error" variant="contained" disabled={action !== null} onClick={() => void clearCache()}>
-            {action === "clearing" ? t("settings.problemBankClearingCache") : t("settings.problemBankClearCacheConfirm")}
+            {action === "clearing"
+              ? t("settings.problemBankClearingCache")
+              : t("settings.problemBankClearCacheConfirm")}
           </Button>
         </DialogActions>
       </Dialog>

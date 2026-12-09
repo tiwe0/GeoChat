@@ -12,7 +12,7 @@ import {
 describe("GeoGebra document storage client", () => {
   test("the product shell exposes the SQLite document panel instead of the vendor file menu", () => {
     const app = readFileSync(new URL("../src/renderer-react/src/App.tsx", import.meta.url), "utf8");
-    const wrapper = readFileSync(new URL("../src/renderer-react/src/geogebra/ggbdeploy-wrapper.ts", import.meta.url), "utf8");
+    const wrapper = readFileSync(new URL("../packages/geogebra-runtime/src/ggbdeploy-wrapper.ts", import.meta.url), "utf8");
     expect(app).toContain("<GeoGebraDocumentPanel");
     expect(app).not.toContain("openGeoGebraNativeMenu");
     expect(wrapper).toContain("DEFAULT_GEOGEBRA_FILE_FEATURES_ENABLED = false");
@@ -24,7 +24,7 @@ describe("GeoGebra document storage client", () => {
     const request = () => new Promise<Response>((resolve) => { resolveResponse = resolve; });
     const pending = saveGeoGebraDocument("http://backend", "token", {
       id: "doc-1", title: "Doc", mimeType: "application/vnd.geogebra.file", contentKind: "binary", content: "c2F2ZWQ=",
-    }, request as typeof fetch);
+    }, request as unknown as typeof fetch);
     let settled = false;
     void pending.then(() => { settled = true; });
     await Promise.resolve();
@@ -47,9 +47,9 @@ describe("GeoGebra document storage client", () => {
         sizeBytes: 1, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
       } });
     };
-    await listGeoGebraDocuments("http://backend/", "secret", { limit: 100, offset: 0 }, request as typeof fetch);
-    await loadGeoGebraDocument("http://backend/", "secret", "doc/a", request as typeof fetch);
-    await deleteGeoGebraDocument("http://backend/", "secret", "doc/a", request as typeof fetch);
+    await listGeoGebraDocuments("http://backend/", "secret", { limit: 100, offset: 0 }, request as unknown as typeof fetch);
+    await loadGeoGebraDocument("http://backend/", "secret", "doc/a", request as unknown as typeof fetch);
+    await deleteGeoGebraDocument("http://backend/", "secret", "doc/a", request as unknown as typeof fetch);
     expect(calls.map(({ url }) => url)).toEqual([
       "http://backend/v1/geogebra-documents?limit=100&offset=0",
       "http://backend/v1/geogebra-documents/doc%2Fa",
@@ -91,14 +91,14 @@ describe("GeoGebra document storage client", () => {
     const first = new GeoGebraDocumentWorkspace("http://backend", "token", {
       captureDocumentBase64: async () => completeGgb,
       restoreDocumentBase64: async () => undefined,
-    }, request as typeof fetch);
+    }, request as unknown as typeof fetch);
     await first.save({ id: "proof", title: "Proof" });
 
     let restored = "";
     const reopened = new GeoGebraDocumentWorkspace("http://backend", "token", {
       captureDocumentBase64: async () => "",
       restoreDocumentBase64: async (base64) => { restored = base64; },
-    }, request as typeof fetch);
+    }, request as unknown as typeof fetch);
     expect(await reopened.list({ limit: 100, offset: 0 })).toEqual([expect.objectContaining({ id: "proof", title: "Proof" })]);
     expect((await reopened.open("proof")).id).toBe("proof");
     expect(restored).toBe(completeGgb);
@@ -130,13 +130,13 @@ describe("GeoGebra document storage client", () => {
       "http://backend",
       null,
       { limit: 100, offset: 0 },
-      request as typeof fetch,
+      request as unknown as typeof fetch,
     );
     const second = await listGeoGebraDocuments(
       "http://backend",
       null,
       { limit: 100, offset: first.length },
-      request as typeof fetch,
+      request as unknown as typeof fetch,
     );
     const merged = mergeGeoGebraDocumentPages(first, second);
 
@@ -155,7 +155,7 @@ describe("GeoGebra document storage client", () => {
     const workspace = new GeoGebraDocumentWorkspace("http://backend", null, {
       captureDocumentBase64: async () => "",
       restoreDocumentBase64: async () => { throw new Error("restore failed"); },
-    }, request as typeof fetch);
+    }, request as unknown as typeof fetch);
     await expect(workspace.open("doc-1")).rejects.toThrow("restore failed");
   });
 
@@ -184,7 +184,7 @@ describe("GeoGebra document storage client", () => {
     const workspace = new GeoGebraDocumentWorkspace("http://backend", null, {
       captureDocumentBase64: async () => "",
       restoreDocumentBase64: async (base64) => { restored.push(Buffer.from(base64, "base64").toString()); },
-    }, request as typeof fetch);
+    }, request as unknown as typeof fetch);
 
     const older = workspace.open("older");
     const newer = workspace.open("newer");

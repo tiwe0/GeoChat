@@ -1,4 +1,5 @@
 ---
+
 name: locus-envelope
 description: 动点轨迹、精确轨迹方程、曲线族包络和生成机制解释技能。
 category: high-school-analytic-geometry

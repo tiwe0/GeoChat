@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "files": {
     "ignoreUnknown": true,
     "includes": [
@@ -10,11 +10,11 @@
       "scripts/**",
       "tools/**",
       "vite.react.config.ts",
-      "!**/node_modules/**",
-      "!**/dist/**",
-      "!**/target/**",
-      "!**/vendor/**",
-      "!**/generated/**"
+      "!**/node_modules",
+      "!**/dist",
+      "!**/target",
+      "!**/vendor",
+      "!**/generated"
     ]
   },
   "formatter": {
@@ -22,14 +22,14 @@
     "indentStyle": "space",
     "lineWidth": 120,
     "includes": [
-      "backend/src/agent/conversation-message-encoder.ts",
-      "packages/app/src/conversation-message-contract.ts",
-      "packages/app/src/request-correlation.ts",
-      "src/renderer-react/src/features/agent-run/nativeRunLifecycle.ts",
-      "src/renderer-react/src/features/agent-run/nativeRunRequest.ts",
-      "src/renderer-react/src/features/conversations/messageDecoder.ts",
-      "src/renderer-react/src/geogebra/runtime.ts",
-      "src/renderer-react/src/lib/numbers.ts"
+      "packages/**",
+      "backend/src/**",
+      "src/**",
+      "tools/**",
+      "scripts/**",
+      "vite.react.config.ts",
+      "!packages/app/src/geogebra-command-reference-data.ts",
+      "!**/generated"
     ]
   },
   "assist": {
@@ -43,14 +43,19 @@
     "rules": {
       "preset": "none",
       "correctness": {
+        "recommended": true,
         "noUndeclaredVariables": "error",
         "noUnreachable": "error"
       },
       "suspicious": {
+        "recommended": true,
+        "noConfusingVoidType": "off",
         "noDebugger": "error",
         "noDuplicateCase": "error",
         "noDuplicateObjectKeys": "error",
         "noDuplicateParameters": "error",
+        "noExplicitAny": "off",
+        "noTemplateCurlyInString": "off",
         "noVar": "error"
       }
     }

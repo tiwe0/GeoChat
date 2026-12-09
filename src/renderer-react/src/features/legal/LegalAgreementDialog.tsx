@@ -140,7 +140,12 @@ export function LegalAgreementDialog({
         <Stack component="article" spacing={3} sx={{ maxWidth: "72ch", mx: "auto" }}>
           {sections.map((section: { id: string; title: string; paragraphs: readonly string[] }) => (
             <Box component="section" key={section.id} aria-labelledby={`legal-section-${section.id}`}>
-              <Typography id={`legal-section-${section.id}`} component="h2" variant="subtitle1" sx={{ fontWeight: 700 }}>
+              <Typography
+                id={`legal-section-${section.id}`}
+                component="h2"
+                variant="subtitle1"
+                sx={{ fontWeight: 700 }}
+              >
                 {section.title}
               </Typography>
               <Stack spacing={1.25} sx={{ mt: 1 }}>
@@ -172,13 +177,13 @@ export function LegalAgreementDialog({
             }}
           >
             <FormControlLabel
-              control={(
+              control={
                 <Checkbox
                   checked={acknowledged}
                   onChange={(event) => setAcknowledged(event.target.checked)}
                   disabled={busy}
                 />
-              )}
+              }
               label={copy.acknowledgment}
               sx={{ flex: 1, alignItems: "flex-start", mr: { sm: 2 }, "& .MuiFormControlLabel-label": { pt: 0.75 } }}
             />

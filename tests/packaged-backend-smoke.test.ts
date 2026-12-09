@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   verifyAuthenticationBoundary,
+  verifyBuiltinSkillsCatalog,
   writePackagedBackendSmokeEvidence,
 } from "../scripts/smoke-packaged-backend-runtime.mjs";
 
@@ -75,6 +76,65 @@ describe("packaged backend smoke", () => {
       expect(written.notarization).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("verifies /v1/skills returns at least 50 built-in skills with bearer auth", async () => {
+    const token = "packaged-skills-token";
+    const builtInSkills = Array.from({ length: 52 }, (_, index) => ({
+      name: `skill-${index + 1}`,
+      source: "built-in",
+    }));
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch(request) {
+        const url = new URL(request.url);
+        if (url.pathname !== "/v1/skills") {
+          return new Response("not found", { status: 404 });
+        }
+        if (request.headers.get("authorization") !== `Bearer ${token}`) {
+          return Response.json({ error: "unauthorized" }, { status: 401 });
+        }
+        return Response.json({ skills: builtInSkills, count: builtInSkills.length });
+      },
+    });
+
+    try {
+      await expect(
+        verifyBuiltinSkillsCatalog(`http://${server.hostname}:${server.port}`, token),
+      ).resolves.toEqual({
+        status: 200,
+        totalCount: 52,
+        builtInCount: 52,
+      });
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("fails when /v1/skills returns fewer than 50 built-in skills", async () => {
+    const token = "packaged-skills-token";
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch(request) {
+        if (request.headers.get("authorization") !== `Bearer ${token}`) {
+          return Response.json({ error: "unauthorized" }, { status: 401 });
+        }
+        return Response.json({
+          skills: [{ name: "plane-geometry", source: "built-in" }],
+          count: 1,
+        });
+      },
+    });
+
+    try {
+      await expect(
+        verifyBuiltinSkillsCatalog(`http://${server.hostname}:${server.port}`, token),
+      ).rejects.toThrow("only 1 built-in skills");
+    } finally {
+      server.stop(true);
     }
   });
 });

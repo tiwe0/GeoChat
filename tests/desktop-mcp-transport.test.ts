@@ -48,7 +48,7 @@ describe("MCP debug-action transport", () => {
     globalThis.fetch = (async () => new Response("queue unavailable", {
       status: 503,
       statusText: "Service Unavailable"
-    })) as typeof fetch;
+    })) as unknown as typeof fetch;
 
     try {
       await expect(reportDesktopDebugAction(

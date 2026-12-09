@@ -2,10 +2,7 @@ import type { RuntimeInfo } from "@geochat-ai/app/desktop-contracts";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import type { DesktopChatMessage, DesktopConfig } from "./workbench-types";
 import type { Locale } from "./locale";
-import {
-  resolveWorkbenchDesktopRuntime,
-  type WorkbenchDesktopRuntime
-} from "./workbench-desktop-runtime";
+import { resolveWorkbenchDesktopRuntime, type WorkbenchDesktopRuntime } from "./workbench-desktop-runtime";
 
 const logger = createStructuredLogger("desktop.improvement-plan");
 
@@ -122,7 +119,7 @@ export function createImprovementPlanUploader(input: {
 }
 
 function resolveImprovementPlanUploaderRuntime(
-  runtime?: Partial<ImprovementPlanUploaderRuntime>
+  runtime?: Partial<ImprovementPlanUploaderRuntime>,
 ): ImprovementPlanUploaderRuntime {
   const desktopRuntime = resolveWorkbenchDesktopRuntime(runtime);
   const browserWindow = typeof window === "undefined" ? undefined : window;
@@ -139,7 +136,7 @@ function resolveImprovementPlanUploaderRuntime(
       runtime?.removeOnlineListener ??
       ((handler) => {
         browserWindow?.removeEventListener("online", handler);
-      })
+      }),
   };
 }
 
@@ -167,7 +164,7 @@ async function createSample(input: {
     attachments: summarizeAttachments(message),
     toolCalls: summarizeToolCalls(message),
     usage: message.usage ?? null,
-    clientCreatedAt: message.createdAt
+    clientCreatedAt: message.createdAt,
   };
 }
 
@@ -215,7 +212,10 @@ function summarizeAttachments(message: DesktopChatMessage): ImprovementPlanSampl
   return {
     count: attachments.length,
     mediaTypes: [...new Set(attachments.map((attachment) => attachment.mediaType).filter(Boolean))].slice(0, 8),
-    sizes: attachments.map((attachment) => attachment.size).filter((size) => Number.isFinite(size)).slice(0, 16)
+    sizes: attachments
+      .map((attachment) => attachment.size)
+      .filter((size) => Number.isFinite(size))
+      .slice(0, 16),
   };
 }
 
@@ -223,12 +223,13 @@ function summarizeToolCalls(message: DesktopChatMessage): ImprovementPlanSample[
   return (message.toolCalls ?? []).slice(0, 24).map((call) => {
     const record = call as Record<string, unknown>;
     const functionRecord = isRecord(record.function) ? record.function : undefined;
-    const name = stringValue(record.name) ?? stringValue(record.toolName) ?? stringValue(functionRecord?.name) ?? "unknown";
+    const name =
+      stringValue(record.name) ?? stringValue(record.toolName) ?? stringValue(functionRecord?.name) ?? "unknown";
     const status = stringValue(record.status);
     return {
       name,
       status,
-      hasError: Boolean(record.error) || status === "error" || status === "failed"
+      hasError: Boolean(record.error) || status === "error" || status === "failed",
     };
   });
 }

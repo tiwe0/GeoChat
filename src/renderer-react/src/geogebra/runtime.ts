@@ -18,6 +18,7 @@ export interface GeoGebraRuntimePort {
     work: (execute: GeoGebraTransactionExecute) => T | PromiseLike<T>,
   ): Promise<T>;
   getCanvasXml(): string | undefined;
+  selectObjects?(names: readonly string[]): Promise<boolean>;
   captureDocumentBase64(): Promise<string>;
   restoreDocumentBase64(base64: string): Promise<void>;
 }

@@ -10,7 +10,7 @@ export type {
   FunctionCallSpec,
   FunctionCallStatus,
   FunctionCallToolName,
-  ToolDisplayInfo
+  ToolDisplayInfo,
 } from "./functioncall-types";
 export * from "./functioncall-groups";
 export * from "./functioncall-schemas";
@@ -18,14 +18,15 @@ export {
   getFunctionCallSpec,
   getFunctionCallToolNames,
   isFunctionCallToolName,
-  localizedFunctionCallSpec
+  localizedFunctionCallSpec,
+  requiresFunctionCallApproval,
 } from "./functioncall-registry";
 export {
   getFunctionCallBackendExecutableToolNames,
   getFunctionCallPlanningToolNames,
   getFunctionCallClientExecutableToolNames,
   isFunctionCallBackendExecutable,
-  isFunctionCallRendererExecutable
+  isFunctionCallRendererExecutable,
 } from "./functioncall-executors";
 export { getFunctionCallDisplayInfo, getFunctionCallStatusLabel } from "./functioncall-display";
 
@@ -69,6 +70,33 @@ export type ControlGeoGebraAnimationArgs = FunctionCallAuditFields & {
 
 export type InspectGeoGebraObjectsArgs = FunctionCallAuditFields & {
   objects: string[];
+};
+
+export type SceneReportSection = "viewport" | "style" | "bbox" | "deps";
+
+export type SceneReportArgs = FunctionCallAuditFields & {
+  include?: SceneReportSection[] | null;
+  objects?: string[] | null;
+};
+
+export type CheckLayoutArgs = FunctionCallAuditFields & {
+  objects?: string[] | null;
+};
+
+export type CaptureFramesArgs = FunctionCallAuditFields & {
+  count?: number | null;
+  intervalMs?: number | null;
+  exportScale?: number | null;
+  transparent?: boolean | null;
+  dpi?: number | null;
+};
+
+export type SetTextStyleArgs = FunctionCallAuditFields & {
+  objects: string[];
+  fontSize: number;
+  bold?: boolean | null;
+  italic?: boolean | null;
+  serif?: boolean | null;
 };
 
 export type ResetCanvasArgs = FunctionCallAuditFields & {
@@ -177,7 +205,7 @@ export type SetPerspectiveArgs = FunctionCallAuditFields & {
 
 export {
   normalizeGeoGebraFreeParameterCommands,
-  normalizeGeoGebraCommandSyntax
+  normalizeGeoGebraCommandSyntax,
 } from "./geogebra-command-normalization";
 
 export type FunctionCallArgsByName = {
@@ -193,6 +221,10 @@ export type FunctionCallArgsByName = {
   configureGeoGebraAnimation: ConfigureGeoGebraAnimationArgs;
   controlGeoGebraAnimation: ControlGeoGebraAnimationArgs;
   inspectGeoGebraObjects: InspectGeoGebraObjectsArgs;
+  sceneReport: SceneReportArgs;
+  checkLayout: CheckLayoutArgs;
+  captureFrames: CaptureFramesArgs;
+  setTextStyle: SetTextStyleArgs;
   resetCanvas: ResetCanvasArgs;
   getCanvasContext: GetCanvasContextArgs;
   getPNGBase64: GetPNGBase64Args;

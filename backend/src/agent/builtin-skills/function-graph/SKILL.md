@@ -1,10 +1,12 @@
 ---
+
 name: function-graph
 description: 初高中函数概念、一次函数、反比例函数、二次函数和函数图像性质技能。
 category: middle-high-school-functions
 maturity: default
 tags: [函数, 一次函数, 反比例函数, 二次函数, 图像, 单调性]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawQuadraticVertexDiagram]
 ---
 
 # 函数与图像

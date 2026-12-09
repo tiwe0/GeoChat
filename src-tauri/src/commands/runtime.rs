@@ -26,12 +26,13 @@ enum RuntimeBackendAuth {
 #[tauri::command]
 pub(crate) fn get_runtime_info(state: State<'_, DesktopState>) -> Result<RuntimeInfo, String> {
     let backend = state.backend.lock().map_err(|error| error.to_string())?;
+    let backend_runtime = backend.snapshot();
     refresh_runtime_authorization(&state)?;
     Ok(RuntimeInfo {
         platform: env::consts::OS.to_string(),
         app_version: env!("CARGO_PKG_VERSION").to_string(),
-        backend_base_url: backend.base_url.clone(),
-        backend_runtime: backend.snapshot(),
+        backend_base_url: backend_runtime.base_url.clone(),
+        backend_runtime,
         backend_auth: if state.runtime_authorized.load(Ordering::SeqCst) {
             RuntimeBackendAuth::Authorized {
                 token: state.local_backend_auth_token.clone(),

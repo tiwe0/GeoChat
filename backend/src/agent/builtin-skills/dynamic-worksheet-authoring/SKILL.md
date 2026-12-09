@@ -1,4 +1,5 @@
 ---
+
 name: dynamic-worksheet-authoring
 description: 按一个概念、一个主画面组织可探索的 GeoGebra 动态课件，并检查首屏、交互暗示和移动端可用性。
 category: geogebra-workflow

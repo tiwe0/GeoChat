@@ -1,4 +1,5 @@
 ---
+
 name: statistical-distribution
 description: 统计图表、频率分布、平均数、中位数、方差和样本估计技能。
 category: middle-high-school-statistics-probability

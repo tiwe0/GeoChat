@@ -1,16 +1,19 @@
-const STATIC_IMPORT_PATTERN = /\b(?:import\s*(?:[\w*$\s{},]*\s+from\s*)?|export\s+(?:[\w*$\s{},]*\s+from\s*))['"]\.\/([^'"]+\.js)['"]/g;
+const STATIC_IMPORT_PATTERN =
+  /\b(?:import\s*(?:[\w*$\s{},]*\s+from\s*)?|export\s+(?:[\w*$\s{},]*\s+from\s*))['"]\.\/([^'"]+\.js)['"]/g;
 
 export function collectStaticImportGraph(chunks) {
   const chunkNames = new Set(chunks.map(({ name }) => name));
-  return new Map(chunks.map(({ name, source }) => {
-    const dependencies = new Set();
-    for (const match of source.matchAll(STATIC_IMPORT_PATTERN)) {
-      if (chunkNames.has(match[1])) {
-        dependencies.add(match[1]);
+  return new Map(
+    chunks.map(({ name, source }) => {
+      const dependencies = new Set();
+      for (const match of source.matchAll(STATIC_IMPORT_PATTERN)) {
+        if (chunkNames.has(match[1])) {
+          dependencies.add(match[1]);
+        }
       }
-    }
-    return [name, [...dependencies].sort()];
-  }));
+      return [name, [...dependencies].sort()];
+    }),
+  );
 }
 
 export function findStaticImportCycles(graph) {

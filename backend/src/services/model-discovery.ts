@@ -1,17 +1,18 @@
 import {
   agentModelListRequest,
   decodeModelDiscoveryRequest,
-  parseAgentModelListResponse
+  parseAgentModelListResponse,
 } from "@geochat-ai/app/model-discovery";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import {
   CredentialResolutionError,
-  type CredentialResolver
+  isReservedInternalLoopbackUrl,
+  type CredentialResolver,
 } from "../credentials/resolver";
 import {
   ProviderResponseReadError,
   ProviderResponseTooLargeError,
-  readBoundedProviderResponseBody
+  readBoundedProviderResponseBody,
 } from "./provider-proxy";
 
 const MODEL_DISCOVERY_TIMEOUT_MS = 15_000;
@@ -37,25 +38,23 @@ export async function discoverCredentialModels(
   payload: unknown,
   credentials: CredentialResolver,
   limits: ModelDiscoveryLimits,
-  runtime: ModelDiscoveryRuntime = {}
+  runtime: ModelDiscoveryRuntime = {},
 ): Promise<ModelDiscoveryResult> {
   const decoded = decodeModelDiscoveryRequest(payload);
   if (!decoded.ok) {
     return result(400, {
       error: "invalid_request",
       errorCode: decoded.errorCode,
-      message: "Model discovery requires exactly one credentialRef."
+      message: "Model discovery requires exactly one credentialRef.",
     });
   }
   const request = decoded.value;
 
-  let credential;
+  let credential: Awaited<ReturnType<typeof credentials.resolve>>;
   try {
-    credential = await credentials.resolve(
-      request.credentialRef,
-      runtime.downstreamSignal,
-      { correlationId: runtime.correlationId }
-    );
+    credential = await credentials.resolve(request.credentialRef, runtime.downstreamSignal, {
+      correlationId: runtime.correlationId,
+    });
   } catch (error) {
     if (error instanceof CredentialResolutionError) {
       return result(error.status, { error: error.code, message: error.message });
@@ -63,7 +62,7 @@ export async function discoverCredentialModels(
     logger.error("credential_resolution_failed", "MODEL_DISCOVERY_CREDENTIAL_RESOLUTION_FAILED", { error });
     return result(502, {
       error: "credential_resolution_failed",
-      message: "The saved credential could not be resolved."
+      message: "The saved credential could not be resolved.",
     });
   }
 
@@ -71,12 +70,18 @@ export async function discoverCredentialModels(
     provider: credential.provider,
     secret: credential.secret,
     canonicalBaseUrl: credential.canonicalBaseUrl,
-    protocol: credential.protocol
+    protocol: credential.protocol,
   });
   if (!providerRequest) {
     return result(400, {
       error: "model_discovery_unsupported",
-      message: "The saved credential does not support model discovery."
+      message: "The saved credential does not support model discovery.",
+    });
+  }
+  if (isReservedInternalLoopbackUrl(providerRequest.url)) {
+    return result(409, {
+      error: "credential_destination_blocked",
+      message: "The provider request destination is not allowed.",
     });
   }
 
@@ -90,7 +95,9 @@ export async function discoverCredentialModels(
   const abortFromDownstream = () => {
     downstreamAborted = true;
     clearTimeout(timeout);
-    abortController.abort(runtime.downstreamSignal?.reason ?? new DOMException("Downstream request aborted.", "AbortError"));
+    abortController.abort(
+      runtime.downstreamSignal?.reason ?? new DOMException("Downstream request aborted.", "AbortError"),
+    );
   };
   const cleanup = () => {
     clearTimeout(timeout);
@@ -105,41 +112,45 @@ export async function discoverCredentialModels(
       method: providerRequest.method,
       headers: providerRequest.headers,
       redirect: "error",
-      signal: abortController.signal
+      signal: abortController.signal,
     });
   } catch (error) {
     cleanup();
     if (downstreamAborted) return cancelledResult();
     if (timedOut) return timeoutResult();
-    logger.warn("provider_request_failed", "MODEL_DISCOVERY_PROVIDER_REQUEST_FAILED", { error, provider: credential.provider });
+    logger.warn("provider_request_failed", "MODEL_DISCOVERY_PROVIDER_REQUEST_FAILED", {
+      error,
+      provider: credential.provider,
+    });
     return result(502, {
       error: "model_discovery_failed",
-      message: "The provider model catalog could not be reached."
+      message: "The provider model catalog could not be reached.",
     });
   }
 
   let responseBody: Buffer;
   try {
-    responseBody = await readBoundedProviderResponseBody(
-      response,
-      limits.maxProviderResponseBodyBytes,
-      () => abortController.abort(new DOMException("Provider response exceeded the configured limit.", "AbortError"))
+    responseBody = await readBoundedProviderResponseBody(response, limits.maxProviderResponseBodyBytes, () =>
+      abortController.abort(new DOMException("Provider response exceeded the configured limit.", "AbortError")),
     );
   } catch (error) {
     if (error instanceof ProviderResponseTooLargeError) {
       return result(502, {
         error: "model_discovery_response_too_large",
-        message: "The provider model catalog response was too large."
+        message: "The provider model catalog response was too large.",
       });
     }
     if (downstreamAborted) return cancelledResult();
     if (timedOut) return timeoutResult();
     if (error instanceof ProviderResponseReadError) {
-      logger.warn("provider_response_read_failed", "MODEL_DISCOVERY_RESPONSE_READ_FAILED", { error: error.cause, provider: credential.provider });
+      logger.warn("provider_response_read_failed", "MODEL_DISCOVERY_RESPONSE_READ_FAILED", {
+        error: error.cause,
+        provider: credential.provider,
+      });
     }
     return result(502, {
       error: "model_discovery_response_failed",
-      message: "The provider model catalog response could not be read."
+      message: "The provider model catalog response could not be read.",
     });
   } finally {
     cleanup();
@@ -149,7 +160,7 @@ export async function discoverCredentialModels(
     return result(502, {
       error: "provider_http_error",
       message: `Provider responded with HTTP ${response.status}.`,
-      status: response.status
+      status: response.status,
     });
   }
 
@@ -159,7 +170,7 @@ export async function discoverCredentialModels(
   } catch {
     return result(502, {
       error: "model_discovery_invalid_response",
-      message: "The provider returned an invalid model catalog."
+      message: "The provider returned an invalid model catalog.",
     });
   }
 
@@ -167,7 +178,7 @@ export async function discoverCredentialModels(
   if (!ids.length) {
     return result(502, {
       error: "model_discovery_empty",
-      message: "The provider returned no models."
+      message: "The provider returned no models.",
     });
   }
   return result(200, { ids });
@@ -176,14 +187,14 @@ export async function discoverCredentialModels(
 function cancelledResult() {
   return result(499, {
     error: "model_discovery_aborted",
-    message: "Model discovery was cancelled by the downstream client."
+    message: "Model discovery was cancelled by the downstream client.",
   });
 }
 
 function timeoutResult() {
   return result(504, {
     error: "model_discovery_timeout",
-    message: "Model discovery timed out."
+    message: "Model discovery timed out.",
   });
 }
 

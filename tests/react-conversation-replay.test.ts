@@ -65,7 +65,7 @@ describe("conversation canvas replay", () => {
   });
 
   test("does not clear the canvas for a text-only conversation", async () => {
-    const calls: unknown[] = [];
+    const calls: Array<[string, unknown]> = [];
     await replayConversationCanvas(new GeoGebraController(), [], async (toolName, input) => {
       calls.push([toolName, input]);
       return { ok: true } as ToolExecutionResult;
@@ -125,7 +125,7 @@ describe("conversation canvas replay", () => {
   });
 
   test("replays more than 100 commands atomically instead of splitting restore-on-error batches", async () => {
-    const calls: unknown[] = [];
+    const calls: Array<[string, unknown]> = [];
     await replayConversationCanvas(new GeoGebraController(), [{
       type: "execute",
       input: {},

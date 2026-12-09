@@ -113,7 +113,16 @@ export type DesktopUpdateState = {
 };
 
 export type DesktopAppBundleUpdateState = {
-  status: "idle" | "checking" | "available" | "not_available" | "blocked" | "downloading" | "installed" | "error" | "disabled";
+  status:
+    | "idle"
+    | "checking"
+    | "available"
+    | "not_available"
+    | "blocked"
+    | "downloading"
+    | "installed"
+    | "error"
+    | "disabled";
   available: boolean;
   configured: boolean;
   updateAvailable: boolean;
@@ -256,11 +265,16 @@ export type DesktopUnifiedUpdateState = {
 };
 
 export type GeoChatDesktopApi = {
-  beginProviderCredential: (request: DesktopSaveProviderCredentialRequest) => Promise<DesktopBeginProviderCredentialResult>;
+  beginProviderCredential: (
+    request: DesktopSaveProviderCredentialRequest,
+  ) => Promise<DesktopBeginProviderCredentialResult>;
   commitProviderCredential: (operationId: string, nextConfigJson: string) => Promise<DesktopCredentialLifecycleStatus>;
   abortProviderCredential: (operationId: string) => Promise<DesktopCredentialLifecycleStatus>;
   reconcileProviderCredentials: () => Promise<DesktopCredentialLifecycleStatus>;
-  retireProviderCredential: (credentialRef: string, nextConfigJson: string) => Promise<DesktopCredentialLifecycleStatus>;
+  retireProviderCredential: (
+    credentialRef: string,
+    nextConfigJson: string,
+  ) => Promise<DesktopCredentialLifecycleStatus>;
   getProviderCredentialStatus: (credentialRef: string) => Promise<DesktopProviderCredentialStatus>;
   listProviderCredentialMetadata: (credentialRefs: string[]) => Promise<DesktopProviderCredentialMetadata[]>;
   getRendererStorage: (keys?: string[]) => Promise<DesktopRendererStorage>;
@@ -279,10 +293,14 @@ export type GeoChatDesktopApi = {
   downloadUpdate: () => Promise<DesktopUpdateState>;
   setUpdatePreferences: (preferences: Partial<DesktopUpdatePreferences>) => Promise<DesktopUpdateState>;
   getImprovementPlanPreferences: () => Promise<DesktopImprovementPlanPreferences>;
-  setImprovementPlanPreferences: (preferences: Partial<DesktopImprovementPlanPreferences>) => Promise<DesktopImprovementPlanPreferences>;
+  setImprovementPlanPreferences: (
+    preferences: Partial<DesktopImprovementPlanPreferences>,
+  ) => Promise<DesktopImprovementPlanPreferences>;
   uploadImprovementPlanSamples: (samples: unknown[]) => Promise<DesktopImprovementPlanUploadResult>;
   getLoggingPreferences: () => Promise<DesktopLoggingState>;
-  setLoggingPreferences: (preferences: Partial<Pick<DesktopLoggingState, "enabled" | "level">>) => Promise<DesktopLoggingState>;
+  setLoggingPreferences: (
+    preferences: Partial<Pick<DesktopLoggingState, "enabled" | "level">>,
+  ) => Promise<DesktopLoggingState>;
   openLogDirectory: () => Promise<string>;
   writeAppLog: (level: DesktopLogLevel, message: string) => Promise<void>;
   getProblemBankCacheState: () => Promise<DesktopProblemBankCacheState>;

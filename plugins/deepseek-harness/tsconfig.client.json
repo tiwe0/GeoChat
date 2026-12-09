@@ -5,8 +5,10 @@
     "jsx": "react-jsx",
     "types": ["react"],
     "paths": {
-      "@geochat-ai/app/functioncalls": ["../../packages/app/src/geogebra-command-normalization.ts"],
-      "@geochat-ai/app/structured-logger": ["../../packages/app/src/structured-logger.ts"]
+      "@geochat-ai/app/geogebra-commands": ["../../packages/app/src/geogebra-commands.ts"],
+      "@geochat-ai/app/structured-logger": ["../../packages/app/src/structured-logger.ts"],
+      "@geochat-ai/geogebra-runtime": ["../../packages/geogebra-runtime/src/index.ts"],
+      "@geochat-ai/geogebra-runtime/*": ["../../packages/geogebra-runtime/src/*.ts"]
     }
   },
   "include": ["client/**/*.ts", "client/**/*.tsx"]

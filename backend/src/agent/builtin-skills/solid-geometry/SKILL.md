@@ -1,10 +1,12 @@
 ---
+
 name: solid-geometry
 description: 高中立体几何题的空间关系、截面、投影、体积和角度可视化技能。
 category: high-school-solid-geometry
 maturity: default
 tags: [立体几何, 空间几何, 多面体, 展开图, 折叠, 铰链, 截面, 投影, 体积, 二面角]
 tools: [getCanvasContext, searchGeoGebraCommands, executeGeoGebraCommands, configureGeoGebraAnimation, controlGeoGebraAnimation, inspectGeoGebraObjects, showSolutionSteps, showTeachingHint, showAnimationGuide, showSelectedElements, setPerspective]
+advancedTools: [drawTriangularPrismSkeleton, drawSquarePyramidSkeleton]
 ---
 
 # 立体几何

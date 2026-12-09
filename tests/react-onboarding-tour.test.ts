@@ -97,7 +97,7 @@ describe("initial onboarding tour", () => {
       "fusion-language",
       "fusion-settings",
     ]) {
-      expect(fusionTourSource).toContain(`data-copilot-tour=\"${target}\"`);
+      expect(fusionTourSource).toContain(`data-copilot-tour="${target}"`);
     }
     expect(fusionTourSource).toContain("data-interaction-mode-toggle");
     expect(fusionTourSource).not.toContain("fusion-summon");

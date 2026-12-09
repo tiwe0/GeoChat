@@ -14,14 +14,13 @@ import type {
   DesktopRendererStorage,
   DesktopUpdatePreferences,
   DesktopUpdateState,
-  GeoChatDesktopApi
+  GeoChatDesktopApi,
 } from "../../shared/desktop-api";
 import {
   BackendRuntimeSnapshot as BackendRuntimeSnapshotSchema,
   RuntimeInfo,
   type BackendRuntimeSnapshot,
 } from "@geochat-ai/app/desktop-contracts";
-import { Schema } from "effect";
 import { createTauriCredentialBridge, TAURI_CREDENTIAL_COMMANDS } from "./tauri-credential-bridge";
 type TauriInvoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 type TauriListen = typeof import("@tauri-apps/api/event").listen;
@@ -47,24 +46,24 @@ export const TAURI_DESKTOP_COMMANDS = {
   credentials: TAURI_CREDENTIAL_COMMANDS,
   runtime: {
     getRuntimeInfo: "get_runtime_info",
-    markRendererReady: "mark_renderer_ready"
+    markRendererReady: "mark_renderer_ready",
   },
   rendererStorage: {
     getRendererStorage: "get_renderer_storage",
     setRendererStorage: "set_renderer_storage",
-    removeRendererStorage: "remove_renderer_storage"
+    removeRendererStorage: "remove_renderer_storage",
   },
   graphics: {
     getGraphicsPreferences: "get_graphics_preferences",
-    setGraphicsPreferences: "set_graphics_preferences"
+    setGraphicsPreferences: "set_graphics_preferences",
   },
   mcp: {
     getMcpStatus: "get_mcp_status",
-    setMcpEnabled: "set_mcp_enabled"
+    setMcpEnabled: "set_mcp_enabled",
   },
   access: {
     getAccessState: "get_access_state",
-    checkAccess: "check_access"
+    checkAccess: "check_access",
   },
   shellUpdate: {
     getUpdateState: "get_update_state",
@@ -72,24 +71,24 @@ export const TAURI_DESKTOP_COMMANDS = {
     checkAllUpdates: "check_all_updates",
     downloadUpdate: "download_update",
     setUpdatePreferences: "set_update_preferences",
-    installUpdate: "install_update"
+    installUpdate: "install_update",
   },
   appBundleUpdate: {
     getAppBundleUpdateState: "get_app_bundle_update_state",
     checkAppBundleUpdate: "check_app_bundle_update",
     installAppBundleUpdate: "install_app_bundle_update",
-    rollbackAppBundleUpdate: "rollback_app_bundle_update"
+    rollbackAppBundleUpdate: "rollback_app_bundle_update",
   },
   improvement: {
     getImprovementPlanPreferences: "get_improvement_plan_preferences",
     setImprovementPlanPreferences: "set_improvement_plan_preferences",
-    uploadImprovementPlanSamples: "upload_improvement_plan_samples"
+    uploadImprovementPlanSamples: "upload_improvement_plan_samples",
   },
   logging: {
     getLoggingPreferences: "get_logging_preferences",
     setLoggingPreferences: "set_logging_preferences",
     openLogDirectory: "open_log_directory",
-    writeAppLog: "write_app_log"
+    writeAppLog: "write_app_log",
   },
   problemBank: {
     getProblemBankCacheState: "get_problem_bank_cache_state",
@@ -101,8 +100,8 @@ export const TAURI_DESKTOP_COMMANDS = {
     getProblemBankDownloadStates: "get_problem_bank_download_states",
     downloadProblemBank: "download_problem_bank",
     loadProblemBankPage: "load_problem_bank_page",
-    loadProblemDetail: "load_problem_detail"
-  }
+    loadProblemDetail: "load_problem_detail",
+  },
 } as const;
 
 export const TAURI_DESKTOP_EVENTS = {
@@ -110,17 +109,14 @@ export const TAURI_DESKTOP_EVENTS = {
   shellUpdateState: "desktop:update-state",
   appBundleUpdateState: "desktop:app-bundle-update-state",
   problemBankCacheState: "desktop:problem-bank-cache-state",
-  problemBankDownloadState: "desktop:problem-bank-download-state"
+  problemBankDownloadState: "desktop:problem-bank-download-state",
 } as const;
 
 export async function installTauriDesktopBridge() {
   if (window.geochatDesktop || !window.__TAURI_INTERNALS__) return;
   document.documentElement.classList.add("geochat-tauri-shell");
 
-  const [{ invoke }, { listen }] = await Promise.all([
-    import("@tauri-apps/api/core"),
-    import("@tauri-apps/api/event")
-  ]);
+  const [{ invoke }, { listen }] = await Promise.all([import("@tauri-apps/api/core"), import("@tauri-apps/api/event")]);
 
   const tauriInvoke = invoke as TauriInvoke;
   window.geochatDesktop = createTauriDesktopApi(tauriInvoke, listen);
@@ -130,10 +126,7 @@ export function installedDesktopApi() {
   return window.geochatDesktop;
 }
 
-export function createTauriDesktopApi(
-  invoke: TauriInvoke,
-  listen: TauriListen
-): GeoChatDesktopApi {
+export function createTauriDesktopApi(invoke: TauriInvoke, listen: TauriListen): GeoChatDesktopApi {
   return {
     ...createTauriCredentialBridge(invoke),
     ...createRuntimeBridge(invoke, listen),
@@ -145,32 +138,28 @@ export function createTauriDesktopApi(
     ...createAppBundleUpdateBridge(invoke, listen),
     ...createImprovementBridge(invoke),
     ...createLoggingBridge(invoke),
-    ...createProblemBankBridge(invoke, listen)
+    ...createProblemBankBridge(invoke, listen),
   };
 }
 
 function createRendererStorageBridge(
-  invoke: TauriInvoke
+  invoke: TauriInvoke,
 ): BridgeSlice<"getRendererStorage" | "setRendererStorage" | "removeRendererStorage"> {
   const commands = TAURI_DESKTOP_COMMANDS.rendererStorage;
   return {
     getRendererStorage: (keys?: string[]) =>
       invoke<DesktopRendererStorage>(commands.getRendererStorage, { keys: keys ?? null }),
-    setRendererStorage: (values: DesktopRendererStorage) =>
-      invoke<void>(commands.setRendererStorage, { values }),
-    removeRendererStorage: (keys: string[]) =>
-      invoke<void>(commands.removeRendererStorage, { keys })
+    setRendererStorage: (values: DesktopRendererStorage) => invoke<void>(commands.setRendererStorage, { values }),
+    removeRendererStorage: (keys: string[]) => invoke<void>(commands.removeRendererStorage, { keys }),
   };
 }
 
-function createGraphicsBridge(
-  invoke: TauriInvoke
-): BridgeSlice<"getGraphicsPreferences" | "setGraphicsPreferences"> {
+function createGraphicsBridge(invoke: TauriInvoke): BridgeSlice<"getGraphicsPreferences" | "setGraphicsPreferences"> {
   const commands = TAURI_DESKTOP_COMMANDS.graphics;
   return {
     getGraphicsPreferences: () => invoke<DesktopGraphicsState>(commands.getGraphicsPreferences),
     setGraphicsPreferences: (preferences: { hardwareAcceleration: boolean }) =>
-      invoke<DesktopGraphicsState>(commands.setGraphicsPreferences, { preferences })
+      invoke<DesktopGraphicsState>(commands.setGraphicsPreferences, { preferences }),
   };
 }
 
@@ -180,11 +169,11 @@ function createRuntimeBridge(
 ): BridgeSlice<"getRuntimeInfo" | "markRendererReady" | "onBackendRuntimeState"> {
   const commands = TAURI_DESKTOP_COMMANDS.runtime;
   return {
-    getRuntimeInfo: () => invoke<unknown>(commands.getRuntimeInfo).then(Schema.decodeUnknownSync(RuntimeInfo)),
+    getRuntimeInfo: () => invoke<unknown>(commands.getRuntimeInfo).then((payload) => RuntimeInfo.parse(payload)),
     markRendererReady: () => invoke(commands.markRendererReady),
     onBackendRuntimeState: (callback: (state: BackendRuntimeSnapshot) => void) =>
       subscribeReady<unknown>(listen, TAURI_DESKTOP_EVENTS.backendRuntimeState, (payload) => {
-        callback(Schema.decodeUnknownSync(BackendRuntimeSnapshotSchema)(payload));
+        callback(BackendRuntimeSnapshotSchema.parse(payload));
       }),
   };
 }
@@ -193,23 +182,21 @@ function createMcpBridge(invoke: TauriInvoke): BridgeSlice<"getMcpStatus" | "set
   const commands = TAURI_DESKTOP_COMMANDS.mcp;
   return {
     getMcpStatus: () => invoke(commands.getMcpStatus),
-    setMcpEnabled: (enabled: boolean) => invoke(commands.setMcpEnabled, { enabled })
+    setMcpEnabled: (enabled: boolean) => invoke(commands.setMcpEnabled, { enabled }),
   };
 }
 
-function createAccessBridge(
-  invoke: TauriInvoke
-): BridgeSlice<"getAccessState" | "checkAccess"> {
+function createAccessBridge(invoke: TauriInvoke): BridgeSlice<"getAccessState" | "checkAccess"> {
   const commands = TAURI_DESKTOP_COMMANDS.access;
   return {
     getAccessState: () => invoke(commands.getAccessState),
-    checkAccess: () => invoke(commands.checkAccess)
+    checkAccess: () => invoke(commands.checkAccess),
   };
 }
 
 function createShellUpdateBridge(
   invoke: TauriInvoke,
-  listen: TauriListen
+  listen: TauriListen,
 ): BridgeSlice<
   | "getUpdateState"
   | "checkForUpdates"
@@ -229,13 +216,13 @@ function createShellUpdateBridge(
       invoke(commands.setUpdatePreferences, { preferences }),
     installUpdate: () => invoke(commands.installUpdate),
     onUpdateState: (callback: (state: DesktopUpdateState) => void) =>
-      subscribe(listen, TAURI_DESKTOP_EVENTS.shellUpdateState, callback)
+      subscribe(listen, TAURI_DESKTOP_EVENTS.shellUpdateState, callback),
   };
 }
 
 function createAppBundleUpdateBridge(
   invoke: TauriInvoke,
-  listen: TauriListen
+  listen: TauriListen,
 ): BridgeSlice<
   | "getAppBundleUpdateState"
   | "checkAppBundleUpdate"
@@ -250,45 +237,38 @@ function createAppBundleUpdateBridge(
     installAppBundleUpdate: () => invoke(commands.installAppBundleUpdate),
     rollbackAppBundleUpdate: () => invoke(commands.rollbackAppBundleUpdate),
     onAppBundleUpdateState: (callback: (state: DesktopAppBundleUpdateState) => void) =>
-      subscribe(listen, TAURI_DESKTOP_EVENTS.appBundleUpdateState, callback)
+      subscribe(listen, TAURI_DESKTOP_EVENTS.appBundleUpdateState, callback),
   };
 }
 
 function createImprovementBridge(
-  invoke: TauriInvoke
-): BridgeSlice<
-  | "getImprovementPlanPreferences"
-  | "setImprovementPlanPreferences"
-  | "uploadImprovementPlanSamples"
-> {
+  invoke: TauriInvoke,
+): BridgeSlice<"getImprovementPlanPreferences" | "setImprovementPlanPreferences" | "uploadImprovementPlanSamples"> {
   const commands = TAURI_DESKTOP_COMMANDS.improvement;
   return {
     getImprovementPlanPreferences: () => invoke(commands.getImprovementPlanPreferences),
     setImprovementPlanPreferences: (preferences: Partial<DesktopImprovementPlanPreferences>) =>
       invoke(commands.setImprovementPlanPreferences, { preferences }),
-    uploadImprovementPlanSamples: (samples: unknown[]) => invoke(commands.uploadImprovementPlanSamples, { samples })
+    uploadImprovementPlanSamples: (samples: unknown[]) => invoke(commands.uploadImprovementPlanSamples, { samples }),
   };
 }
 
 function createLoggingBridge(
-  invoke: TauriInvoke
-): BridgeSlice<
-  "getLoggingPreferences" | "setLoggingPreferences" | "openLogDirectory" | "writeAppLog"
-> {
+  invoke: TauriInvoke,
+): BridgeSlice<"getLoggingPreferences" | "setLoggingPreferences" | "openLogDirectory" | "writeAppLog"> {
   const commands = TAURI_DESKTOP_COMMANDS.logging;
   return {
     getLoggingPreferences: () => invoke(commands.getLoggingPreferences),
     setLoggingPreferences: (preferences: Partial<Pick<DesktopLoggingState, "enabled" | "level">>) =>
       invoke(commands.setLoggingPreferences, { preferences }),
     openLogDirectory: () => invoke(commands.openLogDirectory),
-    writeAppLog: (level: DesktopLogLevel, message: string) =>
-      invoke(commands.writeAppLog, { level, message })
+    writeAppLog: (level: DesktopLogLevel, message: string) => invoke(commands.writeAppLog, { level, message }),
   };
 }
 
 function createProblemBankBridge(
   invoke: TauriInvoke,
-  listen: TauriListen
+  listen: TauriListen,
 ): BridgeSlice<
   | "getProblemBankCacheState"
   | "getProblemBankCatalog"
@@ -322,7 +302,7 @@ function createProblemBankBridge(
     onProblemBankCacheState: (callback: (state: DesktopProblemBankCacheState) => void) =>
       subscribe(listen, TAURI_DESKTOP_EVENTS.problemBankCacheState, callback),
     onProblemBankDownloadState: (callback: (state: DesktopProblemBankDownloadState) => void) =>
-      subscribe(listen, TAURI_DESKTOP_EVENTS.problemBankDownloadState, callback)
+      subscribe(listen, TAURI_DESKTOP_EVENTS.problemBankDownloadState, callback),
   };
 }
 
@@ -332,11 +312,11 @@ export function inactiveAccessState(): DesktopAccessState {
     features: {
       local: false,
       problemBank: false,
-      improvementUpload: false
+      improvementUpload: false,
     },
     checkedAt: null,
     error: null,
-    errorCode: null
+    errorCode: null,
   };
 }
 
@@ -356,8 +336,8 @@ export function disabledUpdateState(currentVersion: string): DesktopUpdateState 
     preferences: {
       autoCheck: false,
       autoDownload: false,
-      installOnQuit: false
-    }
+      installOnQuit: false,
+    },
   };
 }
 
@@ -375,7 +355,7 @@ export function disabledAppBundleUpdateState(): DesktopAppBundleUpdateState {
     installedAt: null,
     requiresRestart: false,
     error: "App bundle updates are not available in this runtime.",
-    errorCode: null
+    errorCode: null,
   };
 }
 
@@ -388,6 +368,6 @@ export function unavailableMcpStatus(): DesktopMcpStatus {
     healthUrl: null,
     port: 17369,
     pid: null,
-    error: "Desktop MCP is not available in this runtime."
+    error: "Desktop MCP is not available in this runtime.",
   };
 }

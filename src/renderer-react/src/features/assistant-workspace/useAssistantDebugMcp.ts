@@ -50,9 +50,8 @@ export function useAssistantDebugMcp(input: DebugMcpInput) {
       getMcpStatus: () => mcpStatusRef.current,
       isRunning: () => inputRef.current.isStreaming,
       sendMessage: (content, requestedConversationId) => {
-        const conversationId = requestedConversationId
-          ?? inputRef.current.conversationId
-          ?? inputRef.current.assistantThreadId;
+        const conversationId =
+          requestedConversationId ?? inputRef.current.conversationId ?? inputRef.current.assistantThreadId;
         void inputRef.current.submitPrompt(content, conversationId).catch((error) => {
           logger.warn("message_submission_failed", "MCP_MESSAGE_SUBMISSION_FAILED", { error, conversationId });
         });
@@ -73,9 +72,9 @@ export function useAssistantDebugMcp(input: DebugMcpInput) {
         const result = await clearDeterministicDebugProvider(nonce, credentialRef, restoreConfigJson);
         const restored = readDesktopConfig().model;
         const models = inputRef.current.refreshCatalog();
-        const selected = models.find((candidate) => (
-          candidate.provider === restored.provider && candidate.id === restored.model
-        ));
+        const selected = models.find(
+          (candidate) => candidate.provider === restored.provider && candidate.id === restored.model,
+        );
         if (selected) inputRef.current.controller.setModel(selected.id);
         return result;
       },

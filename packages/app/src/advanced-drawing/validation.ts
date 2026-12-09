@@ -1,7 +1,11 @@
 import type { AdvancedDrawingToolName } from "./types";
 import { isAdvancedDrawingToolName } from "./types";
 
-export function normalizedArgs(input: Record<string, unknown> | null | undefined, allowedKeys: readonly string[], macroName: AdvancedDrawingToolName): Record<string, unknown> {
+export function normalizedArgs(
+  input: Record<string, unknown> | null | undefined,
+  allowedKeys: readonly string[],
+  macroName: AdvancedDrawingToolName,
+): Record<string, unknown> {
   if (input == null) return {};
   if (!isRecord(input)) throw new Error(`${macroName} args must be an object.`);
   const allowed = new Set(allowedKeys);
@@ -24,7 +28,9 @@ export function pointLabels(value: unknown, fallback = ["A", "B", "C", "D"], mac
 
 export function assertNoNestedAdvancedDrawingCommands(value: unknown, path = "args") {
   if (Array.isArray(value)) {
-    value.forEach((item, index) => assertNoNestedAdvancedDrawingCommands(item, `${path}[${index}]`));
+    value.forEach((item, index) => {
+      assertNoNestedAdvancedDrawingCommands(item, `${path}[${index}]`);
+    });
     return;
   }
   if (!isRecord(value)) return;
@@ -43,7 +49,7 @@ export function pointCoordinatesWithFallback(
   value: unknown,
   fallback: [number, number, number][],
   macroName: AdvancedDrawingToolName,
-  fieldName: string
+  fieldName: string,
 ): [number, number, number][] {
   if (value == null) return fallback;
   if (isDefaultAlias(value)) return fallback;
@@ -66,33 +72,53 @@ export function pointCoordinatesWithFallback(
   });
 }
 
-export function identifierValue(value: unknown, fallback: string, macroName: AdvancedDrawingToolName, fieldName: string) {
+export function identifierValue(
+  value: unknown,
+  fallback: string,
+  macroName: AdvancedDrawingToolName,
+  fieldName: string,
+) {
   if (value == null) {
     if (!fallback) throw new Error(`${macroName}.${fieldName} is required.`);
     return fallback;
   }
-  if (typeof value !== "string" || !value.trim()) throw new Error(`${macroName}.${fieldName} must be a GeoGebra identifier.`);
+  if (typeof value !== "string" || !value.trim())
+    throw new Error(`${macroName}.${fieldName} must be a GeoGebra identifier.`);
   const trimmed = value.trim();
   if (trimmed.length > 32) throw new Error(`${macroName}.${fieldName} must be at most 32 characters.`);
   if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(trimmed)) {
-    throw new Error(`${macroName}.${fieldName} must be a GeoGebra identifier using letters, numbers, or underscore and must not start with a number.`);
+    throw new Error(
+      `${macroName}.${fieldName} must be a GeoGebra identifier using letters, numbers, or underscore and must not start with a number.`,
+    );
   }
   return trimmed;
 }
 
 export function finiteNumber(value: unknown, fallback: number, macroName: AdvancedDrawingToolName, fieldName: string) {
   if (value == null) return fallback;
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${macroName}.${fieldName} must be a finite number.`);
+  if (typeof value !== "number" || !Number.isFinite(value))
+    throw new Error(`${macroName}.${fieldName} must be a finite number.`);
   return value;
 }
 
-export function positiveNumber(value: unknown, fallback: number, macroName: AdvancedDrawingToolName, fieldName: string) {
+export function positiveNumber(
+  value: unknown,
+  fallback: number,
+  macroName: AdvancedDrawingToolName,
+  fieldName: string,
+) {
   const parsed = finiteNumber(value, fallback, macroName, fieldName);
   if (parsed <= 0) throw new Error(`${macroName}.${fieldName} must be positive.`);
   return parsed;
 }
 
-export function numberAtLeast(value: unknown, min: number, fallback: number, macroName: AdvancedDrawingToolName, fieldName: string) {
+export function numberAtLeast(
+  value: unknown,
+  min: number,
+  fallback: number,
+  macroName: AdvancedDrawingToolName,
+  fieldName: string,
+) {
   const parsed = finiteNumber(value, fallback, macroName, fieldName);
   if (parsed < min) throw new Error(`${macroName}.${fieldName} must be at least ${min}.`);
   return parsed;
@@ -104,7 +130,14 @@ export function nonZeroNumber(value: unknown, fallback: number, macroName: Advan
   return parsed;
 }
 
-export function integerBetween(value: unknown, min: number, max: number, fallback: number, macroName: AdvancedDrawingToolName, fieldName: string) {
+export function integerBetween(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+  macroName: AdvancedDrawingToolName,
+  fieldName: string,
+) {
   if (value == null) return fallback;
   if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value)) {
     throw new Error(`${macroName}.${fieldName} must be an integer.`);
@@ -126,7 +159,7 @@ function coordinateListExpression(
   value: unknown,
   expectedLength: number,
   macroName: AdvancedDrawingToolName,
-  fieldName: string
+  fieldName: string,
 ): [number, number, number][] | undefined {
   if (!isRecord(value) || value.kind !== "ggb_expr") return undefined;
   if (value.evaluation != null && value.evaluation !== "snapshot") {
@@ -150,9 +183,16 @@ function coordinateListExpression(
 function parseCoordinateListExpression(expr: string): number[][] | undefined {
   const trimmed = expr.trim();
   if (!trimmed || /[;\n\r]/u.test(trimmed)) return undefined;
-  const matches = [...trimmed.matchAll(/\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\)/gu)];
+  const matches = [
+    ...trimmed.matchAll(
+      /\(\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*\)/gu,
+    ),
+  ];
   if (!matches.length) return undefined;
-  const withoutTuples = trimmed.replace(/\(\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*\)/gu, "");
+  const withoutTuples = trimmed.replace(
+    /\(\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*\)/gu,
+    "",
+  );
   if (!/^[\s,[\]]*$/u.test(withoutTuples)) return undefined;
   return matches.map((match) => [Number(match[1]), Number(match[2]), Number(match[3])]);
 }

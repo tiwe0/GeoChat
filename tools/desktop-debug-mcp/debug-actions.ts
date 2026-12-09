@@ -17,50 +17,51 @@ type DesktopDebugActionState = {
   recovery?: DesktopDebugActionRecovery;
 };
 
-export type DesktopDebugAction = DesktopDebugActionState & (
-  | {
-      type: "get_ui_status";
-    }
-  | {
-      type: "export_png";
-      exportScale?: number;
-      transparent?: boolean;
-      dpi?: number;
-    }
-  | {
-      type: "execute_geogebra_tool";
-      toolName: string;
-      args: Record<string, unknown>;
-    }
-  | {
-      type: "send_message";
-      conversationId?: string;
-      content: string;
-    }
-  | {
-      type: "restore_conversation";
-      conversationId: string;
-    }
-  | {
-      type: "configure_test_provider";
-      baseUrl: string;
-      model: string;
-      nonce: string;
-    }
-  | {
-      type: "clear_test_provider";
-      nonce: string;
-      credentialRef: string;
-      restoreConfigJson: string;
-    }
-  | {
-      type: "probe_real_ui";
-      nonce: string;
-      operation: DesktopRealUiProbeOperation;
-      text?: string;
-      target?: DesktopRealUiProbeTarget;
-    }
-);
+export type DesktopDebugAction = DesktopDebugActionState &
+  (
+    | {
+        type: "get_ui_status";
+      }
+    | {
+        type: "export_png";
+        exportScale?: number;
+        transparent?: boolean;
+        dpi?: number;
+      }
+    | {
+        type: "execute_geogebra_tool";
+        toolName: string;
+        args: Record<string, unknown>;
+      }
+    | {
+        type: "send_message";
+        conversationId?: string;
+        content: string;
+      }
+    | {
+        type: "restore_conversation";
+        conversationId: string;
+      }
+    | {
+        type: "configure_test_provider";
+        baseUrl: string;
+        model: string;
+        nonce: string;
+      }
+    | {
+        type: "clear_test_provider";
+        nonce: string;
+        credentialRef: string;
+        restoreConfigJson: string;
+      }
+    | {
+        type: "probe_real_ui";
+        nonce: string;
+        operation: DesktopRealUiProbeOperation;
+        text?: string;
+        target?: DesktopRealUiProbeTarget;
+      }
+  );
 
 export type DesktopRealUiProbeOperation =
   | "snapshot"
@@ -104,7 +105,7 @@ export function createDesktopDebugActionQueue() {
       ...input,
       id: crypto.randomUUID(),
       createdAt: now,
-      status: "queued" as const
+      status: "queued" as const,
     } satisfies DesktopDebugAction;
     actions.unshift(action);
     actions.splice(200);
@@ -153,20 +154,19 @@ export function createDesktopDebugActionQueue() {
   return { enqueue, claimNext, complete, fail, list };
 }
 
-export function desktopDebugActionFailureDetails(payload: {
-  operationId?: unknown;
-  recovery?: unknown;
-}) {
-  const operationId = payload.operationId === null
-    || (typeof payload.operationId === "string" && payload.operationId.length > 0 && payload.operationId.length <= 128)
-    ? payload.operationId as string | null
-    : undefined;
+export function desktopDebugActionFailureDetails(payload: { operationId?: unknown; recovery?: unknown }) {
+  const operationId =
+    payload.operationId === null ||
+    (typeof payload.operationId === "string" && payload.operationId.length > 0 && payload.operationId.length <= 128)
+      ? (payload.operationId as string | null)
+      : undefined;
   const recovery = payload.recovery;
-  const validRecovery = recovery
-    && typeof recovery === "object"
-    && (recovery as { kind?: unknown }).kind === "native-credential-journal"
-    && (recovery as { preserveUserDataDir?: unknown }).preserveUserDataDir === true
-    ? { kind: "native-credential-journal" as const, preserveUserDataDir: true as const }
-    : undefined;
+  const validRecovery =
+    recovery &&
+    typeof recovery === "object" &&
+    (recovery as { kind?: unknown }).kind === "native-credential-journal" &&
+    (recovery as { preserveUserDataDir?: unknown }).preserveUserDataDir === true
+      ? { kind: "native-credential-journal" as const, preserveUserDataDir: true as const }
+      : undefined;
   return { operationId, recovery: validRecovery };
 }

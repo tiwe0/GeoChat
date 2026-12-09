@@ -3,7 +3,7 @@ import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import type { RendererAccessState } from "../../../../shared/desktop/workbench-types";
 import {
   resolveWorkbenchDesktopRuntime,
-  type WorkbenchDesktopRuntime
+  type WorkbenchDesktopRuntime,
 } from "../../../../shared/desktop/workbench-desktop-runtime";
 
 const logger = createStructuredLogger("desktop.access-state");
@@ -23,11 +23,11 @@ export const DEFAULT_ACCESS_STATE: RendererAccessState = {
   features: {
     local: false,
     problemBank: false,
-    improvementUpload: false
+    improvementUpload: false,
   },
   checkedAt: null,
   error: null,
-  errorCode: null
+  errorCode: null,
 };
 
 export function accessAllowsUse(state: RendererAccessState) {
@@ -69,7 +69,7 @@ export function useAccessState(input: {
         available: true,
         status: "error" as const,
         errorCode: "unknown" as const,
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     });
     return applyState({ ...state, available: true });
@@ -86,7 +86,7 @@ export function useAccessState(input: {
           ...stateRef.current,
           status: "error" as const,
           errorCode: "unknown" as const,
-          error: error instanceof Error ? error.message : String(error)
+          error: error instanceof Error ? error.message : String(error),
         };
       });
       const next = applyState({ ...state, available: true });

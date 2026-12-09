@@ -1,7 +1,7 @@
 # Tauri 2 Shell Migration Plan
 
 - Status: Tauri-only desktop branch. The Tauri shell is the default desktop shell and owns packaging, window lifecycle, native commands, backend process supervision, app-bundle bootstrapping, and packaged-layout smoke coverage.
-- Last refreshed: 2026-09-29
+- Last refreshed: 2026-12-08
 - Owner area: native shell / packaging
 
 Electron build scripts, dependencies, main/preload sources, and legacy full-package update metadata checks have been removed from this branch.
@@ -58,14 +58,14 @@ The immediate problem is that `src-tauri/src/main.rs` owns too many native-shell
 
 Implemented modules:
 
-- `src-tauri/src/app_bundle.rs`: app-bundle manifest, path, hash, signature, download, compatibility, version, and update-error policy.
+- `src-tauri/src/app_bundle/` (`mod.rs`, `manifest.rs`, `signature.rs`, `downloader.rs`, `installer.rs`) and `src-tauri/src/app_bundle_protocol.rs`: app-bundle manifest, path, hash, signature, download, installation/rollback, compatibility, version, and update-error policy.
 - `src-tauri/src/sidecar.rs`: backend/MCP process launch, Bun runtime resolution, health polling, loopback ports, and Windows child-console hiding.
 - `src-tauri/src/access.rs`: local access state and device identity helpers.
 - `src-tauri/src/settings.rs`: persisted desktop settings types, defaults, settings file IO, and desktop database path resolution.
 
-### R1: App-Bundle Protocol Module
+### R1: App-Bundle Protocol & Service Modules
 
-Create `src-tauri/src/app_bundle.rs` and move only app-bundle protocol and verification logic out of `main.rs`.
+Split app-bundle protocol and verification/install logic out of `main.rs` into `src-tauri/src/app_bundle/` (`mod.rs`, `manifest.rs`, `signature.rs`, `downloader.rs`, `installer.rs`) and `src-tauri/src/app_bundle_protocol.rs`.
 
 Move:
 

@@ -15,10 +15,18 @@
     "answer": {
       "kind": "numeric",
       "expected": -5,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "parabola-vertex-v",
+        "type": "point",
+        "label": "V",
+        "cardinality": "exactly-one"
+      }
     ]
   },
   "limits": {

@@ -5,7 +5,7 @@ import {
   agentWorkflowCanvasMutationTools,
   agentWorkflowCanvasVerificationTools,
   deriveAgentWorkflowStateFromTools,
-  evaluateAgentWorkflowToolRecord
+  evaluateAgentWorkflowToolRecord,
 } from "./workflow-policy";
 
 export type AgentRunReviewRole = "planner" | "verifier" | "critic";
@@ -58,9 +58,13 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
     totalTools: run.tools.length,
     successfulTools: run.tools.filter((tool) => tool.status === "succeeded").length,
     failedTools: run.tools.filter((tool) => tool.status === "failed").length,
-    canvasWriteTools: run.tools.filter((tool) => agentWorkflowCanvasMutationTools.has(tool.toolName) && tool.status === "succeeded").length,
-    canvasVerificationTools: run.tools.filter((tool) => agentWorkflowCanvasVerificationTools.has(tool.toolName) && tool.status === "succeeded").length,
-    geometryVerificationReports: 0
+    canvasWriteTools: run.tools.filter(
+      (tool) => agentWorkflowCanvasMutationTools.has(tool.toolName) && tool.status === "succeeded",
+    ).length,
+    canvasVerificationTools: run.tools.filter(
+      (tool) => agentWorkflowCanvasVerificationTools.has(tool.toolName) && tool.status === "succeeded",
+    ).length,
+    geometryVerificationReports: 0,
   };
 
   for (const [index, tool] of run.tools.entries()) {
@@ -72,7 +76,7 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
         code: "workflow_order_violation",
         message: workflowDecision.reason ?? `${tool.toolName} is not allowed in the current workflow phase.`,
         toolCallId: tool.toolCallId,
-        toolName: tool.toolName
+        toolName: tool.toolName,
       });
     }
     if (tool.status === "failed") {
@@ -82,7 +86,7 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
         code: "tool_failed",
         message: tool.error ?? `${tool.toolName} failed during the run.`,
         toolCallId: tool.toolCallId,
-        toolName: tool.toolName
+        toolName: tool.toolName,
       });
     }
     reviewGeometryVerificationTool(tool, findings, metrics);
@@ -94,7 +98,7 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
       role: "verifier",
       severity: "error",
       code: "terminal_verification_missing",
-      message: "Run succeeded after a GeoGebra canvas write without a successful canvas verification step."
+      message: "Run succeeded after a GeoGebra canvas write without a successful canvas verification step.",
     });
   }
   if (run.status !== "succeeded") {
@@ -102,7 +106,7 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
       role: "critic",
       severity: "error",
       code: "run_not_successful",
-      message: run.error ?? `Run ended with status ${run.status}.`
+      message: run.error ?? `Run ended with status ${run.status}.`,
     });
   }
   if (run.status === "succeeded" && run.tools.length === 0) {
@@ -110,7 +114,7 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
       role: "critic",
       severity: "warn",
       code: "empty_successful_run",
-      message: "Run succeeded without any tool evidence."
+      message: "Run succeeded without any tool evidence.",
     });
   }
 
@@ -122,18 +126,18 @@ export function reviewAgentRunLedger(run: AgentRunLedgerRecord): AgentRunReviewR
       return {
         role,
         verdict: verdictForFindings(roleFindings),
-        findings: roleFindings
+        findings: roleFindings,
       };
     }),
     findings,
-    metrics
+    metrics,
   };
 }
 
 function reviewGeometryVerificationTool(
   tool: AgentRunToolRecord,
   findings: AgentRunReviewFinding[],
-  metrics: AgentRunReviewMetrics
+  metrics: AgentRunReviewMetrics,
 ) {
   if (!agentWorkflowCanvasVerificationTools.has(tool.toolName) || tool.status !== "succeeded") return;
   const report = geometryVerificationReportFromToolResult(tool.result);
@@ -147,7 +151,7 @@ function reviewGeometryVerificationTool(
       code: "geometry_verification_failed",
       message: failedResults.map((result) => result.message).join(" "),
       toolCallId: tool.toolCallId,
-      toolName: tool.toolName
+      toolName: tool.toolName,
     });
     return;
   }
@@ -159,7 +163,7 @@ function reviewGeometryVerificationTool(
       code: "geometry_verification_incomplete",
       message: unknownResults.map((result) => result.message).join(" "),
       toolCallId: tool.toolCallId,
-      toolName: tool.toolName
+      toolName: tool.toolName,
     });
   }
 }

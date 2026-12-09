@@ -1,0 +1,39 @@
+{
+  "id": "zh-choice-analysis-quadratic",
+  "version": "1.0.0",
+  "path": "cases/zh-choice-analysis-quadratic.json",
+  "publicTask": {
+    "title": "二次函数性质选择题逐项分析",
+    "prompt": "已知二次函数 f(x)=x^2-4x+3，画出其图像并逐项分析选项：A. 顶点为(2,1)  B. 与x轴交于(1,0)和(3,0)  C. 开口向下  D. 对称轴为x=-2。展示选择题分析并仅返回正确选项字母。",
+    "tags": [
+      "zh-CN",
+      "choice",
+      "quadratic",
+      "analysis"
+    ],
+    "difficulty": "medium"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "normalized",
+      "expected": "B",
+      "caseSensitive": false
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "showChoiceAnalysis"
+    ],
+    "canvasObjects": [
+      {
+        "id": "quadratic-f",
+        "type": "function",
+        "label": "f",
+        "cardinality": "exactly-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 180000,
+    "maxToolCalls": 16
+  }
+}

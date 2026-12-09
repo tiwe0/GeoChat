@@ -33,9 +33,10 @@ describe("agent model discovery requests", () => {
     const anthropic = agentModelListRequest({ provider: "anthropic", secret: "k", canonicalBaseUrl: "https://api.anthropic.com" })?.headers;
     expect(anthropic?.["x-api-key"]).toBe("k");
     expect(anthropic?.["anthropic-version"]).toBe("2023-06-01");
-    // Gemini takes the key as a query parameter and no auth header.
+    // Gemini takes the key in the x-goog-api-key header rather than the URL query string.
     const google = agentModelListRequest({ provider: "google", secret: "k", canonicalBaseUrl: "https://generativelanguage.googleapis.com" });
-    expect(google?.url).toBe("https://generativelanguage.googleapis.com/v1beta/models?key=k");
+    expect(google?.url).toBe("https://generativelanguage.googleapis.com/v1beta/models");
+    expect(google?.headers["x-goog-api-key"]).toBe("k");
     expect(google?.headers.authorization).toBeUndefined();
   });
 
@@ -45,7 +46,7 @@ describe("agent model discovery requests", () => {
     expect(agentModelListRequest({ provider: "deepseek", secret: "k", canonicalBaseUrl: "https://mirror.test/" })?.url)
       .toBe("https://mirror.test/models");
     expect(agentModelListRequest({ provider: "google", secret: "k", canonicalBaseUrl: "https://gemini.local/v1beta/" })?.url)
-      .toBe("https://gemini.local/v1beta/models?key=k");
+      .toBe("https://gemini.local/v1beta/models");
     expect(agentModelListRequest({ provider: "qwen", secret: "k", canonicalBaseUrl: "http://127.0.0.1:11434/v1" })?.url)
       .toBe("http://127.0.0.1:11434/v1/models");
   });
@@ -69,12 +70,14 @@ describe("agent model discovery requests", () => {
     expect(anthropic?.url).toBe("https://llm.example/api/v1/models");
     expect(anthropic?.headers["x-api-key"]).toBe("k");
 
-    expect(agentModelListRequest({
+    const customGoogle = agentModelListRequest({
       provider: "custom",
       secret: "k",
       canonicalBaseUrl: "https://gemini.example",
       protocol: "google",
-    })?.url).toBe("https://gemini.example/v1beta/models?key=k");
+    });
+    expect(customGoogle?.url).toBe("https://gemini.example/v1beta/models");
+    expect(customGoogle?.headers["x-goog-api-key"]).toBe("k");
   });
 
   test("declines without a key or for an unknown provider", () => {

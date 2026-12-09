@@ -1,4 +1,5 @@
 ---
+
 name: visual-style-system
 description: 为 GeoGebra 构造建立克制、可辨认且色盲友好的配色、线型、点型、标签和数学排版层级。
 category: geogebra-workflow

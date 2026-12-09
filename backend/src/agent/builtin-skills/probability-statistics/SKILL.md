@@ -1,10 +1,12 @@
 ---
+
 name: probability-statistics
 description: 初高中统计与概率、样本数据、频率分布、随机事件、古典概型和分布可视化技能。
 category: middle-high-school-statistics-probability
 maturity: default
 tags: [统计, 概率, 频率, 样本, 分布, 随机事件, 古典概型]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawClassicalProbabilityGrid]
 ---
 
 # 统计与概率

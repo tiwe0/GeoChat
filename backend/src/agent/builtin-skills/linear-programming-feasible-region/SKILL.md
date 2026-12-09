@@ -1,4 +1,5 @@
 ---
+
 name: linear-programming-feasible-region
 description: 线性规划可行域、边界直线、目标函数平移和最优顶点二级技能。
 category: high-school-functions

@@ -141,10 +141,11 @@ describe("SQLite schema baseline", () => {
     createDatabase({ databasePath }).close();
     const sqlite = new Database(databasePath);
 
-    expect(sqliteMigrations).toHaveLength(1);
-    expect(latestSqliteSchemaVersion).toBe(1);
-    expect(sqlite.query("SELECT version, name FROM _geochat_schema_migrations").all()).toEqual([
-      { version: 1, name: currentSchemaBaselineName }
+    expect(sqliteMigrations).toHaveLength(2);
+    expect(latestSqliteSchemaVersion).toBe(2);
+    expect(sqlite.query("SELECT version, name FROM _geochat_schema_migrations ORDER BY version").all()).toEqual([
+      { version: 1, name: currentSchemaBaselineName },
+      { version: 2, name: "0002_indexes_and_constraints" },
     ]);
 
     for (const [table, expected] of Object.entries(sqliteSchemaContract)) {
@@ -154,7 +155,7 @@ describe("SQLite schema baseline", () => {
       const primaryKey = columnRows.filter(({ pk }) => pk > 0)
         .toSorted((left, right) => left.pk - right.pk)
         .map(({ name }) => name);
-      expect(primaryKey, `${table} primary key`).toEqual(expectedPrimaryKey);
+      expect(primaryKey, `${table} primary key`).toEqual([...expectedPrimaryKey]);
 
       const indexes = new Set((sqlite.query(`PRAGMA index_list("${table}")`).all() as Array<{ name: string }>).map(({ name }) => name));
       for (const index of expected.indexes) expect(indexes.has(index), `${table} index ${index}`).toBe(true);

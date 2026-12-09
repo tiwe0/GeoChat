@@ -32,8 +32,28 @@ export const RESIZE_HANDLES = [
 
 type PanelPosition = { left: number; top: number; right: number };
 type PersistedPanelWindow = { version: 2; left: number; top: number; width?: number; height?: number };
-type PanelDragState = { host: HTMLElement; pointerId: number; offsetX: number; offsetY: number; startX: number; startY: number; moved: boolean; interactiveClick: boolean };
-type PanelResizeState = { panel: HTMLElement; host: HTMLElement; pointerId: number; direction: ResizeDirection; startX: number; startY: number; startLeft: number; startTop: number; startWidth: number; startHeight: number };
+type PanelDragState = {
+  host: HTMLElement;
+  pointerId: number;
+  offsetX: number;
+  offsetY: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+  interactiveClick: boolean;
+};
+type PanelResizeState = {
+  panel: HTMLElement;
+  host: HTMLElement;
+  pointerId: number;
+  direction: ResizeDirection;
+  startX: number;
+  startY: number;
+  startLeft: number;
+  startTop: number;
+  startWidth: number;
+  startHeight: number;
+};
 
 export function clampPanelGeometry(
   geometry: { left: number; top: number; width: number; height: number },
@@ -63,7 +83,10 @@ function readPanelPosition(host: HTMLElement): PanelPosition {
 
 function clampPanelPosition(host: HTMLElement, left: number, top: number) {
   const bounds = host.getBoundingClientRect();
-  const geometry = clampPanelGeometry({ left, top, width: bounds.width, height: bounds.height }, { width: window.innerWidth, height: window.innerHeight });
+  const geometry = clampPanelGeometry(
+    { left, top, width: bounds.width, height: bounds.height },
+    { width: window.innerWidth, height: window.innerHeight },
+  );
   host.style.left = `${geometry.left}px`;
   host.style.top = `${geometry.top}px`;
 }
@@ -71,7 +94,8 @@ function clampPanelPosition(host: HTMLElement, left: number, top: number) {
 export function parsePersistedPanelWindow(value: unknown): PersistedPanelWindow | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const stored = value as Record<string, unknown>;
-  if (stored.version !== PANEL_WINDOW_STORAGE_VERSION || !Number.isFinite(stored.left) || !Number.isFinite(stored.top)) return null;
+  if (stored.version !== PANEL_WINDOW_STORAGE_VERSION || !Number.isFinite(stored.left) || !Number.isFinite(stored.top))
+    return null;
   const dimensions = {
     ...(typeof stored.width === "number" && Number.isFinite(stored.width) ? { width: stored.width } : {}),
     ...(typeof stored.height === "number" && Number.isFinite(stored.height) ? { height: stored.height } : {}),
@@ -102,13 +126,19 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     const host = panel ? resolvePanelWindowHost(panel) : null;
     if (!panel || !host) return;
     const position = readPanelPosition(host);
-    void nativePreferences().set(PANEL_WINDOW_STORAGE_KEY, {
+    void nativePreferences()
+      .set(PANEL_WINDOW_STORAGE_KEY, {
         version: PANEL_WINDOW_STORAGE_VERSION,
         left: position.left,
         top: position.top,
-        ...((panel.style.width || expandedWidthRef.current) ? { width: Number.parseFloat(panel.style.width || expandedWidthRef.current!) } : {}),
-        ...((panel.style.height || expandedHeightRef.current) ? { height: Number.parseFloat(panel.style.height || expandedHeightRef.current!) } : {}),
-      } satisfies PersistedPanelWindow).catch((error) => logger.warn("position_write_failed", "PANEL_WINDOW_POSITION_WRITE_FAILED", { error }));
+        ...(panel.style.width || expandedWidthRef.current
+          ? { width: Number.parseFloat(panel.style.width || expandedWidthRef.current!) }
+          : {}),
+        ...(panel.style.height || expandedHeightRef.current
+          ? { height: Number.parseFloat(panel.style.height || expandedHeightRef.current!) }
+          : {}),
+      } satisfies PersistedPanelWindow)
+      .catch((error) => logger.warn("position_write_failed", "PANEL_WINDOW_POSITION_WRITE_FAILED", { error }));
   }
 
   useEffect(() => {
@@ -124,12 +154,19 @@ export function usePanelWindow(view: PanelView, enabled = true) {
         if (saved.width) panel.style.width = `${saved.width}px`;
         if (saved.height) panel.style.height = `${saved.height}px`;
         const bounds = panel.getBoundingClientRect();
-        const geometry = clampPanelGeometry({ left: saved.left, top: saved.top, width: bounds.width, height: bounds.height }, { width: window.innerWidth, height: window.innerHeight });
+        const geometry = clampPanelGeometry(
+          { left: saved.left, top: saved.top, width: bounds.width, height: bounds.height },
+          { width: window.innerWidth, height: window.innerHeight },
+        );
         host.style.inset = "auto";
         host.style.right = "auto";
         host.style.left = `${geometry.left}px`;
         host.style.top = `${geometry.top}px`;
-        expandedPositionRef.current = { left: geometry.left, top: geometry.top, right: Math.max(VIEWPORT_GUTTER, window.innerWidth - geometry.left - geometry.width) };
+        expandedPositionRef.current = {
+          left: geometry.left,
+          top: geometry.top,
+          right: Math.max(VIEWPORT_GUTTER, window.innerWidth - geometry.left - geometry.width),
+        };
         expandedWidthRef.current = panel.style.width || null;
         expandedHeightRef.current = panel.style.height || null;
       } catch (error) {
@@ -149,8 +186,10 @@ export function usePanelWindow(view: PanelView, enabled = true) {
       const host = panel ? resolvePanelWindowHost(panel) : null;
       if (!panel || !host || !host.style.left || !host.style.top) return;
       const bounds = panel.getBoundingClientRect();
-      if (panel.style.width && bounds.width > window.innerWidth - VIEWPORT_GUTTER * 2) panel.style.width = `${Math.max(0, window.innerWidth - VIEWPORT_GUTTER * 2)}px`;
-      if (panel.style.height && bounds.height > window.innerHeight - VIEWPORT_GUTTER * 2) panel.style.height = `${Math.max(0, window.innerHeight - VIEWPORT_GUTTER * 2)}px`;
+      if (panel.style.width && bounds.width > window.innerWidth - VIEWPORT_GUTTER * 2)
+        panel.style.width = `${Math.max(0, window.innerWidth - VIEWPORT_GUTTER * 2)}px`;
+      if (panel.style.height && bounds.height > window.innerHeight - VIEWPORT_GUTTER * 2)
+        panel.style.height = `${Math.max(0, window.innerHeight - VIEWPORT_GUTTER * 2)}px`;
       const hostBounds = host.getBoundingClientRect();
       clampPanelPosition(host, hostBounds.left, hostBounds.top);
     };
@@ -186,12 +225,19 @@ export function usePanelWindow(view: PanelView, enabled = true) {
 
   function startDragging(event: PointerEvent<HTMLElement>, allowInteractive = false) {
     if (!enabled || !event.isPrimary || event.button !== 0) return;
-    if (!allowInteractive && event.target instanceof Element && event.target.closest("button, input, textarea, select, a, [data-copilot-no-drag]")) return;
+    if (
+      !allowInteractive &&
+      event.target instanceof Element &&
+      event.target.closest("button, input, textarea, select, a, [data-copilot-no-drag]")
+    )
+      return;
     // The collapsed restore control is also the only draggable surface. Keep
     // the click alive when the pointer does not move, but let pointer capture
     // take over when the user drags from the button or its image.
-    const interactiveClick = allowInteractive && event.target instanceof Element
-      && Boolean(event.target.closest("button, input, textarea, select, a"));
+    const interactiveClick =
+      allowInteractive &&
+      event.target instanceof Element &&
+      Boolean(event.target.closest("button, input, textarea, select, a"));
     const host = resolvePanelWindowHost(event.currentTarget);
     if (!host) return;
     const bounds = host.getBoundingClientRect();
@@ -201,7 +247,16 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     host.style.right = "auto";
     host.style.top = `${bounds.top}px`;
     host.style.willChange = "left, top";
-    dragRef.current = { host, pointerId: event.pointerId, offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top, startX: event.clientX, startY: event.clientY, moved: false, interactiveClick };
+    dragRef.current = {
+      host,
+      pointerId: event.pointerId,
+      offsetX: event.clientX - bounds.left,
+      offsetY: event.clientY - bounds.top,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      interactiveClick,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
     if (!interactiveClick) event.preventDefault();
@@ -220,19 +275,24 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     if (!enabled) return;
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
     drag.host.style.willChange = "";
     if (drag.moved) {
       expandedPositionRef.current = readPanelPosition(drag.host);
       suppressRestoreClickRef.current = true;
-      window.setTimeout(() => { suppressRestoreClickRef.current = false; }, 0);
+      window.setTimeout(() => {
+        suppressRestoreClickRef.current = false;
+      }, 0);
       persist();
     } else if (collapsed && drag.interactiveClick) {
       // Pointer capture can prevent the browser from dispatching the button's
       // click reliably. Restore directly on a stationary pointer release and
       // suppress the follow-up click to avoid toggling twice.
       suppressRestoreClickRef.current = true;
-      window.setTimeout(() => { suppressRestoreClickRef.current = false; }, 0);
+      window.setTimeout(() => {
+        suppressRestoreClickRef.current = false;
+      }, 0);
       toggleCollapsed();
     }
     dragRef.current = null;
@@ -262,7 +322,9 @@ export function usePanelWindow(view: PanelView, enabled = true) {
       host.style.left = "auto";
       host.style.right = `${position.right}px`;
       host.style.top = `${position.top}px`;
-      window.setTimeout(() => { if (host.style.transition === transition) host.style.transition = ""; }, 260);
+      window.setTimeout(() => {
+        if (host.style.transition === transition) host.style.transition = "";
+      }, 260);
     }
     if (!collapsed && panel?.style.height) expandedHeightRef.current = panel.style.height;
     if (!collapsed && panel?.style.width) expandedWidthRef.current = panel.style.width;
@@ -302,7 +364,18 @@ export function usePanelWindow(view: PanelView, enabled = true) {
       panel.style.height = `${panelBounds.height}px`;
       panel.style.maxHeight = "none";
       panel.style.willChange = "width, height";
-      resizeRef.current = { panel, host, pointerId: event.pointerId, direction, startX: event.clientX, startY: event.clientY, startLeft: hostBounds.left, startTop: hostBounds.top, startWidth: panelBounds.width, startHeight: panelBounds.height };
+      resizeRef.current = {
+        panel,
+        host,
+        pointerId: event.pointerId,
+        direction,
+        startX: event.clientX,
+        startY: event.clientY,
+        startLeft: hostBounds.left,
+        startTop: hostBounds.top,
+        startWidth: panelBounds.width,
+        startHeight: panelBounds.height,
+      };
       event.currentTarget.setPointerCapture(event.pointerId);
       setResizing(direction);
       event.preventDefault();
@@ -318,16 +391,30 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     const deltaY = event.clientY - resize.startY;
     const startRight = resize.startLeft + resize.startWidth;
     const startBottom = resize.startTop + resize.startHeight;
-    const minWidth = Math.min(view === "user" ? USER_PAGE_MIN_WIDTH : MIN_PANEL_WIDTH, window.innerWidth - VIEWPORT_GUTTER * 2);
-    const minHeight = Math.min(view === "user" ? USER_PAGE_MIN_HEIGHT : CHAT_PAGE_MIN_HEIGHT, window.innerHeight - VIEWPORT_GUTTER * 2);
+    const minWidth = Math.min(
+      view === "user" ? USER_PAGE_MIN_WIDTH : MIN_PANEL_WIDTH,
+      window.innerWidth - VIEWPORT_GUTTER * 2,
+    );
+    const minHeight = Math.min(
+      view === "user" ? USER_PAGE_MIN_HEIGHT : CHAT_PAGE_MIN_HEIGHT,
+      window.innerHeight - VIEWPORT_GUTTER * 2,
+    );
     let left = resize.startLeft;
     let top = resize.startTop;
     let width = resize.startWidth;
     let height = resize.startHeight;
-    if (resize.direction.includes("e")) width = clamp(resize.startWidth + deltaX, minWidth, window.innerWidth - resize.startLeft - VIEWPORT_GUTTER);
-    if (resize.direction.includes("w")) { left = clamp(resize.startLeft + deltaX, VIEWPORT_GUTTER, startRight - minWidth); width = startRight - left; }
-    if (resize.direction.includes("s")) height = clamp(resize.startHeight + deltaY, minHeight, window.innerHeight - resize.startTop - VIEWPORT_GUTTER);
-    if (resize.direction.includes("n")) { top = clamp(resize.startTop + deltaY, VIEWPORT_GUTTER, startBottom - minHeight); height = startBottom - top; }
+    if (resize.direction.includes("e"))
+      width = clamp(resize.startWidth + deltaX, minWidth, window.innerWidth - resize.startLeft - VIEWPORT_GUTTER);
+    if (resize.direction.includes("w")) {
+      left = clamp(resize.startLeft + deltaX, VIEWPORT_GUTTER, startRight - minWidth);
+      width = startRight - left;
+    }
+    if (resize.direction.includes("s"))
+      height = clamp(resize.startHeight + deltaY, minHeight, window.innerHeight - resize.startTop - VIEWPORT_GUTTER);
+    if (resize.direction.includes("n")) {
+      top = clamp(resize.startTop + deltaY, VIEWPORT_GUTTER, startBottom - minHeight);
+      height = startBottom - top;
+    }
     resize.host.style.left = `${left}px`;
     resize.host.style.top = `${top}px`;
     resize.panel.style.width = `${width}px`;
@@ -340,7 +427,8 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     if (!enabled) return;
     const resize = resizeRef.current;
     if (!resize || resize.pointerId !== event.pointerId) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
     resize.host.style.willChange = "";
     resize.panel.style.willChange = "";
     expandedPositionRef.current = readPanelPosition(resize.host);
@@ -352,5 +440,19 @@ export function usePanelWindow(view: PanelView, enabled = true) {
     event.stopPropagation();
   }
 
-  return { panelRef: panelRef as RefObject<HTMLDivElement>, collapsed, setCollapsed, dragging, resizing, startDragging, moveDragging, stopDragging, toggleCollapsed, handleCollapsedRestoreClick, startResizing, moveResizing, stopResizing };
+  return {
+    panelRef: panelRef as RefObject<HTMLDivElement>,
+    collapsed,
+    setCollapsed,
+    dragging,
+    resizing,
+    startDragging,
+    moveDragging,
+    stopDragging,
+    toggleCollapsed,
+    handleCollapsedRestoreClick,
+    startResizing,
+    moveResizing,
+    stopResizing,
+  };
 }

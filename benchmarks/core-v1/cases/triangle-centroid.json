@@ -15,10 +15,23 @@
     "answer": {
       "kind": "numeric",
       "expected": 1,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "triangle-polygon",
+        "type": "polygon",
+        "cardinality": "at-least-one"
+      },
+      {
+        "id": "centroid-g",
+        "type": "point",
+        "label": "G",
+        "cardinality": "exactly-one"
+      }
     ]
   },
   "limits": {

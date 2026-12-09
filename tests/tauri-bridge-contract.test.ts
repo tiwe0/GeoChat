@@ -125,7 +125,7 @@ describe("Tauri desktop bridge contract", () => {
       }
     });
 
-    const api = createTauriDesktopApi(async () => undefined, fakeListen());
+    const api = createTauriDesktopApi(async () => undefined as never, fakeListen());
     expect(Object.keys(api).sort()).toEqual([
       ...Object.keys(expectedCommandByMethod),
       "getProviderCredentialStatus",
@@ -300,14 +300,14 @@ describe("Tauri desktop bridge contract", () => {
   });
 
   test("exposes metadata-only credential status without a secret read method", async () => {
-    const api = createTauriDesktopApi(async (command) => command === "list_provider_credential_metadata"
+    const api = createTauriDesktopApi(async (command) => (command === "list_provider_credential_metadata"
       ? [{
           credentialRef: "configured-ref",
           provider: "deepseek",
           protocol: "openai-compatible",
           canonicalBaseUrl: "https://api.deepseek.com"
         }]
-      : undefined as never, fakeListen());
+      : undefined) as never, fakeListen());
 
     await expect(api.getProviderCredentialStatus("configured-ref")).resolves.toMatchObject({
       credentialRef: "configured-ref",
@@ -321,7 +321,7 @@ describe("Tauri desktop bridge contract", () => {
 
   test("maps update listeners to stable Tauri event names", async () => {
     const events: string[] = [];
-    const api = createTauriDesktopApi(async () => undefined, fakeListen(events));
+    const api = createTauriDesktopApi(async () => undefined as never, fakeListen(events));
 
     const disposeBackend = await api.onBackendRuntimeState(() => undefined);
     const disposeUpdate = api.onUpdateState(() => undefined);
@@ -348,7 +348,7 @@ describe("Tauri desktop bridge contract", () => {
   test("validates backend runtime event payloads before exposing them", async () => {
     let listener: ((event: { payload: unknown }) => void) | undefined;
     const api = createTauriDesktopApi(
-      async () => undefined,
+      async () => undefined as never,
       (async (_event: string, callback: (event: { payload: unknown }) => void) => {
         listener = callback;
         return () => undefined;

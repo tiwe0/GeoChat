@@ -6,23 +6,18 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export async function runPackagedBackendSmoke(
-  args = process.argv.slice(2),
-  environment = process.env,
-) {
+export async function runPackagedBackendSmoke(args = process.argv.slice(2), environment = process.env) {
   const jsonOutIndex = args.indexOf("--json-out");
   const jsonOutArg = jsonOutIndex >= 0 ? args[jsonOutIndex + 1] : undefined;
   if (jsonOutIndex >= 0 && (!jsonOutArg || jsonOutArg.startsWith("--"))) {
     throw new Error("Missing path after --json-out.");
   }
-  const positionalArgs = args.filter((argument, index) => (
-    argument !== "--"
-    && argument !== "--json-out"
-    && index !== jsonOutIndex + 1
-  ));
+  const positionalArgs = args.filter(
+    (argument, index) => argument !== "--" && argument !== "--json-out" && index !== jsonOutIndex + 1,
+  );
   const explicitRoots = [
     ...positionalArgs,
-    ...(environment.GEOCHAT_PACKAGED_RESOURCES_ROOT ? [environment.GEOCHAT_PACKAGED_RESOURCES_ROOT] : [])
+    ...(environment.GEOCHAT_PACKAGED_RESOURCES_ROOT ? [environment.GEOCHAT_PACKAGED_RESOURCES_ROOT] : []),
   ].filter(Boolean);
   const resourceRoots = explicitRoots.length > 0 ? explicitRoots.map((root) => resolve(root)) : discoverResourceRoots();
 
@@ -86,10 +81,12 @@ async function smokeBackendRuntime(root) {
       GEOCHAT_DESKTOP_BACKEND_HOST: "127.0.0.1",
       GEOCHAT_DESKTOP_BACKEND_PORT: String(port),
       GEOCHAT_DESKTOP_RESOURCE_ROOT: root,
+      GEOCHAT_BUILTIN_SKILLS_DIRS: join(root, "vendor", "agent-skills"),
+      GEOCHAT_REMOTE_SKILLS_CACHE_DIR: join(tmp, "agent-skills"),
       GEOCHAT_DESKTOP_DB_PATH: join(tmp, "geochat-desktop.sqlite"),
-      GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN: authToken
+      GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN: authToken,
     },
-    stdio: ["ignore", "pipe", "pipe"]
+    stdio: ["ignore", "pipe", "pipe"],
   });
 
   let stderr = "";
@@ -102,7 +99,8 @@ async function smokeBackendRuntime(root) {
     const origin = `http://127.0.0.1:${port}`;
     const healthStatus = await waitForHealth(`${origin}/health`, child);
     const authentication = await verifyAuthenticationBoundary(origin, authToken);
-    console.log(`Packaged backend runtime ok: ${root}`);
+    const skills = await verifyBuiltinSkillsCatalog(origin, authToken);
+    console.log(`Packaged backend runtime ok: ${root} (built-in skills: ${skills.builtInCount})`);
     evidence = {
       status: "complete",
       resourceRoot: relative(process.cwd(), root),
@@ -110,6 +108,7 @@ async function smokeBackendRuntime(root) {
       backendEntry: relative(process.cwd(), backendEntry),
       health: { status: healthStatus },
       authentication,
+      skills,
       sha256: {
         manifest: sha256File(join(root, "app-bundle-manifest.json")),
         runtime: sha256File(runtime),
@@ -153,6 +152,32 @@ export async function verifyAuthenticationBoundary(origin, authToken) {
     missingTokenStatus: missing.status,
     incorrectTokenStatus: incorrect.status,
     authorizedStatus: authorized.status,
+  };
+}
+
+export async function verifyBuiltinSkillsCatalog(origin, authToken, minimumBuiltinCount = 50) {
+  const skillsUrl = `${origin}/v1/skills`;
+  const response = await fetch(skillsUrl, {
+    headers: { authorization: `Bearer ${authToken}` },
+    signal: AbortSignal.timeout(4_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Packaged backend /v1/skills request failed: status=${response.status}.`);
+  }
+  const payload = await response.json();
+  if (!payload || !Array.isArray(payload.skills)) {
+    throw new Error("Packaged backend /v1/skills response is missing a skills array.");
+  }
+  const builtInCount = payload.skills.filter((skill) => skill && skill.source === "built-in").length;
+  if (builtInCount < minimumBuiltinCount) {
+    throw new Error(
+      `Packaged backend returned only ${builtInCount} built-in skills (expected at least ${minimumBuiltinCount}).`,
+    );
+  }
+  return {
+    status: response.status,
+    totalCount: payload.skills.length,
+    builtInCount,
   };
 }
 
@@ -232,9 +257,10 @@ function fail(message) {
   process.exit(1);
 }
 
-const invokedPath = process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
-  ? pathToFileURL(resolve(process.argv[1])).href
-  : null;
+const invokedPath =
+  process.argv[1] && statSync(process.argv[1], { throwIfNoEntry: false })?.isFile()
+    ? pathToFileURL(resolve(process.argv[1])).href
+    : null;
 if (invokedPath === import.meta.url) {
   try {
     await runPackagedBackendSmoke();

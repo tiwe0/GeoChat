@@ -1,4 +1,5 @@
 ---
+
 name: dynamic-text-feedback
 description: 用动态文本、公式、表格和条件反馈清晰呈现随构造变化的数学信息，避免丑陋表达式和仅靠颜色反馈。
 category: geogebra-workflow

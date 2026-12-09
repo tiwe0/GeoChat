@@ -52,6 +52,7 @@ describe("app bundle manifest writer", () => {
     writeFile(root, "dist/renderer/index.html", "renderer html");
     writeFile(root, "dist/renderer/manifest.json", "renderer manifest");
     writeFile(root, "dist/vendor/geogebra/deployggb.js", "geogebra vendor");
+    writeFile(root, "dist/vendor/agent-skills/plane-geometry/SKILL.md", "---\nname: plane-geometry\n---\n");
     writeFile(root, "dist/runtime/bun", "bun runtime");
 
     const result = await runManifestWriter(root);
@@ -72,11 +73,13 @@ describe("app bundle manifest writer", () => {
     expect(assets.map((asset) => asset.path).sort()).toEqual([
       "backend/backend.bundle.js",
       "renderer/index.html",
+      "vendor/agent-skills/plane-geometry/SKILL.md",
       "vendor/geogebra/deployggb.js"
     ]);
     expect(assets.map((asset) => asset.url).sort()).toEqual([
       `${manifest.bundleVersion}/backend/backend.bundle.js`,
       `${manifest.bundleVersion}/renderer/index.html`,
+      `${manifest.bundleVersion}/vendor/agent-skills/plane-geometry/SKILL.md`,
       `${manifest.bundleVersion}/vendor/geogebra/deployggb.js`
     ]);
     expect(assets.find((asset) => asset.path === "backend/backend.bundle.js")?.sha256).toBe(sha256("backend bundle"));

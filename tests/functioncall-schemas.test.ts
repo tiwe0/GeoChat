@@ -72,6 +72,26 @@ const expectedSchemaShapes = {
     properties: ["objects", "reason", "intendedOutcome", "nextExpectedAction"],
     modelRequired: ["objects", "reason"]
   },
+  sceneReport: {
+    required: [],
+    properties: ["include", "objects", "reason", "intendedOutcome", "nextExpectedAction"],
+    modelRequired: ["reason"]
+  },
+  checkLayout: {
+    required: [],
+    properties: ["objects", "reason", "intendedOutcome", "nextExpectedAction"],
+    modelRequired: ["reason"]
+  },
+  captureFrames: {
+    required: [],
+    properties: ["count", "intervalMs", "exportScale", "transparent", "dpi", "reason", "intendedOutcome", "nextExpectedAction"],
+    modelRequired: ["reason"]
+  },
+  setTextStyle: {
+    required: ["objects", "fontSize"],
+    properties: ["objects", "fontSize", "bold", "italic", "serif", "reason", "intendedOutcome", "nextExpectedAction"],
+    modelRequired: ["objects", "fontSize", "reason"]
+  },
   resetCanvas: {
     required: [],
     properties: ["perspective", "confirmed", "reason", "intendedOutcome", "nextExpectedAction"],

@@ -1,9 +1,9 @@
-import { GeoGebraController } from "../../../src/renderer-react/src/geogebra/controller.ts";
 import {
+  GeoGebraController,
   mountGeoGebra,
   type GeoGebraApi,
   type GeoGebraApplet
-} from "../../../src/renderer-react/src/geogebra/ggbdeploy-wrapper.ts";
+} from "@geochat-ai/geogebra-runtime";
 
 import { CANVAS_TOOLS } from "../src/canvas-tools.ts";
 import { validateInput, type InputSchema } from "../src/validation.ts";
@@ -101,7 +101,15 @@ export function createCanvasRuntime(
   dependencies: CanvasRuntimeDependencies = {}
 ): CanvasRuntime {
   const document = dependencies.document ?? globalThis.document;
-  const controller = dependencies.controller ?? new GeoGebraController();
+  const controller =
+    dependencies.controller ??
+    new GeoGebraController({
+      toolNameHints: {
+        sceneReport: "geochat_sceneReport",
+        captureCanvas: "geochat_capture_canvas",
+        checkLayout: "geochat_checkLayout"
+      }
+    });
   const mount = dependencies.mount ?? mountGeoGebra;
   const listeners = new Set<() => void>();
   const mountAbort = new AbortController();

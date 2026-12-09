@@ -38,6 +38,7 @@ export {
 } from "./GeoChatComposer";
 export {
   createGeoChatAttachmentAdapter,
+  type GeoChatAttachmentAdapter,
   type GeoChatAttachmentAdapterLabels,
 } from "./attachmentAdapter";
 export {

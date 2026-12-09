@@ -1,4 +1,5 @@
 ---
+
 name: regression-model-diagnostics
 description: 散点数据、回归模型选择、残差、拟合优度和异常点诊断技能。
 category: middle-high-school-statistics-probability

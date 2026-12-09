@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isAdvancedDrawingToolName, ADVANCED_DRAWING_TOOL_NAMES } from "@geochat-ai/app/geometry";
 import { isFunctionCallToolName } from "@geochat-ai/app/functioncalls";
 import { findGeoGebraCommandReferenceEntry } from "../packages/app/src/geogebra-command-reference";
 import { findForbiddenViewportScaleCommands } from "../packages/app/src/geogebra-style-policy";
@@ -31,22 +32,26 @@ describe("built-in Agent Skill catalog", () => {
       .map((skill) => skill.name)
       .sort();
 
-    expect([...BUILTIN_AGENT_SKILL_NAMES].sort()).toEqual(backendNames);
+    expect([...BUILTIN_AGENT_SKILL_NAMES].sort() as string[]).toEqual(backendNames);
   });
 
-  test("keeps default business skills aligned with mature backend skills", async () => {
+  test("keeps all built-in skills business-ready including visual post-processing", async () => {
     const builtIns = await listAvailableAgentSkills(isolatedSkillEnv);
     const businessReadyNames = filterBusinessReadyAgentSkills(builtIns)
       .filter((skill) => skill.source === "built-in")
       .map((skill) => skill.name)
       .sort();
 
-    expect([...DEFAULT_BUSINESS_AGENT_SKILL_NAMES].sort()).toEqual(businessReadyNames);
-    expect(builtIns.filter((skill) => skill.maturity === "draft").map((skill) => skill.name).sort()).toEqual([
+    expect(businessReadyNames).toEqual([...BUILTIN_AGENT_SKILL_NAMES].sort());
+    expect(builtIns.filter((skill) => skill.maturity === "draft")).toEqual([]);
+    for (const defaultName of DEFAULT_BUSINESS_AGENT_SKILL_NAMES) {
+      expect(businessReadyNames).toContain(defaultName);
+    }
+    expect(businessReadyNames).toEqual(expect.arrayContaining([
       "camera-framing",
       "viewport-scale-composition",
       "visual-post-processing"
-    ]);
+    ]));
   });
 
   test("loads built-in skills from folder SKILL.md sources", async () => {
@@ -167,7 +172,7 @@ describe("built-in Agent Skill catalog", () => {
     expect(skill.maturity).toBe("default");
     expect(skill.parent).toBe("function-graph");
     expect(skill.level).toBe(2);
-    expect(DEFAULT_BUSINESS_AGENT_SKILL_NAMES).toContain(skill.name);
+    expect(DEFAULT_BUSINESS_AGENT_SKILL_NAMES as readonly string[]).toContain(skill.name);
     expect(skill.recipes).toEqual([
       "free-dependent-expression-chain",
       "boolean-condition-value-map",
@@ -298,7 +303,7 @@ describe("built-in Agent Skill catalog", () => {
     }
   });
 
-  test("attaches third-layer task recipes to every built-in skill without enabling draft macros by default", async () => {
+  test("attaches third-layer task recipes and valid advanced drawing macros to built-in skills", async () => {
     const builtIns = await listAvailableAgentSkills(isolatedSkillEnv);
 
     expect(builtIns.every((skill) => skill.recipes.length > 0)).toBe(true);
@@ -307,7 +312,14 @@ describe("built-in Agent Skill catalog", () => {
       "equal-distance-center-solve",
       "radius-right-triangle"
     ]);
-    expect(builtIns.every((skill) => skill.advancedTools.length === 0)).toBe(true);
+    const declaredMacros = new Set<string>();
+    for (const skill of builtIns) {
+      for (const macro of skill.advancedTools) {
+        expect(isAdvancedDrawingToolName(macro), `${skill.name}: unknown advanced tool ${macro}`).toBe(true);
+        declaredMacros.add(macro);
+      }
+    }
+    expect([...declaredMacros].sort()).toEqual([...ADVANCED_DRAWING_TOOL_NAMES].sort());
   });
 
   test("warns 3D section skills to verify actual GeoGebra labels before styling", async () => {

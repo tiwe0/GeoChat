@@ -1,4 +1,5 @@
 ---
+
 name: classical-probability
 description: 古典概型、排列组合、树状图、样本空间和条件概率的二级技能。
 category: middle-high-school-statistics-probability
@@ -7,6 +8,7 @@ level: 2
 maturity: default
 tags: [二级技能, 古典概型, 样本空间, 排列组合, 条件概率, 树状图]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showSolutionSteps, showTeachingHint, showChoiceAnalysis]
+advancedTools: [drawClassicalProbabilityGrid]
 ---
 
 # 古典概率

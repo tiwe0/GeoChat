@@ -39,7 +39,7 @@ const onlyIndexes = new Set(
   (process.env.GEOCHAT_DESKTOP_MCP_SAMPLE_INDEXES ?? "")
     .split(",")
     .map((item) => Number(item.trim()))
-    .filter((item) => Number.isInteger(item) && item > 0)
+    .filter((item) => Number.isInteger(item) && item > 0),
 );
 
 const samples = [
@@ -62,7 +62,7 @@ const samples = [
   "在 3D 画板中画出平面 z = 1 和直线 x = y, z = 0，说明它们是否相交。",
   "构造一个圆和圆上一点 P，画出 P 点处切线。",
   "画出参数曲线 x = cos(t), y = sin(t)，0 ≤ t ≤ 2π，并说明它是单位圆。",
-  "给出一个可拖动点 P，画出它到原点 O 的距离，并用文本说明距离如何变化。"
+  "给出一个可拖动点 P，画出它到原点 O 的距离，并用文本说明距离如何变化。",
 ];
 
 let nextId = 1;
@@ -79,14 +79,14 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
         method: "POST",
         headers: {
           "content-type": "application/json",
-          accept: "application/json, text/event-stream"
+          accept: "application/json, text/event-stream",
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: nextId++,
           method: "tools/call",
-          params: { name, arguments: args }
-        })
+          params: { name, arguments: args },
+        }),
       });
       if (!response.ok) throw new Error(`MCP HTTP ${response.status}: ${await response.text()}`);
       const payload = (await response.json()) as JsonRpcResponse<T>;
@@ -170,7 +170,7 @@ async function waitForDesktopReady() {
       action: { id: string; status: string };
     }>("get_desktop_ui_status", {});
     await waitForActionClaimed(queued.action.id);
-    const action = await waitForActionSucceeded(queued.action.id) as { result?: DesktopUiStatus };
+    const action = (await waitForActionSucceeded(queued.action.id)) as { result?: DesktopUiStatus };
     latestStatus = action.result;
     if (action.result?.model?.hasApiKey && action.result?.geogebra?.ready && !action.result.running) {
       return action.result;
@@ -189,7 +189,10 @@ async function waitForConversationDone(conversationId: string) {
     if (latest && latest.latest_run_status && latest.latest_run_status !== "running") return latest;
     await sleep(pollMs);
   }
-  if (latest) throw new Error(`Conversation ${conversationId} was still ${latest.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`);
+  if (latest)
+    throw new Error(
+      `Conversation ${conversationId} was still ${latest.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`,
+    );
   throw new Error(`Conversation ${conversationId} did not finish within ${sampleTimeoutMs}ms.`);
 }
 
@@ -197,29 +200,38 @@ async function readRunDetails(runId: string | null) {
   if (!runId) return { errors: [], tools: [], messages: [] };
   await waitForLedgerVisible(runId);
   const [errors, tools, messages] = await Promise.all([
-    sql<{ code: string; severity: string; source: string; tool_name: string | null; message: string; created_at: number }>(
+    sql<{
+      code: string;
+      severity: string;
+      source: string;
+      tool_name: string | null;
+      message: string;
+      created_at: number;
+    }>(
       "select code, severity, source, tool_name, message, created_at from agent_error_events where run_id = ? order by created_at desc limit 5",
-      [runId]
+      [runId],
     ),
     sql<{ tool_name: string; status: string; payload: string; completed_at: number | null }>(
       "select tool_name, status, payload, completed_at from agent_run_remote_tool_requests where run_id = ? order by requested_at asc",
-      [runId]
+      [runId],
     ),
     sql<{ role: string; content: string | null; created_at: number }>(
       "select role, content, created_at from conversation_messages where conversation_id = (select conversation_id from agent_run_ledgers where run_id = ?) order by created_at asc",
-      [runId]
-    )
+      [runId],
+    ),
   ]);
   return {
     errors: errors.rows,
     tools: tools.rows,
-    messages: messages.rows
+    messages: messages.rows,
   };
 }
 
 async function waitForLedgerVisible(runId: string) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const result = await sql<{ run_id: string }>("select run_id from agent_run_ledgers where run_id = ? limit 1", [runId]);
+    const result = await sql<{ run_id: string }>("select run_id from agent_run_ledgers where run_id = ? limit 1", [
+      runId,
+    ]);
     if (result.rows.length > 0) return;
     await sleep(250);
   }
@@ -231,7 +243,9 @@ async function main() {
   console.log(`GeoChat desktop MCP sample test started at ${startedAt}`);
   console.log(`MCP endpoint: ${endpoint}`);
   const desktopStatus = await waitForDesktopReady();
-  console.log(`Desktop ready: ${desktopStatus.model.provider}/${desktopStatus.model.model}, geogebra=${desktopStatus.geogebra.ready}`);
+  console.log(
+    `Desktop ready: ${desktopStatus.model.provider}/${desktopStatus.model.model}, geogebra=${desktopStatus.geogebra.ready}`,
+  );
 
   for (const [index, content] of samples.entries()) {
     if (index + 1 < startIndex) continue;
@@ -256,9 +270,15 @@ async function main() {
       errorCount: completed.error_count,
       summary: completed.summary,
       toolCount: details.tools.length,
-      failedTools: details.tools.filter((tool) => tool.status === "failed").map((tool) => ({ tool: tool.tool_name, payload: tool.payload.slice(0, 240) })),
-      latestErrors: details.errors.map((error) => ({ code: error.code, tool: error.tool_name, message: error.message })),
-      assistantPreview: details.messages.find((message) => message.role === "assistant")?.content?.slice(0, 180) ?? ""
+      failedTools: details.tools
+        .filter((tool) => tool.status === "failed")
+        .map((tool) => ({ tool: tool.tool_name, payload: tool.payload.slice(0, 240) })),
+      latestErrors: details.errors.map((error) => ({
+        code: error.code,
+        tool: error.tool_name,
+        message: error.message,
+      })),
+      assistantPreview: details.messages.find((message) => message.role === "assistant")?.content?.slice(0, 180) ?? "",
     };
     results.push(result);
     console.log(JSON.stringify(result, null, 2));
@@ -275,11 +295,11 @@ async function main() {
         succeeded,
         failed,
         other,
-        results
+        results,
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 }
 

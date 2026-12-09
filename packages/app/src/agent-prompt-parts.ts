@@ -21,7 +21,7 @@ export const GEOCHAT_PROBLEM_MODEL_CONTRACT_ZH = [
   "6) 信息编码：数学模型正确后再规划颜色、粗细、虚实、标签、辅助线和说明；固定对象弱化、可操作对象突出、当前研究对象最突出，展示层不得反向影响数学正确性。对象的内部 label 优先使用稳定、可读、能体现数学或业务角色的语义名，可依据题目语言和领域使用中文或拉丁字符（如太阳、水星、地球、水星轨道、时间，或 Sun、Mercury、Earth、OrbitMercury、Time）；避免与 GeoGebra 内置对象、保留字或命令语法冲突。可见 caption 使用简洁的用户语义名；仅当题目原符号或惯例数学记号要求时使用 A、P1 等短名。现实或业务实体不得用 P1、P2、obj1 之类编号代替语义；对象族也要使用统一语义前缀。",
   "7) 验证与解释：先定义语义不变量、容差、边界/退化条件，再覆盖结构、数值/关系、关键状态和视觉可读性检查；按“操作→观察→猜想→验证→解释”组织可见结论。命令执行成功、对象存在或截图看起来合理都不能单独证明语义正确。",
   "8) 失败恢复：指出违反的不变量、受影响的依赖子图、回滚点和剩余修复预算；同一不变量连续失败两次时停止试符号或改角度，重建受影响子图，仍失败则如实结束。",
-  "问题模型只保存可复用的结构化事实，不保存逐字思维过程。需要跨步骤保留时，在 blackboard 的 construction_plan 中使用 observationGoal、entities、parameters、dependencies、interaction、encoding、invariants、keyStates、stages、recovery 这些稳定字段。"
+  "问题模型只保存可复用的结构化事实，不保存逐字思维过程。需要跨步骤保留时，在 blackboard 的 construction_plan 中使用 observationGoal、entities、parameters、dependencies、interaction、encoding、invariants、keyStates、stages、recovery 这些稳定字段。",
 ].join("\n");
 
 export const GEOCHAT_PROBLEM_MODEL_CONTRACT_EN = [
@@ -34,7 +34,7 @@ export const GEOCHAT_PROBLEM_MODEL_CONTRACT_EN = [
   "6) Information encoding: plan color, weight, line style, labels, helpers, and explanations only after the mathematical model is correct. De-emphasize fixed objects, emphasize controls, and most strongly emphasize the current study object. Presentation must not feed back into correctness. Prefer stable, readable internal labels that express each object's mathematical or domain role. Chinese or Latin-character labels are both valid; choose according to the problem language and domain, for example 太阳, 水星, 地球, 水星轨道, 时间 or Sun, Mercury, Earth, OrbitMercury, Time. Avoid names that conflict with GeoGebra built-ins, reserved words, or command syntax, and use concise user-facing semantic captions. Keep short names such as A or P1 only when required by the problem's original notation or an established mathematical convention. Never replace real-world or domain entities with opaque numbering such as P1, P2, or obj1; object families must use a consistent semantic prefix.",
   "7) Verification and explanation: define semantic invariants, tolerances, boundaries, and degeneracies, then cover structural, numeric/relational, key-state, and visual-legibility checks. Organize visible conclusions as operate, observe, conjecture, verify, explain. Successful command execution, object existence, or a plausible screenshot alone does not prove semantic correctness.",
   "8) Failure recovery: identify the failed invariant, affected dependency subgraph, rollback point, and remaining repair budget. After the same invariant fails twice, stop guessing signs or angles, rebuild the affected subgraph, and terminate honestly if it still fails.",
-  "The problem model stores reusable structured facts, not private step-by-step reasoning. When it must persist across steps, use the blackboard construction_plan fields observationGoal, entities, parameters, dependencies, interaction, encoding, invariants, keyStates, stages, and recovery."
+  "The problem model stores reusable structured facts, not private step-by-step reasoning. When it must persist across steps, use the blackboard construction_plan fields observationGoal, entities, parameters, dependencies, interaction, encoding, invariants, keyStates, stages, and recovery.",
 ].join("\n");
 
 export const GEOCHAT_REPAIR_TRUST_POLICY_ZH =

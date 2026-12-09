@@ -80,10 +80,10 @@ describe("backend credential transport", () => {
       credentialRef: CREDENTIAL_REF,
       credentialResolver,
       binding: envelope("ignored"),
-      fetchImplementation: (async (input, init) => {
+      fetchImplementation: (async (input: RequestInfo | URL, init?: RequestInit) => {
         upstream.push(new Request(input, init));
         return new Response("ok");
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     await secureFetch("https://provider.example/v1/responses");
@@ -119,7 +119,7 @@ describe("backend credential transport", () => {
       credentialResolver,
       binding: envelope("ignored"),
       correlationId: "run_context_1",
-      fetchImplementation: (async () => new Response("ok")) as typeof fetch,
+      fetchImplementation: (async () => new Response("ok")) as unknown as typeof fetch,
     });
     await secureFetch("https://provider.example/v1/responses");
 
@@ -138,10 +138,10 @@ describe("backend credential transport", () => {
       credentialRef: CREDENTIAL_REF,
       binding,
       credentialResolver: { resolve: async () => envelope("live-secret", { protocol }) },
-      fetchImplementation: (async (input, init) => {
+      fetchImplementation: (async (input: RequestInfo | URL, init?: RequestInit) => {
         captured = new Request(input, init);
         return new Response("ok");
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     await secureFetch("https://provider.example/v1/messages?key=renderer-key&safe=1", {
@@ -185,7 +185,7 @@ describe("backend credential transport", () => {
       fetchImplementation: (async () => {
         fetched = true;
         return new Response("unexpected");
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     await expect(secureFetch(url)).rejects.toMatchObject({ code: "credential_destination_blocked" });
@@ -204,7 +204,7 @@ describe("backend credential transport", () => {
       fetchImplementation: (async () => {
         fetched = true;
         return new Response("unexpected");
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     await expect(secureFetch("https://provider.example/v1/responses")).rejects.toMatchObject({

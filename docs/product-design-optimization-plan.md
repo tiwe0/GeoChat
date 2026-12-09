@@ -1,5 +1,8 @@
 # GeoChat Desktop Product Design Optimization Plan
 
+> [!NOTE]
+> **Archived:** This plan is retained for historical context only. It was superseded by [`DESIGN.md`](../DESIGN.md) and the React 19 / Tauri 2 (`v0.7+`) workbench architecture under `src/renderer-react/` (including fusion mode as the default canvas-first layout).
+
 Last refreshed: 2026-06-19
 
 ## Executive Summary

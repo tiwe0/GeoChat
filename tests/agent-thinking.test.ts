@@ -90,7 +90,7 @@ describe("thinking on the run ledger", () => {
   test("records what the run started with", () => {
     const record = createAgentRunLedger({
       ...base,
-      model: { provider: "deepseek", model: "deepseek-flash", apiKey: "k", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-flash", credentialRef: "cred-deepseek" },
       thinking: true,
       thinkingEffort: "extended"
     });
@@ -102,7 +102,7 @@ describe("thinking on the run ledger", () => {
   test("defaults to off, and drops an effort it does not recognise", () => {
     const record = createAgentRunLedger({
       ...base,
-      model: { provider: "deepseek", model: "deepseek-flash", apiKey: "k", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-flash", credentialRef: "cred-deepseek" },
       thinkingEffort: "medium" as never
     });
     expect(record.thinking).toBeNull();

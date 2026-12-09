@@ -1,4 +1,5 @@
 ---
+
 name: list-driven-construction
 description: 使用列表、Sequence、Zip 和 Flatten 批量生成点列、对象族、迭代图形和离散模型的技能。
 category: high-school-algebra

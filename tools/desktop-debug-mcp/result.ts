@@ -5,10 +5,10 @@ export function toolResult<T extends Record<string, unknown>>(structuredContent:
     content: [
       {
         type: "text",
-        text: JSON.stringify(structuredContent, null, 2)
-      }
+        text: JSON.stringify(structuredContent, null, 2),
+      },
     ],
-    structuredContent
+    structuredContent,
   };
 }
 
@@ -17,6 +17,6 @@ export function blockedResult(message: string, details: Record<string, unknown> 
     ok: false,
     blocked: true,
     message,
-    ...details
+    ...details,
   });
 }

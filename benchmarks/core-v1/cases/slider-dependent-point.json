@@ -15,10 +15,24 @@
     "answer": {
       "kind": "numeric",
       "expected": 16,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "slider-a",
+        "type": "numeric",
+        "label": "a",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "dependent-point-p",
+        "type": "point",
+        "label": "P",
+        "cardinality": "exactly-one"
+      }
     ]
   },
   "limits": {

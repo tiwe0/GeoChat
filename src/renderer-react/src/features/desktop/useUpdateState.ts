@@ -9,12 +9,12 @@ import {
   primaryUpdateAction,
   primaryUpdateActionBusy,
   unifiedUpdateFromParts,
-  type DesktopPrimaryUpdateAction
+  type DesktopPrimaryUpdateAction,
 } from "../../../../shared/desktop/update-state";
 import type {
   RendererAppBundleUpdateState,
   RendererUnifiedUpdateState,
-  RendererUpdateState
+  RendererUpdateState,
 } from "../../../../shared/desktop/workbench-types";
 
 const logger = createStructuredLogger("desktop.update-state");
@@ -68,15 +68,29 @@ export function useUpdateState() {
     aliveRef.current = true;
     const api = window.geochatDesktop;
     if (!api) return;
-    void api.getUpdateState().then((next) => { if (aliveRef.current) applyShell(next); }).catch((error) => {
-      logger.warn("shell_state_read_failed", "DESKTOP_UPDATE_STATE_READ_FAILED", { error });
-    });
-    void api.getAppBundleUpdateState?.().then((next) => { if (aliveRef.current) applyAppBundle(next); }).catch((error) => {
-      logger.warn("bundle_state_read_failed", "APP_BUNDLE_UPDATE_STATE_READ_FAILED", { error });
-    });
+    void api
+      .getUpdateState()
+      .then((next) => {
+        if (aliveRef.current) applyShell(next);
+      })
+      .catch((error) => {
+        logger.warn("shell_state_read_failed", "DESKTOP_UPDATE_STATE_READ_FAILED", { error });
+      });
+    void api
+      .getAppBundleUpdateState?.()
+      .then((next) => {
+        if (aliveRef.current) applyAppBundle(next);
+      })
+      .catch((error) => {
+        logger.warn("bundle_state_read_failed", "APP_BUNDLE_UPDATE_STATE_READ_FAILED", { error });
+      });
     // The shell pushes progress during download, so polling is unnecessary.
-    const unsubscribeShell = api.onUpdateState?.((next) => { if (aliveRef.current) applyShell(next); });
-    const unsubscribeAppBundle = api.onAppBundleUpdateState?.((next) => { if (aliveRef.current) applyAppBundle(next); });
+    const unsubscribeShell = api.onUpdateState?.((next) => {
+      if (aliveRef.current) applyShell(next);
+    });
+    const unsubscribeAppBundle = api.onAppBundleUpdateState?.((next) => {
+      if (aliveRef.current) applyAppBundle(next);
+    });
     return () => {
       aliveRef.current = false;
       unsubscribeShell?.();
@@ -97,20 +111,31 @@ export function useUpdateState() {
       // A failed action leaves the last known state in place and reports the
       // failure, rather than resetting to idle and hiding that a version is
       // still waiting to be installed.
-      setUnified((current) => ({ ...current, status: "error", recommendation: "error", message, error: message, errorCode: "unknown" }));
+      setUnified((current) => ({
+        ...current,
+        status: "error",
+        recommendation: "error",
+        message,
+        error: message,
+        errorCode: "unknown",
+      }));
     } finally {
       if (aliveRef.current) setBusy(false);
     }
   }, []);
 
-  const check = useCallback(() => run(async (api) => {
-    if (api.checkAllUpdates) {
-      applyUnified(await api.checkAllUpdates());
-      return;
-    }
-    applyShell(await api.checkForUpdates());
-    if (api.checkAppBundleUpdate) applyAppBundle(await api.checkAppBundleUpdate());
-  }), [applyAppBundle, applyShell, applyUnified, run]);
+  const check = useCallback(
+    () =>
+      run(async (api) => {
+        if (api.checkAllUpdates) {
+          applyUnified(await api.checkAllUpdates());
+          return;
+        }
+        applyShell(await api.checkForUpdates());
+        if (api.checkAppBundleUpdate) applyAppBundle(await api.checkAppBundleUpdate());
+      }),
+    [applyAppBundle, applyShell, applyUnified, run],
+  );
 
   const action = primaryUpdateAction({ updateState: shell, appBundleUpdateState: appBundle });
   const actionBusy = primaryUpdateActionBusy({
@@ -119,7 +144,7 @@ export function useUpdateState() {
     appBundleUpdateBusy: busy,
     unifiedUpdateState: unified,
     updateState: shell,
-    appBundleUpdateState: appBundle
+    appBundleUpdateState: appBundle,
   });
 
   const runPrimaryAction = useCallback(() => {
@@ -144,6 +169,6 @@ export function useUpdateState() {
     action: action satisfies DesktopPrimaryUpdateAction,
     actionBusy,
     check,
-    runPrimaryAction
+    runPrimaryAction,
   };
 }

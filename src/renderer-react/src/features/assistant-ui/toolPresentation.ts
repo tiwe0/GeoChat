@@ -17,10 +17,7 @@ export function isGeoChatDisplayToolName(toolName: string) {
   return GEOCHAT_DISPLAY_TOOLS.has(toolName);
 }
 
-export function assistantUiToolStatus(
-  status: ToolCallMessagePartStatus,
-  isError = false,
-) {
+export function assistantUiToolStatus(status: ToolCallMessagePartStatus, isError = false) {
   if (isError || status.type === "incomplete") return "failed" as const;
   if (status.type === "running" || status.type === "requires-action") return "running" as const;
   return "done" as const;
@@ -44,9 +41,7 @@ function sanitizeToolValue(value: unknown, depth = 0): unknown {
       .slice(0, 30)
       .map(([key, item]) => [
         key,
-        /(?:base64|imageData|fileData|binary|bytes)/i.test(key)
-          ? REDACTED_VALUE
-          : sanitizeToolValue(item, depth + 1),
+        /(?:base64|imageData|fileData|binary|bytes)/i.test(key) ? REDACTED_VALUE : sanitizeToolValue(item, depth + 1),
       ]),
   );
 }
@@ -54,9 +49,7 @@ function sanitizeToolValue(value: unknown, depth = 0): unknown {
 export function formatToolPayload(value: unknown, maxLength = 4_000) {
   if (value === undefined) return "";
   try {
-    const formatted = typeof value === "string"
-      ? value
-      : JSON.stringify(sanitizeToolValue(value), null, 2);
+    const formatted = typeof value === "string" ? value : JSON.stringify(sanitizeToolValue(value), null, 2);
     return formatted.length > maxLength ? `${formatted.slice(0, maxLength)}\n…` : formatted;
   } catch (caughtError) {
     logger.debug("payload_format_failed", "ASSISTANT_TOOL_PAYLOAD_FORMAT_FAILED", { error: caughtError });

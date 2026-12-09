@@ -26,7 +26,9 @@ export async function loadDesktopRuntime() {
     runtime = await api.getRuntimeInfo();
     loadError = null;
     logger.info("runtime_loaded", "DESKTOP_RUNTIME_LOADED");
-    logger.debug("backend_origin_resolved", "DESKTOP_BACKEND_ORIGIN_RESOLVED", { origin: new URL(runtime.backendBaseUrl).origin });
+    logger.debug("backend_origin_resolved", "DESKTOP_BACKEND_ORIGIN_RESOLVED", {
+      origin: new URL(runtime.backendBaseUrl).origin,
+    });
   } catch (error) {
     logger.error("runtime_load_failed", "DESKTOP_RUNTIME_LOAD_FAILED", { error });
     runtime = null;
@@ -72,8 +74,6 @@ export function backendOrigin() {
  * is correct: a browser-only dev run talks to a backend started without one.
  */
 export function backendAuthToken() {
-  const token = runtime?.backendAuth.status === "authorized"
-    ? runtime.backendAuth.token.trim()
-    : undefined;
+  const token = runtime?.backendAuth.status === "authorized" ? runtime.backendAuth.token.trim() : undefined;
   return token ? token : null;
 }

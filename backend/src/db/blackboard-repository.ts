@@ -4,7 +4,7 @@ import {
   type BlackboardEntry,
   type BlackboardPatchResult,
   type PatchBlackboardArgs,
-  type ReadBlackboardArgs
+  type ReadBlackboardArgs,
 } from "@geochat-ai/app/blackboard";
 import type { GeoChatDatabaseRuntimeConfig } from "./runtime";
 import type { createDatabase } from "./client";
@@ -18,11 +18,14 @@ export type BlackboardRepository = {
   patchEntries(
     conversationId: string,
     args: PatchBlackboardArgs,
-    context: { runId: string; toolCallId: string }
+    context: { runId: string; toolCallId: string },
   ): Promise<BlackboardPatchResult>;
 };
 
-export function createBlackboardRepository(config: GeoChatDatabaseRuntimeConfig, sqliteDb: SqliteDatabase): BlackboardRepository {
+export function createBlackboardRepository(
+  config: GeoChatDatabaseRuntimeConfig,
+  sqliteDb: SqliteDatabase,
+): BlackboardRepository {
   void config;
   return createSqliteBlackboardRepository(sqliteDb);
 }
@@ -33,23 +36,24 @@ function createSqliteBlackboardRepository(db: SqliteDatabase): BlackboardReposit
       const categories = (args.categories ?? []).filter(isBlackboardCategory);
       const limit = blackboardLimit(args.limit);
       const includeArchived = args.includeArchived === true;
-      const whereClause = categories.length && !includeArchived
-        ? and(
-            eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-            eq(sqliteConversationBlackboardEntries.status, "active"),
-            inArray(sqliteConversationBlackboardEntries.category, categories)
-          )
-        : categories.length
+      const whereClause =
+        categories.length && !includeArchived
           ? and(
               eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-              inArray(sqliteConversationBlackboardEntries.category, categories)
+              eq(sqliteConversationBlackboardEntries.status, "active"),
+              inArray(sqliteConversationBlackboardEntries.category, categories),
             )
-          : includeArchived
-            ? eq(sqliteConversationBlackboardEntries.conversationId, conversationId)
-            : and(
+          : categories.length
+            ? and(
                 eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-                eq(sqliteConversationBlackboardEntries.status, "active")
-              );
+                inArray(sqliteConversationBlackboardEntries.category, categories),
+              )
+            : includeArchived
+              ? eq(sqliteConversationBlackboardEntries.conversationId, conversationId)
+              : and(
+                  eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
+                  eq(sqliteConversationBlackboardEntries.status, "active"),
+                );
 
       return db
         .select()
@@ -67,7 +71,10 @@ function createSqliteBlackboardRepository(db: SqliteDatabase): BlackboardReposit
       db.transaction((tx) => {
         for (const op of args.ops) {
           const key = normalizeBlackboardKey(op.key);
-          const reason = normalizeBlackboardText(op.reason ?? args.reason ?? "Agent marked this memory as important.", 360);
+          const reason = normalizeBlackboardText(
+            op.reason ?? args.reason ?? "Agent marked this memory as important.",
+            360,
+          );
           const now = new Date();
           if (op.op === "archive") {
             tx.update(sqliteConversationBlackboardEntries)
@@ -78,9 +85,14 @@ function createSqliteBlackboardRepository(db: SqliteDatabase): BlackboardReposit
                 archivedAt: now,
                 sourceRunId: op.sourceRunId?.trim() || context.runId,
                 sourceToolCallId: op.sourceToolCallId?.trim() || context.toolCallId,
-                sourceMessageId: op.sourceMessageId?.trim() || null
+                sourceMessageId: op.sourceMessageId?.trim() || null,
               })
-              .where(and(eq(sqliteConversationBlackboardEntries.conversationId, conversationId), eq(sqliteConversationBlackboardEntries.key, key)))
+              .where(
+                and(
+                  eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
+                  eq(sqliteConversationBlackboardEntries.key, key),
+                ),
+              )
               .run();
             changed += 1;
             archived += 1;
@@ -96,15 +108,15 @@ function createSqliteBlackboardRepository(db: SqliteDatabase): BlackboardReposit
               ...upsert,
               createdAt: now,
               updatedAt: now,
-              archivedAt: null
+              archivedAt: null,
             })
             .onConflictDoUpdate({
               target: [sqliteConversationBlackboardEntries.conversationId, sqliteConversationBlackboardEntries.key],
               set: {
                 ...upsert,
                 updatedAt: now,
-                archivedAt: null
-              }
+                archivedAt: null,
+              },
             })
             .run();
           changed += 1;
@@ -113,9 +125,9 @@ function createSqliteBlackboardRepository(db: SqliteDatabase): BlackboardReposit
       return {
         entries: await listSqliteBlackboardEntries(db, conversationId, { includeArchived: false, limit: 30 }),
         changed,
-        archived
+        archived,
       };
-    }
+    },
   };
 }
 
@@ -123,23 +135,24 @@ function listSqliteBlackboardEntries(db: SqliteDatabase, conversationId: string,
   const categories = (args.categories ?? []).filter(isBlackboardCategory);
   const limit = blackboardLimit(args.limit);
   const includeArchived = args.includeArchived === true;
-  const whereClause = categories.length && !includeArchived
-    ? and(
-        eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-        eq(sqliteConversationBlackboardEntries.status, "active"),
-        inArray(sqliteConversationBlackboardEntries.category, categories)
-      )
-    : categories.length
+  const whereClause =
+    categories.length && !includeArchived
       ? and(
           eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-          inArray(sqliteConversationBlackboardEntries.category, categories)
+          eq(sqliteConversationBlackboardEntries.status, "active"),
+          inArray(sqliteConversationBlackboardEntries.category, categories),
         )
-      : includeArchived
-        ? eq(sqliteConversationBlackboardEntries.conversationId, conversationId)
-        : and(
+      : categories.length
+        ? and(
             eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
-            eq(sqliteConversationBlackboardEntries.status, "active")
-          );
+            inArray(sqliteConversationBlackboardEntries.category, categories),
+          )
+        : includeArchived
+          ? eq(sqliteConversationBlackboardEntries.conversationId, conversationId)
+          : and(
+              eq(sqliteConversationBlackboardEntries.conversationId, conversationId),
+              eq(sqliteConversationBlackboardEntries.status, "active"),
+            );
 
   return db
     .select()
@@ -157,20 +170,23 @@ function blackboardLimit(value: unknown) {
 }
 
 function validateBlackboardPatchArgs(args: PatchBlackboardArgs) {
-  if (!Array.isArray(args.ops) || args.ops.length === 0) throw new Error("patchBlackboard requires at least one operation.");
+  if (!Array.isArray(args.ops) || args.ops.length === 0)
+    throw new Error("patchBlackboard requires at least one operation.");
   if (args.ops.length > 8) throw new Error("patchBlackboard accepts at most 8 operations per call.");
 }
 
 function normalizedBlackboardUpsert(
   op: PatchBlackboardArgs["ops"][number],
   fallbackReason: string | null | undefined,
-  context: { runId: string; toolCallId: string }
+  context: { runId: string; toolCallId: string },
 ) {
   if (op.op !== "upsert") throw new Error(`Unsupported blackboard patch op: ${String(op.op)}`);
   const category = op.category;
   if (!isBlackboardCategory(category)) throw new Error(`Invalid blackboard category for key ${op.key}.`);
   if (category === "canvas_state") {
-    throw new Error("canvas_state is system-maintained. Call getCanvasContext/getPNGBase64 instead of writing canvas_state manually.");
+    throw new Error(
+      "canvas_state is system-maintained. Call getCanvasContext/getPNGBase64 instead of writing canvas_state manually.",
+    );
   }
   const value = normalizeBlackboardText(op.value ?? "", 2_000);
   if (!value) throw new Error(`patchBlackboard upsert value is required for key ${op.key}.`);
@@ -182,12 +198,17 @@ function normalizedBlackboardUpsert(
     reason: normalizeBlackboardText(op.reason ?? fallbackReason ?? "Agent marked this memory as important.", 360),
     sourceMessageId: op.sourceMessageId?.trim() || null,
     sourceToolCallId: op.sourceToolCallId?.trim() || context.toolCallId,
-    sourceRunId: op.sourceRunId?.trim() || context.runId
+    sourceRunId: op.sourceRunId?.trim() || context.runId,
   };
 }
 
 function normalizeBlackboardKey(value: string) {
-  const key = value.trim().toLowerCase().replace(/[^a-z0-9_.:-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 96);
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.:-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 96);
   if (!key) throw new Error("Blackboard key is required.");
   return key;
 }
@@ -217,6 +238,6 @@ function blackboardEntryFromRow(row: BlackboardEntryRow): BlackboardEntry {
     sourceRunId: row.sourceRunId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    archivedAt: row.archivedAt?.toISOString() ?? null
+    archivedAt: row.archivedAt?.toISOString() ?? null,
   };
 }

@@ -1,4 +1,5 @@
 ---
+
 name: exponential-log-transform
 description: 指数对数函数图像变换、定义域、单调性和交点比较的二级技能。
 category: high-school-functions

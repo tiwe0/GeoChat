@@ -6,13 +6,13 @@ function createAssistantRuntimeThreadId(conversationId?: string | null) {
 }
 
 export function useAssistantSessionState() {
-  const [controller] = useState(() => new AssistantSessionController({
-    threadIdFactory: createAssistantRuntimeThreadId,
-  }));
-  const subscribe = useCallback(
-    (notify: () => void) => controller.subscribe(() => notify()),
-    [controller],
+  const [controller] = useState(
+    () =>
+      new AssistantSessionController({
+        threadIdFactory: createAssistantRuntimeThreadId,
+      }),
   );
+  const subscribe = useCallback((notify: () => void) => controller.subscribe(() => notify()), [controller]);
   const getSnapshot = useCallback(() => controller.getSnapshot(), [controller]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   return { controller, snapshot };

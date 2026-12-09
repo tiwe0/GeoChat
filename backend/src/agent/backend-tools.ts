@@ -10,8 +10,9 @@ import {
   type LoadSkillArgs,
   type SearchGeoGebraCommandsArgs,
   type SearchSkillsArgs,
-  type ToolExecutionResult
+  type ToolExecutionResult,
 } from "@geochat-ai/app/functioncalls";
+import { GEOGEBRA_SCRIPT_EXECUTION_RISK_TAG, isScriptExecutionRiskCommand } from "@geochat-ai/app/geogebra-commands";
 import {
   compileGeometryPlanToExecuteArgs,
   compileGeometryPlanToGeoGebra,
@@ -28,7 +29,7 @@ import type {
   BlackboardEntry,
   BlackboardPatchResult,
   PatchBlackboardArgs,
-  ReadBlackboardArgs
+  ReadBlackboardArgs,
 } from "@geochat-ai/app/blackboard";
 import {
   activateAgentSkill,
@@ -36,7 +37,7 @@ import {
   filterListedAgentSkills,
   listAvailableAgentSkills,
   searchAvailableAgentSkills,
-  type AgentSkillSummary
+  type AgentSkillSummary,
 } from "./skills";
 import { searchCurriculum } from "./curriculum";
 
@@ -51,7 +52,7 @@ export type BackendToolExecutionContext = {
   readBlackboard: (args: ReadBlackboardArgs) => BlackboardEntry[] | Promise<BlackboardEntry[]>;
   patchBlackboard: (
     args: PatchBlackboardArgs,
-    context: { runId: string; toolCallId: string }
+    context: { runId: string; toolCallId: string },
   ) => BlackboardPatchResult | Promise<BlackboardPatchResult>;
 };
 
@@ -69,7 +70,7 @@ export function canExecuteBackendToolRequest(request: BackendToolRequest) {
 export async function executeBackendToolRequest(
   request: BackendToolRequest,
   context: BackendToolExecutionContext,
-  startedAt = new Date().toISOString()
+  startedAt = new Date().toISOString(),
 ): Promise<AgentRunToolRecord> {
   if (!canExecuteBackendToolRequest(request)) {
     throw new Error(`Backend executor does not support tool: ${request.toolName}`);
@@ -88,21 +89,29 @@ export async function executeBackendToolRequest(
     error: null,
     startedAt,
     completedAt,
-    durationMs: Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime())
+    durationMs: Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime()),
   };
 }
 
 async function executeBackendToolResult(request: BackendToolRequest, context: BackendToolExecutionContext) {
   if (request.toolName === "searchGeoGebraCommands") {
     const args = request.args as SearchGeoGebraCommandsArgs;
-    return okBackendToolResult(searchGeoGebraCommandReference(args.query, args.topN ?? 8, context.locale, {
+    const requestedTopN = args.topN ?? 8;
+    const candidates = searchGeoGebraCommandReference(args.query, Math.min(12, requestedTopN + 4), context.locale, {
       tags: args.tags ?? [],
-      tagMatch: args.tagMatch ?? "any"
-    }), {
+      tagMatch: args.tagMatch ?? "any",
+    })
+      .filter(
+        (entry) =>
+          !isScriptExecutionRiskCommand(entry.command) &&
+          !entry.tags.some((tag) => tag.toLowerCase() === GEOGEBRA_SCRIPT_EXECUTION_RISK_TAG),
+      )
+      .slice(0, requestedTopN);
+    return okBackendToolResult(candidates, {
       source: "backend-command-reference",
       query: args.query,
       tags: args.tags ?? [],
-      tagMatch: args.tagMatch ?? "any"
+      tagMatch: args.tagMatch ?? "any",
     });
   }
   if (request.toolName === "readBlackboard") {
@@ -110,13 +119,13 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
     return okBackendToolResult(
       {
         conversationId: context.conversationId,
-        entries: await context.readBlackboard(args)
+        entries: await context.readBlackboard(args),
       },
       {
         source: "backend-blackboard",
         operation: "read",
-        conversationId: context.conversationId
-      }
+        conversationId: context.conversationId,
+      },
     );
   }
   if (request.toolName === "patchBlackboard") {
@@ -129,28 +138,28 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
           entries: [],
           changed: 0,
           archived: 0,
-          ignoredOps: sanitized.ignoredOps
+          ignoredOps: sanitized.ignoredOps,
         },
         {
           source: "backend-blackboard",
           operation: "patch",
           conversationId: context.conversationId,
-          warning: "ignored-system-maintained-blackboard-ops"
-        }
+          warning: "ignored-system-maintained-blackboard-ops",
+        },
       );
     }
     return okBackendToolResult(
       {
         conversationId: context.conversationId,
         ...(await context.patchBlackboard(sanitized.args, { runId: context.runId, toolCallId: request.toolCallId })),
-        ignoredOps: sanitized.ignoredOps
+        ignoredOps: sanitized.ignoredOps,
       },
       {
         source: "backend-blackboard",
         operation: "patch",
         conversationId: context.conversationId,
-        ...(sanitized.ignoredOps > 0 ? { warning: "ignored-system-maintained-blackboard-ops" } : {})
-      }
+        ...(sanitized.ignoredOps > 0 ? { warning: "ignored-system-maintained-blackboard-ops" } : {}),
+      },
     );
   }
   if (request.toolName === "listSkills") {
@@ -162,14 +171,14 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
         count: skills.length,
         filters: {
           category: args.category ?? null,
-          source: args.source ?? null
-        }
+          source: args.source ?? null,
+        },
       },
       {
         source: "backend-agent-skill",
         operation: "list",
-        count: skills.length
-      }
+        count: skills.length,
+      },
     );
   }
   if (request.toolName === "searchSkills") {
@@ -179,14 +188,14 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
       {
         query: args.query,
         matches,
-        count: matches.length
+        count: matches.length,
       },
       {
         source: "backend-agent-skill",
         operation: "search",
         query: args.query,
-        count: matches.length
-      }
+        count: matches.length,
+      },
     );
   }
   if (request.toolName === "loadSkill") {
@@ -195,7 +204,7 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
     return okBackendToolResult(skill, {
       source: "backend-agent-skill",
       operation: "load",
-      name: skill.name
+      name: skill.name,
     });
   }
   if (request.toolName === "createGeometryPlan") {
@@ -206,7 +215,7 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
     const inputNormalization = normalizeConstructionRecipeInputs({
       recipeId: args.recipeId,
       inputs: args.inputs,
-      sourceText: args.sourceText ?? args.reason ?? ""
+      sourceText: args.sourceText ?? args.reason ?? "",
     });
     const plan = createGeometryPlanFromRecipe(args.recipeId, inputNormalization.inputs, context.locale);
     return okBackendToolResult(
@@ -214,14 +223,14 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
         plan,
         compilation: compileGeometryPlanToGeoGebra(plan),
         executeArgs: compileGeometryPlanToExecuteArgs(plan, context.locale),
-        inputNormalization
+        inputNormalization,
       },
       {
         source: "backend-geometry-plan",
         recipeId: args.recipeId,
         extractedFields: inputNormalization.extractedFields,
-        missingRequiredInputs: inputNormalization.missingRequiredInputs
-      }
+        missingRequiredInputs: inputNormalization.missingRequiredInputs,
+      },
     );
   }
   if (request.toolName === "executeAdvancedDrawingCommand") {
@@ -240,15 +249,15 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
         enabledAdvancedTools: [...enabled].sort(),
         nextTool: {
           toolName: "executeGeoGebraCommands",
-          args: compilation.executeArgs
-        }
+          args: compilation.executeArgs,
+        },
       },
       {
         source: "backend-advanced-drawing-command",
         operation: "compile",
         name: args.name,
-        expectedObjects: compilation.expectedObjects
-      }
+        expectedObjects: compilation.expectedObjects,
+      },
     );
   }
   if (
@@ -263,7 +272,7 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
     }
     return okBackendToolResult(request.args as FunctionCallArgsByName[typeof request.toolName], {
       source: "backend-display-card",
-      ...(request.toolName === "showSelectedElements" ? { selectionValidated: true } : {})
+      ...(request.toolName === "showSelectedElements" ? { selectionValidated: true } : {}),
     });
   }
   throw new Error(`Backend executor does not support tool: ${request.toolName}`);
@@ -271,7 +280,7 @@ async function executeBackendToolResult(request: BackendToolRequest, context: Ba
 
 function validateSelectedElementsCard(
   args: FunctionCallArgsByName["showSelectedElements"],
-  toolHistory: readonly AgentRunToolRecord[] | undefined
+  toolHistory: readonly AgentRunToolRecord[] | undefined,
 ) {
   const latestContext = [...(toolHistory ?? [])]
     .reverse()
@@ -286,7 +295,9 @@ function validateSelectedElementsCard(
   }
 }
 
-function extractCanvasContext(tool: AgentRunToolRecord): { selectedObjects: string[]; selection_status?: string } | undefined {
+function extractCanvasContext(
+  tool: AgentRunToolRecord,
+): { selectedObjects: string[]; selection_status?: string } | undefined {
   const result = tool.result;
   if (!result || typeof result !== "object" || Array.isArray(result)) return undefined;
   const payload = result as Record<string, unknown>;
@@ -294,26 +305,33 @@ function extractCanvasContext(tool: AgentRunToolRecord): { selectedObjects: stri
   for (const candidate of candidates) {
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
     const value = candidate as Record<string, unknown>;
-    if (!Array.isArray(value.selectedObjects) || !value.selectedObjects.every((item) => typeof item === "string")) continue;
-    return { selectedObjects: value.selectedObjects, selection_status: typeof value.selection_status === "string" ? value.selection_status : undefined };
+    if (!Array.isArray(value.selectedObjects) || !value.selectedObjects.every((item) => typeof item === "string"))
+      continue;
+    return {
+      selectedObjects: value.selectedObjects,
+      selection_status: typeof value.selection_status === "string" ? value.selection_status : undefined,
+    };
   }
   return undefined;
 }
 
-async function enabledAdvancedDrawingToolNames(context: BackendToolExecutionContext): Promise<Set<AdvancedDrawingToolName>> {
-  const explicit = context.enabledAdvancedTools?.filter(isAdvancedDrawingToolName) ?? [];
-  if (explicit.length) return new Set(explicit);
+async function enabledAdvancedDrawingToolNames(
+  context: BackendToolExecutionContext,
+): Promise<Set<AdvancedDrawingToolName>> {
+  if (Array.isArray(context.enabledAdvancedTools)) {
+    return new Set(context.enabledAdvancedTools.filter(isAdvancedDrawingToolName));
+  }
   if (!context.prompt?.trim()) return new Set();
   const skills = filterBusinessReadyAgentSkills(await listAvailableAgentSkills());
   const byName = new Map(skills.map((skill) => [skill.name.toLowerCase(), skill]));
   const curriculumSkillNames = searchCurriculum({ query: context.prompt, limit: 5 }).flatMap((node) => node.skillIds);
   const searched = await searchAvailableAgentSkills({
     query: [context.prompt, ...curriculumSkillNames].join("\n"),
-    limit: 12
+    limit: 12,
   });
   const activeSkillNames = new Set([
     ...curriculumSkillNames.map((name) => name.toLowerCase()),
-    ...searched.map((skill) => skill.name.toLowerCase())
+    ...searched.map((skill) => skill.name.toLowerCase()),
   ]);
   const enabled = new Set<AdvancedDrawingToolName>();
   for (const skillName of activeSkillNames) {
@@ -341,7 +359,7 @@ function advancedSkillMatchesPrompt(skill: AgentSkillSummary, normalizedPrompt: 
     skill.parent ?? "",
     ...skill.tags,
     ...skill.recipes,
-    ...skill.advancedTools
+    ...skill.advancedTools,
   ]
     .map(normalizeAdvancedToolSearchText)
     .filter((text) => text.length >= 2);
@@ -349,9 +367,7 @@ function advancedSkillMatchesPrompt(skill: AgentSkillSummary, normalizedPrompt: 
 }
 
 function normalizeAdvancedToolSearchText(value: string | null | undefined): string {
-  return (value ?? "")
-    .toLowerCase()
-    .replace(/[\s,，。.:：;；、/\\()[\]{}"'`“”‘’_-]+/g, "");
+  return (value ?? "").toLowerCase().replace(/[\s,，。.:：;；、/\\()[\]{}"'`“”‘’_-]+/g, "");
 }
 
 function okBackendToolResult(result: unknown, clientMeta: Record<string, unknown>): ToolExecutionResult {
@@ -359,7 +375,7 @@ function okBackendToolResult(result: unknown, clientMeta: Record<string, unknown
     ok: true,
     results: [],
     result,
-    clientMeta
+    clientMeta,
   };
 }
 
@@ -367,6 +383,6 @@ function sanitizePatchBlackboardArgs(args: PatchBlackboardArgs): { args: PatchBl
   const ops = args.ops.filter((op) => op.category !== "canvas_state");
   return {
     args: { ...args, ops },
-    ignoredOps: args.ops.length - ops.length
+    ignoredOps: args.ops.length - ops.length,
   };
 }

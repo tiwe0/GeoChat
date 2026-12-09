@@ -101,7 +101,7 @@ describe("backend HTTP route access catalog", () => {
     for (const [method, path] of invalidPathCases) {
       const response = await rawHandleRequest(new Request(`http://127.0.0.1:17365${path}`, { method }));
       expect(response.status, `${method} ${path}`).toBe(400);
-      if (method !== "HEAD") {
+      if ((method as string) !== "HEAD") {
         expect(await response.json()).toEqual({
           error: "invalid_path",
           message: "The request path is not valid."

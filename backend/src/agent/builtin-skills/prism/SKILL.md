@@ -1,10 +1,12 @@
 ---
+
 name: prism
 description: 棱柱、长方体、正方体相关的顶点、棱、面、截面和展开关系技能。
 category: high-school-solid-geometry
 maturity: default
 tags: [棱柱, 长方体, 正方体, 截面, 面角, 体积]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showSolutionSteps, showTeachingHint, setPerspective]
+advancedTools: [drawTriangularPrismSkeleton]
 ---
 
 # 棱柱

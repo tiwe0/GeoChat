@@ -4,6 +4,7 @@ import {
   type FunctionCallArgsByName,
   type FunctionCallToolName,
 } from "@geochat-ai/app/functioncalls";
+import { validateGeoGebraCommandRisk } from "@geochat-ai/app/geogebra-commands";
 import {
   findForbiddenFixedAxisObjectCommands,
   findForbiddenTwoDimensionalStyleCommands,
@@ -19,6 +20,7 @@ import {
 export type NativeToolPolicyContext = {
   prompt: string;
   locale?: "zh-CN" | "en-US" | null;
+  activeSkillNames?: readonly string[];
 };
 
 export function validateNativeToolInput<TToolName extends FunctionCallToolName>(
@@ -36,6 +38,16 @@ export function validateNativeToolInput<TToolName extends FunctionCallToolName>(
     return { success: true, value };
   }
 
+  const commands = (value as ExecuteGeoGebraCommandsArgs).commands;
+  try {
+    validateGeoGebraCommandRisk(commands);
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error : new TypeError(String(error)),
+    };
+  }
+
   const fixedAxisViolations = findForbiddenFixedAxisObjectCommands(value);
   if (fixedAxisViolations.length) {
     return {
@@ -43,7 +55,16 @@ export function validateNativeToolInput<TToolName extends FunctionCallToolName>(
       error: new TypeError(fixedAxisObjectPolicyMessage(fixedAxisViolations, context.locale)),
     };
   }
-  const batchViolations = findGeoGebraCommandBatchPolicyViolations(value);
+  const styleViolations = findForbiddenTwoDimensionalStyleCommands(value, { userPrompt: context.prompt });
+  if (commands.length > 0 && styleViolations.length >= commands.length) {
+    return {
+      success: false,
+      error: new TypeError(twoDimensionalStylePolicyMessage(styleViolations, context.locale)),
+    };
+  }
+  const batchViolations = findGeoGebraCommandBatchPolicyViolations(value, {
+    activeSkillNames: context.activeSkillNames,
+  });
   if (batchViolations.length) {
     return {
       success: false,
@@ -59,7 +80,10 @@ export function refineNativeToolInput<TToolName extends FunctionCallToolName>(
   context: NativeToolPolicyContext,
 ): FunctionCallArgsByName[TToolName] {
   if (toolName !== "executeGeoGebraCommands") return value;
-  return refineExecuteGeoGebraCommands(value as ExecuteGeoGebraCommandsArgs, context) as FunctionCallArgsByName[TToolName];
+  return refineExecuteGeoGebraCommands(
+    value as ExecuteGeoGebraCommandsArgs,
+    context,
+  ) as FunctionCallArgsByName[TToolName];
 }
 
 export function refineExecuteGeoGebraCommands(
@@ -72,9 +96,20 @@ export function refineExecuteGeoGebraCommands(
   const forbiddenViewportCommands = new Set(viewportViolations.map((violation) => violation.command));
   const commands = value.commands
     .filter((command) => !forbiddenStyleCommands.has(command))
-    .map((command) => forbiddenViewportCommands.has(command) ? repairViewportScaleCommand(command) ?? command : command);
+    .map((command) =>
+      forbiddenViewportCommands.has(command) ? (repairViewportScaleCommand(command) ?? command) : command,
+    );
 
-  if (commands.length === value.commands.length && commands.every((command, index) => command === value.commands[index])) {
+  // Never refine a batch down to an empty commands array; return unrefined input
+  // so validation rejects or repairs the call cleanly.
+  if (commands.length === 0) {
+    return value;
+  }
+
+  if (
+    commands.length === value.commands.length &&
+    commands.every((command, index) => command === value.commands[index])
+  ) {
     return value;
   }
 

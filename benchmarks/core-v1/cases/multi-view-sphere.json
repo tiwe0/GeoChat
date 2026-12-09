@@ -15,10 +15,29 @@
     "answer": {
       "kind": "numeric",
       "expected": 2,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "center-o",
+        "type": "point3d",
+        "label": "O",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "surface-point-a",
+        "type": "point3d",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "sphere-quadric",
+        "type": "quadric",
+        "cardinality": "at-least-one"
+      }
     ]
   },
   "limits": {

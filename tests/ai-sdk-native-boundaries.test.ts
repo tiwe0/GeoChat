@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { MockLanguageModelV3 } from "ai/test";
-import type { AgentModelConfig, AgentRunLedgerRecord, FunctionCallToolName } from "@geochat-ai/app";
+import type { AgentRunLedgerRecord, FunctionCallToolName } from "@geochat-ai/app";
+import type { AgentModelConfig } from "@geochat-ai/app/models";
 import { activeNativeToolNames, countVerifiedCanvasMutationCycles, nativeConvergenceInstruction } from "../backend/src/agent/native-chat";
 import { createBackendLanguageModel } from "../backend/src/agent/ai-sdk-models";
 import { selectAgentSkillsForRun } from "../backend/src/agent/skill-selector";
@@ -83,7 +84,9 @@ describe("AI SDK native integration boundaries", () => {
       tools: [],
       prompt: "画出函数与 x 轴的交点。",
     });
-    const schema = tools.executeGeoGebraCommands.inputSchema;
+    const schema = tools.executeGeoGebraCommands.inputSchema as {
+      validate?: (value: unknown) => Promise<{ success: true } | { success: false; error: Error }>;
+    };
     const invalid = await schema.validate?.({ commands: ["xAxis = 0.5"] });
     expect(invalid?.success).toBe(false);
     if (invalid && !invalid.success) expect(invalid.error.message).toContain("内置固定坐标轴");
@@ -116,7 +119,7 @@ describe("AI SDK native integration boundaries", () => {
     }, { prompt: "画点", locale: "zh-CN" })).toMatchObject({ success: false });
   });
 
-  test.each([
+  const providerRegistryCases: Array<[AgentModelConfig, string]> = [
     [{ provider: "openai", model: "gpt-5.1", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907" }, "openai.responses"],
     [{ provider: "openrouter", model: "openai/gpt-5.1", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907" }, "openrouter"],
     [{ provider: "qwen", model: "qwen-max", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907" }, "alibaba.chat"],
@@ -124,7 +127,9 @@ describe("AI SDK native integration boundaries", () => {
     [{ provider: "google", model: "gemini-2.5-pro", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907" }, "google.generative-ai"],
     [{ provider: "deepseek", model: "deepseek-chat", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907" }, "deepseek.chat"],
     [{ provider: "custom", model: "private-model", credentialRef: "9db97593-5568-40fa-b800-8d0febc67907", protocol: "openai-compatible" }, "openai.chat"],
-  ] satisfies Array<[AgentModelConfig, string]>) (
+  ];
+
+  test.each(providerRegistryCases)(
     "resolves $provider through an AI SDK provider registry",
     async (config, expectedProvider) => {
       const protocol = config.protocol ?? (config.provider === "anthropic" ? "anthropic" : config.provider === "google" ? "google" : "openai-compatible");
@@ -137,6 +142,8 @@ describe("AI SDK native integration boundaries", () => {
           canonicalBaseUrl: config.provider === "custom" ? "https://example.invalid/v1" : `https://${config.provider}.example/v1`,
         }),
       });
+      expect(typeof model).toBe("object");
+      if (typeof model === "string") throw new Error("Expected resolved language model object");
       expect(model.modelId).toBe(config.model);
       expect(model.provider).toBe(expectedProvider);
     },
@@ -179,6 +186,7 @@ describe("AI SDK native integration boundaries", () => {
       } as AgentRunLedgerRecord,
       model,
       temperature: 0,
+      mode: "model",
     });
 
     expect(packet.status).toBe("not_needed");
@@ -209,6 +217,7 @@ describe("AI SDK native integration boundaries", () => {
       } as AgentRunLedgerRecord,
       model,
       temperature: 0,
+      mode: "model",
     });
 
     expect(packet).toMatchObject({

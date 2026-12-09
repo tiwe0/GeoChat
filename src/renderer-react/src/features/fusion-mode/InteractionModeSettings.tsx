@@ -15,7 +15,9 @@ export function InteractionModeSettings() {
         fullWidth
         size="small"
         value={interaction.mode}
-        onChange={(_event, value: InteractionMode | null) => { if (value) interaction.setMode(value); }}
+        onChange={(_event, value: InteractionMode | null) => {
+          if (value) interaction.setMode(value);
+        }}
         aria-label={t("settings.interactionMode")}
       >
         <ToggleButton value="window" sx={{ gap: 0.75, textTransform: "none" }}>
@@ -28,7 +30,9 @@ export function InteractionModeSettings() {
         </ToggleButton>
       </ToggleButtonGroup>
       <Typography variant="caption" color="text.secondary">
-        {interaction.mode === "fusion" ? t("settings.interactionFusionSummary") : t("settings.interactionWindowSummary")}
+        {interaction.mode === "fusion"
+          ? t("settings.interactionFusionSummary")
+          : t("settings.interactionWindowSummary")}
       </Typography>
     </Stack>
   );

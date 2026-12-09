@@ -11,7 +11,7 @@ const RECOMMENDATION_KEYS: Record<DesktopUpdateRecommendation, string> = {
   app_bundle: "settings.updateRecommendations.appBundle",
   both_shell_first: "settings.updateRecommendations.bothShellFirst",
   shell_required_for_app_bundle: "settings.updateRecommendations.shellRequiredForAppBundle",
-  error: "settings.updateRecommendations.error"
+  error: "settings.updateRecommendations.error",
 };
 
 /**
@@ -28,7 +28,9 @@ export function UpdateSection() {
     return (
       <Box component="section" className="settings-section">
         <Box className="settings-section-copy">
-          <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>{t("settings.updateTitle")}</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+            {t("settings.updateTitle")}
+          </Typography>
         </Box>
         <Box className="settings-section-controls">
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.55 }}>
@@ -45,17 +47,23 @@ export function UpdateSection() {
   const currentVersion = shell.currentVersion || "—";
   const latestVersion = shell.updateVersion ?? appBundle.bundleVersion ?? currentVersion;
   const isLatest = unified.recommendation === "none" && !failed;
-  const detail = failed ? unified.error ?? unified.message : null;
+  const detail = failed ? (unified.error ?? unified.message) : null;
 
   return (
     <Box component="section" className="settings-section">
       <Box className="settings-section-copy">
-        <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>{t("settings.updateTitle")}</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+          {t("settings.updateTitle")}
+        </Typography>
       </Box>
 
       <Box className="settings-section-controls settings-update-control">
         <Box className="settings-update-copy">
-          <Typography variant="body2" color={failed ? "error.main" : "text.primary"} sx={{ fontWeight: 600, lineHeight: 1.45 }}>
+          <Typography
+            variant="body2"
+            color={failed ? "error.main" : "text.primary"}
+            sx={{ fontWeight: 600, lineHeight: 1.45 }}
+          >
             {isLatest
               ? t("settings.updateLatest", { version: currentVersion })
               : t(RECOMMENDATION_KEYS[unified.recommendation])}
@@ -67,7 +75,9 @@ export function UpdateSection() {
                   {t("settings.updateVersionComparison", { latestVersion, currentVersion })}
                 </Typography>
               ) : detail ? (
-                <Typography variant="caption" color="error.main">{detail}</Typography>
+                <Typography variant="caption" color="error.main">
+                  {detail}
+                </Typography>
               ) : null}
 
               {downloading ? (

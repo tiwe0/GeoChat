@@ -1,9 +1,13 @@
 [package]
 name = "geochat-desktop-tauri"
-version = "0.7.0"
+version = "0.8.0"
 description = "Canvas-first AI mathematics workspace powered by GeoGebra"
 authors = ["GeoChat"]
 edition = "2021"
+
+[features]
+default = []
+installed-client-smoke = []
 
 [build-dependencies]
 tauri-build = { version = "~2.7.1", features = [] }

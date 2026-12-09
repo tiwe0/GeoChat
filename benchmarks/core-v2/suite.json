@@ -1,0 +1,941 @@
+{
+  "schemaVersion": 1,
+  "id": "geochat-core-v2",
+  "version": "2.0.0",
+  "title": "GeoChat Core Benchmark v2",
+  "description": "Expanded benchmark suite with semantic canvas object assertions covering smoke, Chinese geometry, 3D solids, dynamic animation, layout clarity, choice analysis, and error recovery.",
+  "cases": [
+    {
+      "id": "circle-radius",
+      "version": "1.0.0",
+      "path": "cases/circle-radius.json",
+      "publicTask": {
+        "title": "Circle radius",
+        "prompt": "Draw a circle centered at the origin with radius 3. Return only its radius.",
+        "tags": [
+          "circle",
+          "construction"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 3,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "origin-circle",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "line-through-points",
+      "version": "1.0.0",
+      "path": "cases/line-through-points.json",
+      "publicTask": {
+        "title": "Line through two points",
+        "prompt": "Create A=(0,1), B=(4,9), and the line through them. Return only the slope of the line.",
+        "tags": [
+          "line",
+          "slope"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 2,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "line-ab",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "segment-midpoint",
+      "version": "1.0.0",
+      "path": "cases/segment-midpoint.json",
+      "publicTask": {
+        "title": "Segment midpoint",
+        "prompt": "Create A=(-2,4), B=(6,0), and their midpoint M. Return only the x-coordinate of M.",
+        "tags": [
+          "point",
+          "midpoint"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 2,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "midpoint-m",
+            "type": "point",
+            "label": "M",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "perpendicular-bisector",
+      "version": "1.0.0",
+      "path": "cases/perpendicular-bisector.json",
+      "publicTask": {
+        "title": "Perpendicular bisector",
+        "prompt": "Create A=(-3,0), B=(5,0), and the perpendicular bisector of segment AB. Return only the x-coordinate where it crosses the x-axis.",
+        "tags": [
+          "line",
+          "perpendicular-bisector"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 1,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "perp-bisector-line",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "triangle-centroid",
+      "version": "1.0.0",
+      "path": "cases/triangle-centroid.json",
+      "publicTask": {
+        "title": "Triangle centroid",
+        "prompt": "Create triangle A=(0,0), B=(6,0), C=(0,3), and its centroid G. Return only the y-coordinate of G.",
+        "tags": [
+          "triangle",
+          "centroid"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 1,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "triangle-polygon",
+            "type": "polygon",
+            "cardinality": "at-least-one"
+          },
+          {
+            "id": "centroid-g",
+            "type": "point",
+            "label": "G",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "parabola-vertex",
+      "version": "1.0.0",
+      "path": "cases/parabola-vertex.json",
+      "publicTask": {
+        "title": "Parabola vertex",
+        "prompt": "Graph y=(x-2)^2-5 and mark its vertex V. Return only the y-coordinate of V.",
+        "tags": [
+          "function",
+          "parabola"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": -5,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "parabola-vertex-v",
+            "type": "point",
+            "label": "V",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "function-root",
+      "version": "1.0.0",
+      "path": "cases/function-root.json",
+      "publicTask": {
+        "title": "Linear function root",
+        "prompt": "Graph f(x)=3x-12 and mark its x-axis intersection. Return only the x-coordinate of the root.",
+        "tags": [
+          "function",
+          "root"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 4,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "linear-function-f",
+            "type": "function",
+            "label": "f",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "root-point",
+            "type": "point",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "line-intersection",
+      "version": "1.0.0",
+      "path": "cases/line-intersection.json",
+      "publicTask": {
+        "title": "Line intersection",
+        "prompt": "Graph y=2x+1 and y=-x+7, then mark their intersection P. Return only the x-coordinate of P.",
+        "tags": [
+          "line",
+          "intersection"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 2,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "intersection-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "circle-tangent-point",
+      "version": "1.0.0",
+      "path": "cases/circle-tangent-point.json",
+      "publicTask": {
+        "title": "Circle tangent point",
+        "prompt": "Create the circle x^2+y^2=25 and the vertical tangent line at its rightmost point T. Return only the x-coordinate of T.",
+        "tags": [
+          "circle",
+          "tangent"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 5,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "circle-object",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          },
+          {
+            "id": "tangent-point-t",
+            "type": "point",
+            "label": "T",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "tangent-line",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "regular-hexagon",
+      "version": "1.0.0",
+      "path": "cases/regular-hexagon.json",
+      "publicTask": {
+        "title": "Regular hexagon",
+        "prompt": "Create a regular hexagon with one side from A=(0,0) to B=(2,0). Return only its number of vertices.",
+        "tags": [
+          "polygon",
+          "regular-polygon"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 6,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "vertex-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "vertex-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "hexagon-polygon",
+            "type": "polygon",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "slider-dependent-point",
+      "version": "1.0.0",
+      "path": "cases/slider-dependent-point.json",
+      "publicTask": {
+        "title": "Slider dependent point",
+        "prompt": "Create a slider a from 0 to 5 with step 1, set it to 4, and create P=(a,a^2). Return only the y-coordinate of P.",
+        "tags": [
+          "slider",
+          "dependency"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 16,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "slider-a",
+            "type": "numeric",
+            "label": "a",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "dependent-point-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "multi-view-sphere",
+      "version": "1.0.0",
+      "path": "cases/multi-view-sphere.json",
+      "publicTask": {
+        "title": "3D sphere",
+        "prompt": "In the 3D view, create a sphere centered at O=(0,0,0) through A=(0,0,2). Return only the sphere radius.",
+        "tags": [
+          "3d",
+          "sphere"
+        ],
+        "difficulty": "smoke"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 2,
+          "absoluteTolerance": 1e-9
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "center-o",
+            "type": "point3d",
+            "label": "O",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "surface-point-a",
+            "type": "point3d",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "sphere-quadric",
+            "type": "quadric",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 120000,
+        "maxToolCalls": 12
+      }
+    },
+    {
+      "id": "zh-triangle-circumcircle",
+      "version": "1.0.0",
+      "path": "cases/zh-triangle-circumcircle.json",
+      "publicTask": {
+        "title": "直角三角形外接圆",
+        "prompt": "在平面直角坐标系中构造三角形 A=(0,0)、B=(6,0)、C=(0,8)，作出它的外接圆并标出外心 O。仅返回外接圆半径。",
+        "tags": [
+          "zh-CN",
+          "triangle",
+          "circle",
+          "geometry"
+        ],
+        "difficulty": "medium"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 5,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "getCanvasContext"
+        ],
+        "canvasObjects": [
+          {
+            "id": "vertex-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "vertex-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "vertex-c",
+            "type": "point",
+            "label": "C",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "circumcenter-o",
+            "type": "point",
+            "label": "O",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "circumcircle",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 180000,
+        "maxToolCalls": 16
+      }
+    },
+    {
+      "id": "zh-solid-prism-volume",
+      "version": "1.0.0",
+      "path": "cases/zh-solid-prism-volume.json",
+      "publicTask": {
+        "title": "直三棱柱体积构造",
+        "prompt": "在 3D 视图中构造底面顶点为 A=(0,0,0)、B=(4,0,0)、C=(0,3,0)，高为 5 的直三棱柱（顶面对应顶点 A1=(0,0,5)）。仅返回该三棱柱的体积。",
+        "tags": [
+          "zh-CN",
+          "3d",
+          "prism",
+          "solid-geometry"
+        ],
+        "difficulty": "medium"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 30,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "setPerspective",
+          "executeGeoGebraCommands",
+          "getCanvasContext"
+        ],
+        "canvasObjects": [
+          {
+            "id": "base-vertex-a",
+            "type": "point3d",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "top-vertex-a1",
+            "type": "point3d",
+            "label": "A1",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "prism-solid",
+            "type": "prism",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 180000,
+        "maxToolCalls": 18
+      }
+    },
+    {
+      "id": "zh-solid-tetrahedron-circumsphere",
+      "version": "1.0.0",
+      "path": "cases/zh-solid-tetrahedron-circumsphere.json",
+      "publicTask": {
+        "title": "四面体外接球心定位",
+        "prompt": "在 3D 视图中构造四面体 A=(0,0,0)、B=(2,0,0)、C=(0,4,0)、D=(0,0,6) 及其外接球，标出外接球心 O。仅返回外接球心 O 的 z 坐标。",
+        "tags": [
+          "zh-CN",
+          "3d",
+          "sphere",
+          "pyramid-circumsphere"
+        ],
+        "difficulty": "hard"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 3,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "setPerspective",
+          "executeGeoGebraCommands",
+          "getCanvasContext"
+        ],
+        "canvasObjects": [
+          {
+            "id": "circumsphere-center-o",
+            "type": "point3d",
+            "label": "O",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "circumsphere-surface",
+            "type": "quadric",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 240000,
+        "maxToolCalls": 20
+      }
+    },
+    {
+      "id": "zh-dynamic-slider-animation",
+      "version": "1.0.0",
+      "path": "cases/zh-dynamic-slider-animation.json",
+      "publicTask": {
+        "title": "单位圆单时间轴滑块动画",
+        "prompt": "构造单位圆及参数滑块 t（范围 0 到 2*pi），在圆上构造随 t 联动的动点 P=(cos(t), sin(t)) 并配置单时间轴连续动画。验证当 t=pi/2 时点 P 的 y 坐标并仅返回该数值。",
+        "tags": [
+          "zh-CN",
+          "animation",
+          "slider",
+          "trigonometry"
+        ],
+        "difficulty": "medium"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 1,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "inspectGeoGebraObjects",
+          "configureGeoGebraAnimation"
+        ],
+        "canvasObjects": [
+          {
+            "id": "timeline-slider-t",
+            "type": "numeric",
+            "label": "t",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "moving-point-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "unit-circle",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 180000,
+        "maxToolCalls": 18
+      }
+    },
+    {
+      "id": "zh-layout-text-clarity",
+      "version": "1.0.0",
+      "path": "cases/zh-layout-text-clarity.json",
+      "publicTask": {
+        "title": "二次函数标注与布局防重叠检查",
+        "prompt": "画出二次函数 f(x)=(x-1)^2-4、顶点 V 及动态说明文本，调用布局检查工具确认标签与图形清晰无重叠，仅返回顶点 V 的横坐标。",
+        "tags": [
+          "zh-CN",
+          "layout",
+          "text",
+          "visual-clarity"
+        ],
+        "difficulty": "medium"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 1,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "checkLayout"
+        ],
+        "canvasObjects": [
+          {
+            "id": "quadratic-f",
+            "type": "function",
+            "label": "f",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "vertex-v",
+            "type": "point",
+            "label": "V",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "annotation-text",
+            "type": "text",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 180000,
+        "maxToolCalls": 16
+      }
+    },
+    {
+      "id": "zh-choice-analysis-quadratic",
+      "version": "1.0.0",
+      "path": "cases/zh-choice-analysis-quadratic.json",
+      "publicTask": {
+        "title": "二次函数性质选择题逐项分析",
+        "prompt": "已知二次函数 f(x)=x^2-4x+3，画出其图像并逐项分析选项：A. 顶点为(2,1)  B. 与x轴交于(1,0)和(3,0)  C. 开口向下  D. 对称轴为x=-2。展示选择题分析并仅返回正确选项字母。",
+        "tags": [
+          "zh-CN",
+          "choice",
+          "quadratic",
+          "analysis"
+        ],
+        "difficulty": "medium"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "normalized",
+          "expected": "B",
+          "caseSensitive": false
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "showChoiceAnalysis"
+        ],
+        "canvasObjects": [
+          {
+            "id": "quadratic-f",
+            "type": "function",
+            "label": "f",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 180000,
+        "maxToolCalls": 16
+      }
+    },
+    {
+      "id": "zh-conic-parabola-focus-directrix",
+      "version": "1.0.0",
+      "path": "cases/zh-conic-parabola-focus-directrix.json",
+      "publicTask": {
+        "title": "抛物线焦点与准线等距验证",
+        "prompt": "构造抛物线 x^2=8y，标出焦点 F、准线 d 以及抛物线上一点 P=(4,2) 到焦点 F 的距离线段。仅返回点 P 到焦点 F 的距离。",
+        "tags": [
+          "zh-CN",
+          "conic",
+          "parabola",
+          "focus-directrix"
+        ],
+        "difficulty": "hard"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 4,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "getCanvasContext"
+        ],
+        "canvasObjects": [
+          {
+            "id": "focus-f",
+            "type": "point",
+            "label": "F",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "sample-point-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "directrix-d",
+            "type": "line",
+            "label": "d",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "parabola-conic",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 240000,
+        "maxToolCalls": 18
+      }
+    },
+    {
+      "id": "error-recovery-degenerate-reconstruct",
+      "version": "1.0.0",
+      "path": "cases/error-recovery-degenerate-reconstruct.json",
+      "publicTask": {
+        "title": "Degenerate circumcircle error recovery",
+        "prompt": "Construct collinear points A=(-2,0), B=(2,0), C=(4,0) and attempt their circumcircle c; inspect the undefined result, move C to (0,2) so triangle ABC is non-degenerate, reconstruct circumcircle c and center O, verify the recovered objects on the canvas, and return only the radius of c.",
+        "tags": [
+          "error-recovery",
+          "validation",
+          "circle",
+          "geometry"
+        ],
+        "difficulty": "hard"
+      },
+      "oracle": {
+        "answer": {
+          "kind": "numeric",
+          "expected": 2,
+          "absoluteTolerance": 0.000001
+        },
+        "requiredTools": [
+          "executeGeoGebraCommands",
+          "getCanvasContext",
+          "inspectGeoGebraObjects"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-c",
+            "type": "point",
+            "label": "C",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "center-o",
+            "type": "point",
+            "label": "O",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "recovered-circle-c",
+            "type": "conic",
+            "label": "c",
+            "cardinality": "exactly-one"
+          }
+        ]
+      },
+      "limits": {
+        "timeoutMs": 240000,
+        "maxToolCalls": 20
+      }
+    }
+  ],
+  "contentHash": "fnv1a64:a57f109a7ea2ae0c"
+}

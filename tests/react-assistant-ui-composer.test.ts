@@ -39,7 +39,7 @@ describe("assistant-ui GeoChat composer", () => {
     const image = new File(["x"], "a.png", { type: "image/png", lastModified: 1 });
     const first = await adapter.add({ file: image });
     await expect(adapter.add({ file: image })).rejects.toThrow("duplicate");
-    await adapter.remove(first);
+    await adapter.remove(first as never);
     const oversized = { name: "huge.png", type: "image/png", size: 10 * 1024 * 1024 + 1, lastModified: 2 } as File;
     await expect(adapter.add({ file: oversized })).rejects.toThrow("too-large");
 
@@ -49,7 +49,7 @@ describe("assistant-ui GeoChat composer", () => {
     await expect(adapter.add({
       file: new File(["x"], "overflow.png", { type: "image/png", lastModified: 9 }),
     })).rejects.toThrow("too-many");
-    await Promise.all(accepted.map((attachment) => adapter.remove(attachment)));
+    await Promise.all(accepted.map((attachment) => adapter.remove(attachment as never)));
   });
 
   test("enforces the aggregate attachment budget before accepting a file", async () => {
@@ -65,14 +65,14 @@ describe("assistant-ui GeoChat composer", () => {
       adapter.add({ file: fakeImage("2.png", 8 * 1024 * 1024) }),
     ]);
     await expect(adapter.add({ file: fakeImage("3.png", 5 * 1024 * 1024) })).rejects.toThrow("total-too-large");
-    await Promise.all(pending.map((attachment) => adapter.remove(attachment)));
+    await Promise.all(pending.map((attachment) => adapter.remove(attachment as never)));
   });
 
   test("converts accepted images to complete assistant-ui content and releases the reservation", async () => {
     const adapter = createGeoChatAttachmentAdapter();
     const file = new File([new Uint8Array([1, 2, 3])], "image.png", { type: "image/png" });
     const pending = await adapter.add({ file });
-    const complete = await adapter.send(pending);
+    const complete = await adapter.send(pending as never);
     expect(complete.status.type).toBe("complete");
     expect(complete.content[0]).toMatchObject({ type: "image", filename: "image.png" });
     expect((complete.content[0] as { image: string }).image).toStartWith("data:image/png;base64,");

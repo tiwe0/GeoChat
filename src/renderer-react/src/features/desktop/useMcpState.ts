@@ -5,7 +5,7 @@ import {
   DEFAULT_MCP_STATUS,
   fetchNextDesktopDebugAction,
   reportDesktopDebugAction,
-  type DesktopDebugAction
+  type DesktopDebugAction,
 } from "../../../../shared/desktop/mcp-debug-actions";
 import type { RendererMcpStatus } from "../../../../shared/desktop/workbench-types";
 
@@ -39,34 +39,39 @@ export function useMcpState(input: {
       return {
         ...DEFAULT_MCP_STATUS,
         available: true,
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
       };
     });
     setStatus({ ...next, available: next.available ?? true });
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
-
-  const setEnabled = useCallback(async (enabled: boolean) => {
-    const api = window.geochatDesktop;
-    if (!api?.setMcpEnabled) return refresh();
-    setBusy(true);
-    try {
-      const next = await api.setMcpEnabled(enabled).catch((error) => {
-        logger.warn("state_change_failed", "DESKTOP_MCP_STATE_CHANGE_FAILED", { error });
-        return {
-          ...DEFAULT_MCP_STATUS,
-          available: true,
-          enabled: false,
-          running: false,
-          error: error instanceof Error ? error.message : String(error)
-        };
-      });
-      setStatus({ ...next, available: next.available ?? true });
-    } finally {
-      setBusy(false);
-    }
+  useEffect(() => {
+    void refresh();
   }, [refresh]);
+
+  const setEnabled = useCallback(
+    async (enabled: boolean) => {
+      const api = window.geochatDesktop;
+      if (!api?.setMcpEnabled) return refresh();
+      setBusy(true);
+      try {
+        const next = await api.setMcpEnabled(enabled).catch((error) => {
+          logger.warn("state_change_failed", "DESKTOP_MCP_STATE_CHANGE_FAILED", { error });
+          return {
+            ...DEFAULT_MCP_STATUS,
+            available: true,
+            enabled: false,
+            running: false,
+            error: error instanceof Error ? error.message : String(error),
+          };
+        });
+        setStatus({ ...next, available: next.available ?? true });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refresh],
+  );
 
   const endpoint = status.enabled && status.running ? status.endpoint : null;
   useEffect(() => {
@@ -78,7 +83,7 @@ export function useMcpState(input: {
       clearInterval: (handle) => window.clearInterval(handle),
       fetchNextDebugAction: fetchNextDesktopDebugAction,
       reportDebugAction: reportDesktopDebugAction,
-      executeDebugAction: (action) => inputRef.current.executeDebugAction(action)
+      executeDebugAction: (action) => inputRef.current.executeDebugAction(action),
     });
   }, [endpoint]);
 

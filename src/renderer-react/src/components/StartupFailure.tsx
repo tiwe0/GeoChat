@@ -1,29 +1,42 @@
 import { useState } from "react";
 import { Alert, Button, CssBaseline, Paper, Stack, ThemeProvider, Typography } from "@mui/material";
 import { installedDesktopApi } from "../../../shared/desktop/tauri-bridge";
+import i18n, { resolveAppLanguage } from "../i18n";
+import { en } from "../i18n/locales/en";
+import { zhCN } from "../i18n/locales/zh-CN";
 import { copilotTheme, FLOATING_SURFACE_ELEVATION } from "../theme";
 
-export function StartupFailure({ error }: { error: unknown }) {
+export function StartupFailure({ error, language }: { error: unknown; language?: string }) {
   const [logError, setLogError] = useState<string | null>(null);
-  const message = error instanceof Error && error.message.trim()
-    ? error.message
-    : String(error || "Unknown startup failure");
-  const api = installedDesktopApi();
+  const resolvedLanguage = resolveAppLanguage(
+    language ??
+      (i18n.isInitialized ? (i18n.resolvedLanguage ?? i18n.language) : undefined) ??
+      (typeof navigator !== "undefined" ? navigator.language : "en"),
+  );
+  const copy = resolvedLanguage === "zh-CN" ? zhCN.startupFailure : en.startupFailure;
+  const message = error instanceof Error && error.message.trim() ? error.message : String(error || copy.unknownError);
+  const api = typeof window !== "undefined" ? installedDesktopApi() : undefined;
 
   return (
     <ThemeProvider theme={copilotTheme}>
       <CssBaseline />
-      <Stack sx={{ minHeight: "100vh", alignItems: "center", justifyContent: "center", p: 3, bgcolor: "background.default" }}>
+      <Stack
+        sx={{ minHeight: "100vh", alignItems: "center", justifyContent: "center", p: 3, bgcolor: "background.default" }}
+      >
         <Paper elevation={FLOATING_SURFACE_ELEVATION} sx={{ width: "min(560px, 100%)", p: 3 }}>
           <Stack spacing={2}>
-            <Typography variant="h5" component="h1">GeoChat 无法启动</Typography>
-            <Typography color="text.secondary">
-              原生配置或本地 SQLite 服务未能初始化。你的数据不会回退到 WebView 存储。
+            <Typography variant="h5" component="h1">
+              {copy.title}
             </Typography>
-            <Alert severity="error" sx={{ overflowWrap: "anywhere" }}>{message}</Alert>
+            <Typography color="text.secondary">{copy.description}</Typography>
+            <Alert severity="error" sx={{ overflowWrap: "anywhere" }}>
+              {message}
+            </Alert>
             {logError ? <Alert severity="warning">{logError}</Alert> : null}
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-              <Button variant="contained" onClick={() => window.location.reload()}>重试启动</Button>
+              <Button variant="contained" onClick={() => window.location.reload()}>
+                {copy.retry}
+              </Button>
               <Button
                 variant="outlined"
                 disabled={!api}
@@ -34,7 +47,7 @@ export function StartupFailure({ error }: { error: unknown }) {
                   });
                 }}
               >
-                打开日志目录
+                {copy.openLogDirectory}
               </Button>
             </Stack>
           </Stack>

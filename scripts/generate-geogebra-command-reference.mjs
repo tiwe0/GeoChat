@@ -2,10 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import {
-  GEOGEBRA_COMMAND_TAXONOMY_SOURCE,
-  getGeoGebraCommandTaxonomyTags
-} from "./geogebra-command-taxonomy.mjs";
+import { GEOGEBRA_COMMAND_TAXONOMY_SOURCE, getGeoGebraCommandTaxonomyTags } from "./geogebra-command-taxonomy.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VENDOR_ROOT = path.join(ROOT, "vendor/geogebra/HTML5/5.0/web3d");
@@ -70,11 +67,19 @@ export function generateGeoGebraCommandReference() {
   const english = loadCommandProperties(ENGLISH_PROPERTIES, "en");
   const chinese = loadCommandProperties(CHINESE_PROPERTIES, "zh-CN");
   const existing = parseExistingEntries();
-  const byName = new Map(existing.flatMap((entry) => [[entry.command, entry], [entry.localizedName, entry]]));
-  const sourceCommands = [...new Set(Object.keys(english)
-    .filter((key) => /\.Syntax(?:3D|CAS)?$/u.test(key))
-    .map((key) => key.split(".")[0]))]
-    .sort((left, right) => String(english[left]).localeCompare(String(english[right]), "en"));
+  const byName = new Map(
+    existing.flatMap((entry) => [
+      [entry.command, entry],
+      [entry.localizedName, entry],
+    ]),
+  );
+  const sourceCommands = [
+    ...new Set(
+      Object.keys(english)
+        .filter((key) => /\.Syntax(?:3D|CAS)?$/u.test(key))
+        .map((key) => key.split(".")[0]),
+    ),
+  ].sort((left, right) => String(english[left]).localeCompare(String(english[right]), "en"));
 
   const entries = sourceCommands.map((sourceCommand) => {
     const command = english[sourceCommand];
@@ -82,12 +87,15 @@ export function generateGeoGebraCommandReference() {
     const previous = byName.get(sourceCommand) ?? byName.get(command) ?? byName.get(localizedName) ?? {};
     const syntaxEn = formatSyntax(command, syntaxLines(english, sourceCommand));
     const syntax = formatSyntax(command, syntaxLines(chinese, sourceCommand));
-    const searchTextEn = [...new Set([
-      command,
-      sourceCommand === command ? undefined : sourceCommand,
-      localizedName,
-      syntaxEn
-    ].filter(Boolean).join(" ").split(/\s+/u).filter(Boolean))].join(" ");
+    const searchTextEn = [
+      ...new Set(
+        [command, sourceCommand === command ? undefined : sourceCommand, localizedName, syntaxEn]
+          .filter(Boolean)
+          .join(" ")
+          .split(/\s+/u)
+          .filter(Boolean),
+      ),
+    ].join(" ");
     const tags = getGeoGebraCommandTaxonomyTags(command);
     return compactEntry({
       command,
@@ -99,7 +107,7 @@ export function generateGeoGebraCommandReference() {
       searchTextEn,
       note: previous.note,
       examples: previous.examples ?? [],
-      tags
+      tags,
     });
   });
 
@@ -124,13 +132,13 @@ export function generateGeoGebraCommandReference() {
       english: "vendor/geogebra/HTML5/5.0/web3d/js/properties_keys_en.js",
       chinese: "vendor/geogebra/HTML5/5.0/web3d/js/properties_keys_zh-CN.js",
       runtimeManifest: "vendor/geogebra/HTML5/5.0/web3d/sworker-locked.js",
-      taxonomy: GEOGEBRA_COMMAND_TAXONOMY_SOURCE
+      taxonomy: GEOGEBRA_COMMAND_TAXONOMY_SOURCE,
     },
     sha256: {
       english: sha256(ENGLISH_PROPERTIES),
       chinese: sha256(CHINESE_PROPERTIES),
-      runtimeManifest: sha256(SERVICE_WORKER)
-    }
+      runtimeManifest: sha256(SERVICE_WORKER),
+    },
   };
   const tags = [...new Set(entries.flatMap((entry) => entry.tags))].sort();
 

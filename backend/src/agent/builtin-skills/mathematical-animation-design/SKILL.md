@@ -1,4 +1,5 @@
 ---
+
 name: mathematical-animation-design
 description: 设计由单一时间轴驱动、可暂停重置、不过度循环且服务于数学观察的 GeoGebra 动画。
 category: geogebra-workflow

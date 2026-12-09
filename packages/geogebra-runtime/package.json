@@ -1,0 +1,67 @@
+{
+  "name": "@geochat-ai/geogebra-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./animation-runtime": {
+      "types": "./src/animation-runtime.ts",
+      "default": "./src/animation-runtime.ts"
+    },
+    "./canvas-context": {
+      "types": "./src/canvas-context.ts",
+      "default": "./src/canvas-context.ts"
+    },
+    "./canvas-controls": {
+      "types": "./src/canvas-controls.ts",
+      "default": "./src/canvas-controls.ts"
+    },
+    "./canvas-frames": {
+      "types": "./src/canvas-frames.ts",
+      "default": "./src/canvas-frames.ts"
+    },
+    "./canvas-layout": {
+      "types": "./src/canvas-layout.ts",
+      "default": "./src/canvas-layout.ts"
+    },
+    "./canvas-scene": {
+      "types": "./src/canvas-scene.ts",
+      "default": "./src/canvas-scene.ts"
+    },
+    "./canvas-transactions": {
+      "types": "./src/canvas-transactions.ts",
+      "default": "./src/canvas-transactions.ts"
+    },
+    "./command-executor": {
+      "types": "./src/command-executor.ts",
+      "default": "./src/command-executor.ts"
+    },
+    "./controller": {
+      "types": "./src/controller.ts",
+      "default": "./src/controller.ts"
+    },
+    "./ggbdeploy-wrapper": {
+      "types": "./src/ggbdeploy-wrapper.ts",
+      "default": "./src/ggbdeploy-wrapper.ts"
+    },
+    "./selection-context": {
+      "types": "./src/selection-context.ts",
+      "default": "./src/selection-context.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --pretty"
+  },
+  "dependencies": {
+    "@geochat-ai/app": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

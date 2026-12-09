@@ -226,8 +226,16 @@ function isSafeFileUrl(value: string): boolean {
   return hasAllowedUrlScheme(value, SAFE_FILE_URL_SCHEMES);
 }
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function hasAllowedUrlScheme(value: string, allowedSchemes: ReadonlySet<string>): boolean {
-  if (!value || /[\u0000-\u001f\u007f]/u.test(value)) return false;
+  if (!value || hasAsciiControlChar(value)) return false;
   try {
     return allowedSchemes.has(new URL(value).protocol.toLowerCase());
   } catch {

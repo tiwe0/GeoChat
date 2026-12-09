@@ -54,7 +54,7 @@ describe("native AI SDK sqlite schema", () => {
       const run = createAgentRunLedger({
         runId: "interrupted-run",
         conversationId: "interrupted-conversation",
-        model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+        model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
         prompt: "draw",
         attachmentCount: 0,
         startedAt: "2026-09-22T00:00:00.000Z",
@@ -96,7 +96,7 @@ describe("native AI SDK sqlite schema", () => {
       const run = createAgentRunLedger({
         runId: "finished-before-restart",
         conversationId: "finished-conversation",
-        model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+        model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
         prompt: "draw",
         attachmentCount: 0,
         startedAt: "2026-09-22T00:00:00.000Z",

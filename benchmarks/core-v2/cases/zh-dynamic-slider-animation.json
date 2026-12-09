@@ -1,0 +1,51 @@
+{
+  "id": "zh-dynamic-slider-animation",
+  "version": "1.0.0",
+  "path": "cases/zh-dynamic-slider-animation.json",
+  "publicTask": {
+    "title": "单位圆单时间轴滑块动画",
+    "prompt": "构造单位圆及参数滑块 t（范围 0 到 2*pi），在圆上构造随 t 联动的动点 P=(cos(t), sin(t)) 并配置单时间轴连续动画。验证当 t=pi/2 时点 P 的 y 坐标并仅返回该数值。",
+    "tags": [
+      "zh-CN",
+      "animation",
+      "slider",
+      "trigonometry"
+    ],
+    "difficulty": "medium"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 1,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "inspectGeoGebraObjects",
+      "configureGeoGebraAnimation"
+    ],
+    "canvasObjects": [
+      {
+        "id": "timeline-slider-t",
+        "type": "numeric",
+        "label": "t",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "moving-point-p",
+        "type": "point",
+        "label": "P",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "unit-circle",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 180000,
+    "maxToolCalls": 18
+  }
+}

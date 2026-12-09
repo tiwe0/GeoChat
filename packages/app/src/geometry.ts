@@ -8,7 +8,7 @@ export {
   type GeoGebraCommandReferenceEntry,
   type GeoGebraCommandSearchOptions,
   type GeoGebraCommandTagMatch,
-  type GeoGebraCommandTagQuery
+  type GeoGebraCommandTagQuery,
 } from "./geogebra-command-reference";
 export * from "./geogebra-command-usage";
 export * from "./geogebra-protocol";

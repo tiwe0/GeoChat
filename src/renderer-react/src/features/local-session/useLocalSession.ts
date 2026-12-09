@@ -22,7 +22,6 @@ export type AuthSessionController = {
 
 export type LocalSessionRef = { current: AuthSessionController };
 
-
 export function useLocalSession(options: { localAuthToken?: string | null } = {}) {
   const generationRef = useRef(0);
   // Held separately so the controller's snapshot() can read the current token
@@ -31,7 +30,7 @@ export function useLocalSession(options: { localAuthToken?: string | null } = {}
   const authSessionRef = useRef<AuthSessionController>({
     token: tokenRef.current,
     snapshot: () => ({ token: tokenRef.current, generation: generationRef.current }),
-    isCurrent: (snapshot: AuthSessionSnapshot) => snapshot.generation === generationRef.current
+    isCurrent: (snapshot: AuthSessionSnapshot) => snapshot.generation === generationRef.current,
   });
   const setLocalToken = useCallback((token: string | null) => {
     // A new generation invalidates anything already in flight.
@@ -42,6 +41,6 @@ export function useLocalSession(options: { localAuthToken?: string | null } = {}
 
   return {
     authSessionRef,
-    setLocalToken
+    setLocalToken,
   };
 }

@@ -1,11 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
-import {
-  benchmarkSuiteHash,
-  validateBenchmarkSuite,
-  type BenchmarkCase,
-  type BenchmarkSuite
-} from "@geochat-ai/app";
+import { benchmarkSuiteHash, validateBenchmarkSuite, type BenchmarkCase, type BenchmarkSuite } from "@geochat-ai/app";
 
 function canonical(value: unknown): string {
   if (value === null || typeof value === "boolean" || typeof value === "string" || typeof value === "number") {
@@ -29,7 +24,7 @@ const args = process.argv.slice(2);
 const writeHash = args.includes("--write-hash");
 const positional = args.filter((arg) => !arg.startsWith("--"));
 const suitePath = resolve(positional[0] ?? "benchmarks/core-v1/suite.json");
-const suite = await loadJson(suitePath) as BenchmarkSuite;
+const suite = (await loadJson(suitePath)) as BenchmarkSuite;
 const calculatedHash = benchmarkSuiteHash(suite);
 
 if (writeHash && suite.contentHash !== calculatedHash) {
@@ -49,7 +44,7 @@ if (Array.isArray(suite.cases)) {
       continue;
     }
     try {
-      const standalone = await loadJson(casePath) as BenchmarkCase;
+      const standalone = (await loadJson(casePath)) as BenchmarkCase;
       if (canonical(standalone) !== canonical(benchmarkCase)) {
         errors.push(`${benchmarkCase.path} [case_mismatch] Standalone case does not match suite entry.`);
       }

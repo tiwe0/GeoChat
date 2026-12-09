@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -25,8 +25,12 @@ describe("desktop-only renderer and backend boundaries", () => {
   // - the KaTeX list-item selector test asserted rules in a stylesheet that
   //   no longer exists.
 
-  test("uses the current repository problem cases as the default desktop import source", async () => {
-    const { defaultProblemCasesRoot, problemCasesRootFromUrl } = await import("../backend/src/problem-cases");
+  test("uses the current repository problem cases as the default desktop import source and rejects query sourcePath", async () => {
+    const {
+      defaultProblemCasesRoot,
+      InvalidProblemCasesSourcePathError,
+      problemCasesRootFromUrl
+    } = await import("../backend/src/problem-cases");
     const defaultRoot = defaultProblemCasesRoot("/tmp/geochat-resource-root");
     const root = problemCasesRootFromUrl(new URL("http://127.0.0.1:17365/v1/problem-sets"), {
       defaultRoot,
@@ -36,15 +40,14 @@ describe("desktop-only renderer and backend boundaries", () => {
       defaultRoot,
       env: { GEOCHAT_PROBLEM_CASES_DIR: "/tmp/custom-cases" }
     });
-    const explicit = problemCasesRootFromUrl(new URL("http://127.0.0.1:17365/v1/problem-sets?sourcePath=/tmp/request-cases"), {
-      defaultRoot,
-      env: { GEOCHAT_PROBLEM_CASES_DIR: "/tmp/custom-cases" }
-    });
 
     expect(root).toBe("/tmp/geochat-resource-root/data/problem-cases");
     expect(root).not.toContain("/Users/ivory/Project/GeoChat/");
     expect(configured).toBe("/tmp/custom-cases");
-    expect(explicit).toBe("/tmp/request-cases");
+    expect(() => problemCasesRootFromUrl(new URL("http://127.0.0.1:17365/v1/problem-sets?sourcePath=/tmp/request-cases"), {
+      defaultRoot,
+      env: { GEOCHAT_PROBLEM_CASES_DIR: "/tmp/custom-cases" }
+    })).toThrow(InvalidProblemCasesSourcePathError);
   });
 
   test("does not serve a Web SPA from the desktop backend", async () => {
@@ -107,7 +110,6 @@ describe("desktop-only renderer and backend boundaries", () => {
   });
 
   test("serves problem bank routes and records problem attempts", async () => {
-    const { request } = await createHttpHarness();
     const sourcePath = await mkdtemp(join(tmpdir(), "geochat-problem-cases-"));
     await writeFile(
       join(sourcePath, "fixture.json"),
@@ -126,23 +128,23 @@ describe("desktop-only renderer and backend boundaries", () => {
         }
       })
     );
-    const sourceQuery = `sourcePath=${encodeURIComponent(sourcePath)}`;
+    const { request } = await createHttpHarness({ problemCasesDefaultRoot: sourcePath });
 
-    const imported = await request(`/v1/problem-bank/import?${sourceQuery}`, { method: "POST" });
+    const imported = await request("/v1/problem-bank/import", { method: "POST" });
     expect(imported.status).toBe(200);
     expect(imported.json).toMatchObject({ imported: 1, skipped: false });
 
-    const sets = await request(`/v1/problem-sets?${sourceQuery}`);
+    const sets = await request("/v1/problem-sets");
     expect(sets.status).toBe(200);
     expect(sets.json.sets.some((set: { slug: string; problemCount: number }) => set.slug === "curated-agent" && set.problemCount === 1)).toBe(true);
     expect(sets.json.sets.some((set: { slug: string; problemCount: number }) => set.slug === "visual-candidates" && set.problemCount === 1)).toBe(true);
 
-    const list = await request(`/v1/problem-sets/curated-agent/problems?limit=1&offset=0&${sourceQuery}`);
+    const list = await request("/v1/problem-sets/curated-agent/problems?limit=1&offset=0");
     expect(list.status).toBe(200);
     expect(list.json.problems).toHaveLength(1);
     const problemId = list.json.problems[0].id;
 
-    const detail = await request(`/v1/problems/${encodeURIComponent(problemId)}?${sourceQuery}`);
+    const detail = await request(`/v1/problems/${encodeURIComponent(problemId)}`);
     expect(detail.status).toBe(200);
     expect(detail.json.problem.id).toBe(problemId);
     expect(detail.json.problem).toMatchObject({
@@ -208,7 +210,7 @@ describe("desktop-only renderer and backend boundaries", () => {
     const run = createAgentRunLedger({
       runId,
       conversationId: `conversation-${runId}`,
-      model: { provider: "openai", model: "gpt-5.5", apiKey: "", customBaseUrl: "" },
+      model: { provider: "openai", model: "gpt-5.5", credentialRef: "cred-openai" },
       prompt: "画一个圆。",
       attachmentCount: 0,
       startedAt: "2026-06-06T04:04:00.000Z"
@@ -286,7 +288,7 @@ describe("desktop-only renderer and backend boundaries", () => {
       runId: `cancel-route-${crypto.randomUUID()}`,
       conversationId: `cancel-conversation-${crypto.randomUUID()}`,
       clientSessionId: "test-installation",
-      model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
       prompt: "读取画板。",
       attachmentCount: 0,
     });
@@ -308,7 +310,7 @@ describe("desktop-only renderer and backend boundaries", () => {
       runId: `cancel-conflict-${crypto.randomUUID()}`,
       conversationId: `cancel-conflict-conversation-${crypto.randomUUID()}`,
       clientSessionId: "test-installation",
-      model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
       prompt: "读取画板。",
       attachmentCount: 0,
     });
@@ -339,7 +341,7 @@ describe("desktop-only renderer and backend boundaries", () => {
       runId: `cancel-conflict-limit-${crypto.randomUUID()}`,
       conversationId: `cancel-conflict-limit-conversation-${crypto.randomUUID()}`,
       clientSessionId: "test-installation",
-      model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
       prompt: "读取画板。",
       attachmentCount: 0,
     });
@@ -366,7 +368,7 @@ describe("desktop-only renderer and backend boundaries", () => {
         runId,
         conversationId: `conversation-${runId}`,
         clientSessionId,
-        model: { provider: "deepseek" as const, model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+        model: { provider: "deepseek" as const, model: "deepseek-chat", credentialRef: "cred-deepseek" },
         prompt: runId,
         attachmentCount: 0,
       }),

@@ -56,7 +56,7 @@ describe("persisted conversation message contract", () => {
       ...part,
     }));
 
-    expect(states.map((part) => part.state)).toEqual(CONVERSATION_TOOL_STATES);
+    expect(states.map((part) => part.state)).toEqual([...CONVERSATION_TOOL_STATES]);
     expect(decodePersistedConversationParts(states)).toEqual({ ok: true, value: states });
   });
 

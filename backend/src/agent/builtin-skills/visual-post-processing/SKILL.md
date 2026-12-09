@@ -1,7 +1,9 @@
 ---
+
 name: visual-post-processing
 description: GeoGebra 2D/3D 构图完成后的呈现调整技能，用于视角、居中、缩放、标签和辅助对象收尾。
 category: visual-post-processing
+maturity: default
 tags: [后处理, 构图收尾, 视野, 缩放, 居中, 标签, 辅助对象, GeoGebra]
 tools: [getCanvasContext, searchGeoGebraCommands, executeGeoGebraCommands, setPerspective, showSelectedElements]
 ---

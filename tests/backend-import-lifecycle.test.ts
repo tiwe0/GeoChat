@@ -53,7 +53,7 @@ describe("backend import and resource lifecycle", () => {
     const run = createAgentRunLedger({
       runId: "still-running",
       conversationId: "conversation-1",
-      model: { provider: "deepseek", model: "deepseek-chat", apiKey: "test", customBaseUrl: "" },
+      model: { provider: "deepseek", model: "deepseek-chat", credentialRef: "cred-deepseek" },
       prompt: "draw",
       attachmentCount: 0,
       startedAt: "2026-09-22T00:00:00.000Z"

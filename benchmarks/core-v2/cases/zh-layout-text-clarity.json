@@ -1,0 +1,50 @@
+{
+  "id": "zh-layout-text-clarity",
+  "version": "1.0.0",
+  "path": "cases/zh-layout-text-clarity.json",
+  "publicTask": {
+    "title": "二次函数标注与布局防重叠检查",
+    "prompt": "画出二次函数 f(x)=(x-1)^2-4、顶点 V 及动态说明文本，调用布局检查工具确认标签与图形清晰无重叠，仅返回顶点 V 的横坐标。",
+    "tags": [
+      "zh-CN",
+      "layout",
+      "text",
+      "visual-clarity"
+    ],
+    "difficulty": "medium"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 1,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "checkLayout"
+    ],
+    "canvasObjects": [
+      {
+        "id": "quadratic-f",
+        "type": "function",
+        "label": "f",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "vertex-v",
+        "type": "point",
+        "label": "V",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "annotation-text",
+        "type": "text",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 180000,
+    "maxToolCalls": 16
+  }
+}

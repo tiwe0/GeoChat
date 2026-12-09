@@ -6,6 +6,13 @@ export type ProblemCasesEnv = {
   GEOCHAT_PROBLEM_CASES_DIR?: string;
 };
 
+export class InvalidProblemCasesSourcePathError extends Error {
+  constructor(message = "The sourcePath query parameter is not permitted.") {
+    super(message);
+    this.name = "InvalidProblemCasesSourcePathError";
+  }
+}
+
 export function defaultProblemCasesRoot(resourceRoot: string) {
   return resolve(resourceRoot, defaultProblemCasesRelativeRoot);
 }
@@ -15,8 +22,10 @@ export function problemCasesRootFromUrl(
   options: {
     defaultRoot: string;
     env?: ProblemCasesEnv;
-  }
+  },
 ) {
-  const explicit = url.searchParams.get("sourcePath")?.trim();
-  return explicit || options.env?.GEOCHAT_PROBLEM_CASES_DIR || options.defaultRoot;
+  if (url.searchParams.has("sourcePath")) {
+    throw new InvalidProblemCasesSourcePathError();
+  }
+  return options.env?.GEOCHAT_PROBLEM_CASES_DIR?.trim() || options.defaultRoot;
 }

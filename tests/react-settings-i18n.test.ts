@@ -24,10 +24,9 @@ const SOURCES = [
   "src/renderer-react/src/features/desktop/SettingsPanel.tsx",
   "src/renderer-react/src/features/desktop/UpdateSection.tsx",
   "src/renderer-react/src/features/desktop/settings/ModelSettings.tsx",
+  "src/renderer-react/src/features/desktop/settings/CustomProviderEditor.tsx",
   "src/renderer-react/src/features/desktop/settings/ProblemBankSettings.tsx",
   "src/renderer-react/src/features/desktop/settings/SkillsSettings.tsx",
-  "src/renderer-react/src/features/desktop/settings/ThinkingChainSettings.tsx",
-  "src/renderer-react/src/features/desktop/settings/SponsorSettings.tsx",
   "src/renderer-react/src/features/desktop/settings/ProblemBankCacheSettings.tsx",
   "src/renderer-react/src/features/desktop/settings/GeneralSettings.tsx",
   "src/renderer-react/src/features/desktop/settings/AboutSettings.tsx"
@@ -37,18 +36,12 @@ const SOURCES = [
 const INTERPOLATED_KEYS = [
   "settings.tabs.model",
   "settings.tabs.problemBank",
-  "settings.tabs.skills",
-  "settings.tabs.thinking",
   "settings.tabs.general",
   "settings.tabs.about",
-  "settings.tabs.sponsor",
   "settings.tabDescriptions.model",
   "settings.tabDescriptions.problemBank",
-  "settings.tabDescriptions.skills",
-  "settings.tabDescriptions.thinking",
   "settings.tabDescriptions.general",
   "settings.tabDescriptions.about",
-  "settings.tabDescriptions.sponsor",
   "about.geogebraCredit",
   "about.gaokaoCredit",
   "about.conic10kCredit"
@@ -124,38 +117,34 @@ describe("react desktop settings i18n", () => {
     expect(source.match(/t\("settings\.problemBankClearCacheDescription"\)/g)?.length).toBe(1);
   });
 
-  test("keeps the configurable Skills module between Problems and Reasoning", () => {
+  test("consolidates Settings to 4 lazy-mounted modules with collapsible Skills and Sponsor in About", () => {
     const panel = readFileSync(
       new URL("../src/renderer-react/src/features/desktop/SettingsPanel.tsx", import.meta.url),
+      "utf8"
+    );
+    const model = readFileSync(
+      new URL("../src/renderer-react/src/features/desktop/settings/ModelSettings.tsx", import.meta.url),
       "utf8"
     );
     const skills = readFileSync(
       new URL("../src/renderer-react/src/features/desktop/settings/SkillsSettings.tsx", import.meta.url),
       "utf8"
     );
-    expect(panel).toContain('const TABS = ["model", "problemBank", "skills", "thinking", "general", "about", "sponsor"] as const;');
-    expect(panel).toContain('<SkillsSettings />');
+    const about = readFileSync(
+      new URL("../src/renderer-react/src/features/desktop/settings/AboutSettings.tsx", import.meta.url),
+      "utf8"
+    );
+    expect(panel).toContain('const TABS = ["model", "problemBank", "general", "about"] as const;');
+    expect(panel).not.toContain("hidden={tab !==");
+    expect(panel).not.toContain("SponsorSettings");
+    expect(model).toContain("<SkillsSettings />");
     expect(skills).toContain('className="settings-page settings-skills-page"');
     expect(skills).toContain("fetchSkillCatalog(backendOrigin(), backendAuthToken()");
     expect(skills).toContain("updateDesktopConfig((desktopConfig) => ({");
     expect(skills).toContain("enabledSkillNames:");
     expect(skills).toContain("visualProfile:");
-  });
-
-  test("keeps the sponsorship placeholder as the final settings module", () => {
-    const panel = readFileSync(
-      new URL("../src/renderer-react/src/features/desktop/SettingsPanel.tsx", import.meta.url),
-      "utf8"
-    );
-    const sponsor = readFileSync(
-      new URL("../src/renderer-react/src/features/desktop/settings/SponsorSettings.tsx", import.meta.url),
-      "utf8"
-    );
-    expect(panel).toContain('"about", "sponsor"] as const');
-    expect(panel).toContain("<SponsorSettings />");
-    expect(sponsor).toContain('t("settings.sponsorPlaceholder")');
-    expect(zhCN.settings.sponsorPlaceholder).toBe("虚位以待");
-    expect(en.settings.sponsorPlaceholder).toBe("Coming soon");
+    expect(about).toContain('t("about.sponsorTitle")');
+    expect(about).toContain('t("about.sponsorBody")');
   });
 
   test("the acknowledgements include cortexsat", () => {

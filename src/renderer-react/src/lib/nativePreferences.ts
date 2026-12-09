@@ -1,6 +1,9 @@
 import type { GeoChatDesktopApi } from "../../../shared/desktop-api";
 
-type RendererStorageApi = Pick<GeoChatDesktopApi, "getRendererStorage" | "removeRendererStorage" | "setRendererStorage">;
+type RendererStorageApi = Pick<
+  GeoChatDesktopApi,
+  "getRendererStorage" | "removeRendererStorage" | "setRendererStorage"
+>;
 
 export const RENDERER_STORAGE_WRITE_ERROR_EVENT = "geochat:renderer-storage-write-error";
 
@@ -26,6 +29,7 @@ export type NativePreferenceSchema = {
   geogebraCopilotThinkingEnabled: boolean;
   geogebraCopilotThinkingEffort: "light" | "standard" | "extended";
   geogebraCopilotOnboardingTourCompleted: number;
+  geogebraCopilotFirstRunSetupDismissed: boolean;
   geogebraCopilotPanelWindow: {
     version: number;
     left: number;
@@ -61,9 +65,10 @@ function decodeValue(raw: string): unknown {
 
 function reportAsyncStorageError(detail: RendererStorageWriteErrorDetail) {
   if (typeof globalThis.dispatchEvent !== "function" || typeof Event === "undefined") return;
-  const event = typeof CustomEvent === "undefined"
-    ? Object.assign(new Event(RENDERER_STORAGE_WRITE_ERROR_EVENT), { detail })
-    : new CustomEvent<RendererStorageWriteErrorDetail>(RENDERER_STORAGE_WRITE_ERROR_EVENT, { detail });
+  const event =
+    typeof CustomEvent === "undefined"
+      ? Object.assign(new Event(RENDERER_STORAGE_WRITE_ERROR_EVENT), { detail })
+      : new CustomEvent<RendererStorageWriteErrorDetail>(RENDERER_STORAGE_WRITE_ERROR_EVENT, { detail });
   globalThis.dispatchEvent(event);
 }
 
@@ -82,17 +87,21 @@ export async function installNativePreferences(api: RendererStorageApi): Promise
     });
     return result;
   };
-  const setRaw = (key: string, raw: string, reportToFlush: boolean) => enqueue(async () => {
-    await api.setRendererStorage({ [key]: raw });
-    mirror.set(key, raw);
-  }, reportToFlush);
-  const removeRaw = (key: string, reportToFlush: boolean) => enqueue(async () => {
-    await api.removeRendererStorage([key]);
-    mirror.delete(key);
-  }, reportToFlush);
+  const setRaw = (key: string, raw: string, reportToFlush: boolean) =>
+    enqueue(async () => {
+      await api.setRendererStorage({ [key]: raw });
+      mirror.set(key, raw);
+    }, reportToFlush);
+  const removeRaw = (key: string, reportToFlush: boolean) =>
+    enqueue(async () => {
+      await api.removeRendererStorage([key]);
+      mirror.delete(key);
+    }, reportToFlush);
 
   const configStorage: NativeConfigStorage = {
-    get length() { return mirror.size; },
+    get length() {
+      return mirror.size;
+    },
     getItem: (key) => mirror.get(String(key)) ?? null,
     key: (index) => Array.from(mirror.keys())[index] ?? null,
     setItem(key, value) {
@@ -130,7 +139,7 @@ export async function installNativePreferences(api: RendererStorageApi): Promise
     },
     get<Key extends keyof NativePreferenceSchema>(key: Key) {
       const raw = mirror.get(key);
-      return raw === undefined ? undefined : decodeValue(raw) as NativePreferenceSchema[Key];
+      return raw === undefined ? undefined : (decodeValue(raw) as NativePreferenceSchema[Key]);
     },
     set(key, value) {
       return setRaw(key, encodeValue(value), false);

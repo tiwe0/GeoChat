@@ -19,7 +19,7 @@ describe("fusion blackboard panel lifecycle", () => {
     const problemBank = overlays.indexOf('panel === "problem-bank"');
     expect(blackboard).toBeGreaterThan(presence);
     expect(blackboard).toBeLessThan(problemBank);
-    expect(overlays).toContain('key="fusion-blackboard" panelId="blackboard"');
+    expect(overlays.replace(/\s+/g, " ")).toContain('key="fusion-blackboard" panelId="blackboard"');
     expect(overlays).toContain("<BlackboardPanel");
     expect(overlays).not.toContain("<BlackboardDrawer");
     expect(overlays).toContain('className="geochat-blackboard geochat-blackboard--fusion"');
@@ -27,10 +27,10 @@ describe("fusion blackboard panel lifecycle", () => {
 
   test("releases focus and pointer ownership as soon as a card starts exiting", () => {
     expect(card).toContain("useIsPresent()");
-    expect(card).toContain("open={isPresent}");
+    expect(card).not.toContain("FocusTrap");
+    expect(card).toContain('aria-modal="false"');
     expect(card).toContain('pointerEvents: isPresent ? "auto" : "none"');
     expect(card).toContain("inert={!isPresent}");
-    expect(card).toContain("disableRestoreFocus");
     expect(card).toContain("duration: reduceMotion ? 0 : 0.22");
   });
 

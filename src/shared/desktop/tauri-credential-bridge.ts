@@ -31,17 +31,17 @@ type CredentialBridge = Pick<
 
 export function createTauriCredentialBridge(invoke: TauriInvoke): CredentialBridge {
   const listProviderCredentialMetadata = (credentialRefs: string[]) =>
-    invoke<DesktopProviderCredentialMetadata[]>(
-      TAURI_CREDENTIAL_COMMANDS.listProviderCredentialMetadata,
-      { request: { credentialRefs } },
-    );
+    invoke<DesktopProviderCredentialMetadata[]>(TAURI_CREDENTIAL_COMMANDS.listProviderCredentialMetadata, {
+      request: { credentialRefs },
+    });
 
   return {
     beginProviderCredential: (request: DesktopSaveProviderCredentialRequest) =>
       invoke<DesktopBeginProviderCredentialResult>(TAURI_CREDENTIAL_COMMANDS.beginProviderCredential, { request }),
     commitProviderCredential: (operationId, nextConfigJson) =>
       invoke<DesktopCredentialLifecycleStatus>(TAURI_CREDENTIAL_COMMANDS.commitProviderCredential, {
-        operationId, nextConfigJson,
+        operationId,
+        nextConfigJson,
       }),
     abortProviderCredential: (operationId) =>
       invoke<DesktopCredentialLifecycleStatus>(TAURI_CREDENTIAL_COMMANDS.abortProviderCredential, { operationId }),
@@ -49,7 +49,8 @@ export function createTauriCredentialBridge(invoke: TauriInvoke): CredentialBrid
       invoke<DesktopCredentialLifecycleStatus>(TAURI_CREDENTIAL_COMMANDS.reconcileProviderCredentials),
     retireProviderCredential: (credentialRef, nextConfigJson) =>
       invoke<DesktopCredentialLifecycleStatus>(TAURI_CREDENTIAL_COMMANDS.retireProviderCredential, {
-        credentialRef, nextConfigJson,
+        credentialRef,
+        nextConfigJson,
       }),
     getProviderCredentialStatus: async (credentialRef: string): Promise<DesktopProviderCredentialStatus> => {
       const metadata = (await listProviderCredentialMetadata([credentialRef]))[0] ?? null;

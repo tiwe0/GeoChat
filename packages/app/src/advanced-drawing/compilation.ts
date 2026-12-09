@@ -15,7 +15,7 @@ export function advancedCompilation(
     outcomeEn: string;
     hintsZh: string[];
     hintsEn: string[];
-  }
+  },
 ): AdvancedDrawingCompilation {
   const isEnglish = locale === "en-US";
   const definition = ADVANCED_DRAWING_TOOL_METADATA[name];
@@ -25,13 +25,15 @@ export function advancedCompilation(
     executeArgs: {
       commands: options.commands,
       perspective: options.perspective,
-      reason: isEnglish ? `Run the compiled high-level construction: ${options.titleEn}.` : `执行已编译的高级构造：${options.titleZh}。`,
+      reason: isEnglish
+        ? `Run the compiled high-level construction: ${options.titleEn}.`
+        : `执行已编译的高级构造：${options.titleZh}。`,
       intendedOutcome: isEnglish ? options.outcomeEn : options.outcomeZh,
-      nextExpectedAction: "getCanvasContext"
+      nextExpectedAction: "getCanvasContext",
     },
     expectedObjects: options.expectedObjects,
     assumptions: [...definition.assumptions],
     invariants: [...definition.invariants],
-    readbackHints: isEnglish ? options.hintsEn : options.hintsZh
+    readbackHints: isEnglish ? options.hintsEn : options.hintsZh,
   };
 }

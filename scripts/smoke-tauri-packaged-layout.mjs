@@ -4,8 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 
 const rawArgs = process.argv.slice(2);
 const jsonOut = valueAfter("--json-out") ?? process.env.GEOCHAT_TAURI_PACKAGE_EVIDENCE_PATH;
-const explicitApp =
-  valueAfter("--app") ?? process.env.GEOCHAT_TAURI_APP_PATH ?? process.env.GEOCHAT_PACKAGED_APP_PATH;
+const explicitApp = valueAfter("--app") ?? process.env.GEOCHAT_TAURI_APP_PATH ?? process.env.GEOCHAT_PACKAGED_APP_PATH;
 const discoveredApp = explicitApp ?? discoverTauriAppPath();
 if (!discoveredApp) fail("No Tauri packaged app found. Build with `bun run tauri:build` or pass --app.");
 const appPath = resolve(discoveredApp);
@@ -14,10 +13,9 @@ const discoveredResourceRoot = resourceRootArg ?? discoverTauriResourceRoot(appP
 if (!discoveredResourceRoot) {
   fail("No Tauri packaged app-bundle resource root found. Pass --resource-root or GEOCHAT_PACKAGED_RESOURCES_ROOT.");
 }
-const resourceRoot =
-  discoveredResourceRoot;
+const resourceRoot = discoveredResourceRoot;
 const expectedManifestPath = resolve(
-  process.env.GEOCHAT_EXPECTED_APP_BUNDLE_MANIFEST_PATH ?? "dist/app-bundle-manifest.json"
+  process.env.GEOCHAT_EXPECTED_APP_BUNDLE_MANIFEST_PATH ?? "dist/app-bundle-manifest.json",
 );
 const expectedManifestBytes =
   process.env.GEOCHAT_PACKAGED_SKIP_DIST_MANIFEST_MATCH === "1" || !existsSync(expectedManifestPath)
@@ -81,20 +79,20 @@ function smokeTauriPackage(app, root) {
       bundleVersion: manifest.bundleVersion,
       shellVersion: manifest.shellVersion,
       assetCount: manifest.assets.length,
-      runtimeIncluded: manifest.assets.some((asset) => asset.path === "runtime" || asset.path.startsWith("runtime/"))
+      runtimeIncluded: manifest.assets.some((asset) => asset.path === "runtime" || asset.path.startsWith("runtime/")),
     },
     sizes: {
       appBytes: directorySize(app),
       resourceRootBytes: directorySize(root),
       installerBytes: installerPath ? statSync(installerPath).size : null,
-      dmgBytes: installerPath?.endsWith(".dmg") ? statSync(installerPath).size : null
+      dmgBytes: installerPath?.endsWith(".dmg") ? statSync(installerPath).size : null,
     },
     sha256: {
       executable: sha256File(executable),
       manifest: sha256File(join(root, "app-bundle-manifest.json")),
       installer: installerPath ? sha256File(installerPath) : null,
-      dmg: installerPath?.endsWith(".dmg") ? sha256File(installerPath) : null
-    }
+      dmg: installerPath?.endsWith(".dmg") ? sha256File(installerPath) : null,
+    },
   };
 }
 
@@ -202,7 +200,7 @@ function discoverTauriResourceRoot(app) {
           join(dirname(app), "_up_", "dist"),
           join(dirname(app), "resources", "_up_", "dist"),
           resolve("src-tauri/target/release/_up_/dist"),
-          resolve("src-tauri/target/release/resources/_up_/dist")
+          resolve("src-tauri/target/release/resources/_up_/dist"),
         ];
   for (const candidate of candidates) {
     if (existsSync(join(candidate, "app-bundle-manifest.json"))) return candidate;

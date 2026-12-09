@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GEOGEBRA_COMMAND_REFERENCE } from "../../../packages/app/src/geogebra-command-reference.js";
+import { GEOGEBRA_COMMAND_REFERENCE } from "@geochat-ai/app/geogebra-commands";
 import { searchCanvasCommands, validateCanvasCommands } from "../src/commands.ts";
 
 const risky = GEOGEBRA_COMMAND_REFERENCE.filter((entry) => entry.tags.some((tag) => tag === "risk:script-execution"));

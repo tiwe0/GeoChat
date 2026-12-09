@@ -170,6 +170,9 @@ export const GEOGEBRA_TOOL_GROUPS: readonly GeoGebraToolGroup[] = [
   },
 ] as const;
 
-export function localizeGeoGebraLabel(label: GeoGebraToolDefinition["label"] | GeoGebraToolGroup["label"], language: string) {
+export function localizeGeoGebraLabel(
+  label: GeoGebraToolDefinition["label"] | GeoGebraToolGroup["label"],
+  language: string,
+) {
   return language.toLowerCase().startsWith("zh") ? label.zhCN : label.en;
 }

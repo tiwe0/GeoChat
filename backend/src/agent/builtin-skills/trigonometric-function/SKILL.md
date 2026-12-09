@@ -1,10 +1,12 @@
 ---
+
 name: trigonometric-function
 description: 三角函数图像、周期、振幅、相位、单位圆和三角恒等变形技能。
 category: high-school-functions
 maturity: default
 tags: [三角函数, 正弦, 余弦, 正切, 周期, 相位, 单位圆]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawUnitCircleTrigProjection]
 ---
 
 # 三角函数

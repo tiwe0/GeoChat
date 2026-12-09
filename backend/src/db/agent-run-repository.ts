@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { AgentRunLedgerRecord } from "@geochat-ai/app/agent-run";
 import { compactAgentRunLedgerForStorage, isAgentRunLedgerRecord } from "@geochat-ai/app/agent-run";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
@@ -52,15 +52,23 @@ export type AgentRunRepository = {
   listAllLedgers(): Promise<AgentRunLedgerRecord[]>;
   listRunningLedgersForClient(clientSessionId: string): Promise<AgentRunLedgerRecord[]>;
   getLedger(runId: string): Promise<AgentRunLedgerRecord | undefined>;
+  getLedgersByIds(runIds: readonly string[]): Promise<Map<string, AgentRunLedgerRecord>>;
   createLedger(record: AgentRunLedgerRecord): Promise<AgentRunLedgerRecord>;
   compareAndSwapLedger(record: AgentRunLedgerRecord, expectedRevision: number): Promise<AgentRunLedgerRecord>;
   saveLedger(record: AgentRunLedgerRecord): Promise<AgentRunLedgerRecord>;
-  listErrorEvents(input: { runId?: string | null; conversationId?: string | null; limit: number }): Promise<AgentErrorEventOutput[]>;
+  listErrorEvents(input: {
+    runId?: string | null;
+    conversationId?: string | null;
+    limit: number;
+  }): Promise<AgentErrorEventOutput[]>;
   saveErrorEvent(event: AgentErrorEventInput): Promise<void>;
   diagnostics(conversationId: string, expectedRunIds?: string[]): Promise<AgentRunPersistenceDiagnostics>;
 };
 
-export function createAgentRunRepository(config: GeoChatDatabaseRuntimeConfig, sqliteDb: SqliteDatabase): AgentRunRepository {
+export function createAgentRunRepository(
+  config: GeoChatDatabaseRuntimeConfig,
+  sqliteDb: SqliteDatabase,
+): AgentRunRepository {
   void config;
   return createSqliteAgentRunRepository(sqliteDb);
 }
@@ -68,21 +76,25 @@ export function createAgentRunRepository(config: GeoChatDatabaseRuntimeConfig, s
 function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository {
   return {
     async listLedgers(limit) {
-      return store.select().from(sqliteAgentRunLedgers).orderBy(desc(sqliteAgentRunLedgers.startedAt)).limit(limit).all()
+      return store
+        .select()
+        .from(sqliteAgentRunLedgers)
+        .orderBy(desc(sqliteAgentRunLedgers.startedAt))
+        .limit(limit)
+        .all()
         .map(ledgerFromRow)
         .filter(isAgentRunLedgerRecord);
     },
     async listAllLedgers() {
-      return store.select().from(sqliteAgentRunLedgers).all()
-        .map(ledgerFromRow)
-        .filter(isAgentRunLedgerRecord);
+      return store.select().from(sqliteAgentRunLedgers).all().map(ledgerFromRow).filter(isAgentRunLedgerRecord);
     },
     async listRunningLedgersForClient(clientSessionId) {
-      return store.select().from(sqliteAgentRunLedgers)
-        .where(and(
-          eq(sqliteAgentRunLedgers.clientSessionId, clientSessionId),
-          eq(sqliteAgentRunLedgers.status, "running"),
-        ))
+      return store
+        .select()
+        .from(sqliteAgentRunLedgers)
+        .where(
+          and(eq(sqliteAgentRunLedgers.clientSessionId, clientSessionId), eq(sqliteAgentRunLedgers.status, "running")),
+        )
         .orderBy(asc(sqliteAgentRunLedgers.startedAt))
         .all()
         .map(ledgerFromRow)
@@ -92,6 +104,23 @@ function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository 
       const row = store.select().from(sqliteAgentRunLedgers).where(eq(sqliteAgentRunLedgers.runId, runId)).get();
       const payload = row ? ledgerFromRow(row) : undefined;
       return isAgentRunLedgerRecord(payload) ? payload : undefined;
+    },
+    async getLedgersByIds(runIds) {
+      const ledgers = new Map<string, AgentRunLedgerRecord>();
+      const uniqueIds = [...new Set(runIds.filter(Boolean))];
+      for (let index = 0; index < uniqueIds.length; index += 500) {
+        const chunk = uniqueIds.slice(index, index + 500);
+        const rows = store
+          .select()
+          .from(sqliteAgentRunLedgers)
+          .where(inArray(sqliteAgentRunLedgers.runId, chunk))
+          .all();
+        for (const row of rows) {
+          const payload = ledgerFromRow(row);
+          if (isAgentRunLedgerRecord(payload)) ledgers.set(row.runId, payload);
+        }
+      }
+      return ledgers;
     },
     async createLedger(record) {
       assertPersistableLedger(record);
@@ -106,32 +135,52 @@ function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository 
     async compareAndSwapLedger(record, expectedRevision) {
       assertPersistableLedger(record);
       const next = { ...record, revision: expectedRevision + 1 };
-      const updated = store.update(sqliteAgentRunLedgers)
+      const updated = store
+        .update(sqliteAgentRunLedgers)
         .set(ledgerRowUpdateValues(next))
-        .where(and(
-          eq(sqliteAgentRunLedgers.runId, record.runId),
-          eq(sqliteAgentRunLedgers.revision, expectedRevision),
-        ))
+        .where(and(eq(sqliteAgentRunLedgers.runId, record.runId), eq(sqliteAgentRunLedgers.revision, expectedRevision)))
         .returning({ revision: sqliteAgentRunLedgers.revision })
         .get();
-      if (updated?.revision !== next.revision) throw new AgentRunLedgerConflictError(record.runId, `expected revision ${expectedRevision}`);
+      if (updated?.revision !== next.revision)
+        throw new AgentRunLedgerConflictError(record.runId, `expected revision ${expectedRevision}`);
       return next;
     },
     async saveLedger(record) {
       assertPersistableLedger(record);
-      const current = store.select().from(sqliteAgentRunLedgers).where(eq(sqliteAgentRunLedgers.runId, record.runId)).get();
-      if (!current) {
-        const created = { ...record, revision: 0 };
-        store.insert(sqliteAgentRunLedgers).values(ledgerRowValues(created)).run();
-        return created;
-      }
-      const currentLedger = ledgerFromRow(current);
-      if (currentLedger && currentLedger.status !== "running" && record.status === "running") {
-        throw new AgentRunLedgerConflictError(record.runId, `terminal status ${currentLedger.status}`);
-      }
-      const next = { ...record, revision: current.revision + 1 };
-      store.update(sqliteAgentRunLedgers).set(ledgerRowUpdateValues(next)).where(eq(sqliteAgentRunLedgers.runId, record.runId)).run();
-      return next;
+      const execute = (tx: SqliteStore) => {
+        const current = tx
+          .select()
+          .from(sqliteAgentRunLedgers)
+          .where(eq(sqliteAgentRunLedgers.runId, record.runId))
+          .get();
+        if (!current) {
+          const created = { ...record, revision: 0 };
+          try {
+            tx.insert(sqliteAgentRunLedgers).values(ledgerRowValues(created)).run();
+          } catch (error) {
+            throw new AgentRunLedgerConflictError(record.runId, "already exists", error);
+          }
+          return created;
+        }
+        const currentLedger = ledgerFromRow(current);
+        if (currentLedger && currentLedger.status !== "running" && record.status === "running") {
+          throw new AgentRunLedgerConflictError(record.runId, `terminal status ${currentLedger.status}`);
+        }
+        const next = { ...record, revision: current.revision + 1 };
+        const updated = tx
+          .update(sqliteAgentRunLedgers)
+          .set(ledgerRowUpdateValues(next))
+          .where(
+            and(eq(sqliteAgentRunLedgers.runId, record.runId), eq(sqliteAgentRunLedgers.revision, current.revision)),
+          )
+          .returning({ revision: sqliteAgentRunLedgers.revision })
+          .get();
+        if (updated?.revision !== next.revision) {
+          throw new AgentRunLedgerConflictError(record.runId, `expected revision ${current.revision}`);
+        }
+        return next;
+      };
+      return "transaction" in store ? store.transaction((tx) => execute(tx)) : execute(store);
     },
     async listErrorEvents(input) {
       const whereClause = input.runId
@@ -140,12 +189,24 @@ function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository 
           ? eq(sqliteAgentErrorEvents.conversationId, input.conversationId)
           : undefined;
       const rows = whereClause
-        ? store.select().from(sqliteAgentErrorEvents).where(whereClause).orderBy(desc(sqliteAgentErrorEvents.createdAt)).limit(input.limit).all()
-        : store.select().from(sqliteAgentErrorEvents).orderBy(desc(sqliteAgentErrorEvents.createdAt)).limit(input.limit).all();
+        ? store
+            .select()
+            .from(sqliteAgentErrorEvents)
+            .where(whereClause)
+            .orderBy(desc(sqliteAgentErrorEvents.createdAt))
+            .limit(input.limit)
+            .all()
+        : store
+            .select()
+            .from(sqliteAgentErrorEvents)
+            .orderBy(desc(sqliteAgentErrorEvents.createdAt))
+            .limit(input.limit)
+            .all();
       return rows.map(errorEventFromRow);
     },
     async saveErrorEvent(event) {
-      store.insert(sqliteAgentErrorEvents)
+      store
+        .insert(sqliteAgentErrorEvents)
         .values(errorEventRowValues(event))
         .onConflictDoUpdate({
           target: sqliteAgentErrorEvents.eventId,
@@ -161,9 +222,23 @@ function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository 
         .all()
         .map((row) => row.runId);
       const runIds = [...new Set([...storedRunIds, ...expectedRunIds])];
+      const conversations = Number(
+        store
+          .select({ count: sql<number>`count(*)` })
+          .from(sqliteConversations)
+          .where(eq(sqliteConversations.id, conversationId))
+          .get()?.count ?? 0,
+      );
+      const conversationMessages = Number(
+        store
+          .select({ count: sql<number>`count(*)` })
+          .from(sqliteConversationMessages)
+          .where(eq(sqliteConversationMessages.conversationId, conversationId))
+          .get()?.count ?? 0,
+      );
       return {
-        conversations: store.select().from(sqliteConversations).where(eq(sqliteConversations.id, conversationId)).all().length,
-        conversationMessages: store.select().from(sqliteConversationMessages).where(eq(sqliteConversationMessages.conversationId, conversationId)).all().length,
+        conversations,
+        conversationMessages,
         agentRunLedgers: storedRunIds.length,
         agentErrorEvents: countRowsForRuns(store, sqliteAgentErrorEvents, runIds),
       };
@@ -171,12 +246,16 @@ function createSqliteAgentRunRepository(store: SqliteStore): AgentRunRepository 
   };
 }
 
-function countRowsForRuns(
-  store: SqliteStore,
-  table: typeof sqliteAgentErrorEvents,
-  runIds: string[],
-) {
-  return runIds.length ? store.select().from(table).where(inArray(table.runId, runIds)).all().length : 0;
+function countRowsForRuns(store: SqliteStore, table: typeof sqliteAgentErrorEvents, runIds: string[]) {
+  if (!runIds.length) return 0;
+  let total = 0;
+  for (let index = 0; index < runIds.length; index += 500) {
+    const chunk = runIds.slice(index, index + 500);
+    total += Number(
+      store.select({ count: sql<number>`count(*)` }).from(table).where(inArray(table.runId, chunk)).get()?.count ?? 0,
+    );
+  }
+  return total;
 }
 
 function ledgerRowValues(record: AgentRunLedgerRecord) {
@@ -267,7 +346,10 @@ function assertPersistableLedger(payload: AgentRunLedgerRecord) {
 
 export class AgentRunLedgerConflictError extends Error {
   constructor(runId: string, detail: string, options?: unknown) {
-    super(`Agent run ledger revision conflict for ${runId}: ${detail}.`, options instanceof Error ? { cause: options } : undefined);
+    super(
+      `Agent run ledger revision conflict for ${runId}: ${detail}.`,
+      options instanceof Error ? { cause: options } : undefined,
+    );
     this.name = "AgentRunLedgerConflictError";
   }
 }

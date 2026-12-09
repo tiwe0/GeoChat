@@ -26,12 +26,15 @@ type CanvasObjectLike = {
   definition?: unknown;
 };
 
-export function verifyGeometryPlanAgainstCanvas(plan: GeometryPlan, canvasContext: unknown): GeometryVerificationReport {
+export function verifyGeometryPlanAgainstCanvas(
+  plan: GeometryPlan,
+  canvasContext: unknown,
+): GeometryVerificationReport {
   const objects = canvasObjectsByName(canvasContext);
   const results = plan.verificationTargets.map((target) => verifyTarget(target, objects));
   return {
     passed: results.every((result) => result.status === "passed"),
-    results
+    results,
   };
 }
 
@@ -41,20 +44,27 @@ export function geometryPlanFromToolResult(value: unknown): GeometryPlan | undef
   const directPlan = payload.plan;
   if (isGeometryPlan(directPlan)) return directPlan;
   const nestedResult = payload.result;
-  if (nestedResult && typeof nestedResult === "object" && isGeometryPlan((nestedResult as Record<string, unknown>).plan)) {
+  if (
+    nestedResult &&
+    typeof nestedResult === "object" &&
+    isGeometryPlan((nestedResult as Record<string, unknown>).plan)
+  ) {
     return (nestedResult as Record<string, unknown>).plan as GeometryPlan;
   }
   return undefined;
 }
 
-export function verifyGeometryPlanToolResultAgainstCanvas(toolResult: unknown, canvasContext: unknown): GeometryVerificationReport | undefined {
+export function verifyGeometryPlanToolResultAgainstCanvas(
+  toolResult: unknown,
+  canvasContext: unknown,
+): GeometryVerificationReport | undefined {
   const plan = geometryPlanFromToolResult(toolResult);
   return plan ? verifyGeometryPlanAgainstCanvas(plan, canvasContext) : undefined;
 }
 
 export function enrichCanvasReadToolWithGeometryVerification(
   priorTools: readonly AgentRunToolRecord[],
-  tool: AgentRunToolRecord
+  tool: AgentRunToolRecord,
 ): AgentRunToolRecord {
   if (tool.toolName !== "getCanvasContext" || tool.status !== "succeeded") return tool;
   const canvasContext = canvasContextFromToolRecord(tool);
@@ -65,7 +75,7 @@ export function enrichCanvasReadToolWithGeometryVerification(
   if (!report) return tool;
   return {
     ...tool,
-    result: attachGeometryVerificationToToolResult(tool.result, report)
+    result: attachGeometryVerificationToToolResult(tool.result, report),
   };
 }
 
@@ -75,7 +85,11 @@ export function geometryVerificationReportFromToolResult(value: unknown): Geomet
   const direct = payload.geometryVerification;
   if (isGeometryVerificationReport(direct)) return direct;
   const clientMeta = payload.clientMeta;
-  if (clientMeta && typeof clientMeta === "object" && isGeometryVerificationReport((clientMeta as Record<string, unknown>).geometryVerification)) {
+  if (
+    clientMeta &&
+    typeof clientMeta === "object" &&
+    isGeometryVerificationReport((clientMeta as Record<string, unknown>).geometryVerification)
+  ) {
     return (clientMeta as Record<string, unknown>).geometryVerification as GeometryVerificationReport;
   }
   return undefined;
@@ -89,7 +103,7 @@ function latestGeometryPlanToolBefore(priorTools: readonly AgentRunToolRecord[],
         item.toolName === "createGeometryPlan" &&
         item.status === "succeeded" &&
         timestampForTool(item) <= currentTimestamp &&
-        Boolean(geometryPlanFromToolResult(item.result))
+        Boolean(geometryPlanFromToolResult(item.result)),
     )
     .sort((left, right) => timestampForTool(right) - timestampForTool(left))[0];
 }
@@ -97,10 +111,12 @@ function latestGeometryPlanToolBefore(priorTools: readonly AgentRunToolRecord[],
 function canvasContextFromToolRecord(tool: AgentRunToolRecord) {
   if (tool.canvasAfter !== undefined) return tool.canvasAfter;
   const result = tool.result;
-  if (result && typeof result === "object" && "canvasContext" in result) return (result as { canvasContext?: unknown }).canvasContext;
+  if (result && typeof result === "object" && "canvasContext" in result)
+    return (result as { canvasContext?: unknown }).canvasContext;
   if (result && typeof result === "object" && "result" in result) {
     const nested = (result as { result?: unknown }).result;
-    if (nested && typeof nested === "object" && "canvasContext" in nested) return (nested as { canvasContext?: unknown }).canvasContext;
+    if (nested && typeof nested === "object" && "canvasContext" in nested)
+      return (nested as { canvasContext?: unknown }).canvasContext;
   }
   return undefined;
 }
@@ -111,19 +127,22 @@ function attachGeometryVerificationToToolResult(toolResult: unknown, report: Geo
       result: toolResult ?? null,
       geometryVerification: report,
       clientMeta: {
-        geometryVerification: report
-      }
+        geometryVerification: report,
+      },
     };
   }
   const payload = toolResult as Record<string, unknown>;
-  const clientMeta = payload.clientMeta && typeof payload.clientMeta === "object" && !Array.isArray(payload.clientMeta) ? payload.clientMeta as Record<string, unknown> : {};
+  const clientMeta =
+    payload.clientMeta && typeof payload.clientMeta === "object" && !Array.isArray(payload.clientMeta)
+      ? (payload.clientMeta as Record<string, unknown>)
+      : {};
   return {
     ...payload,
     geometryVerification: report,
     clientMeta: {
       ...clientMeta,
-      geometryVerification: report
-    }
+      geometryVerification: report,
+    },
   };
 }
 
@@ -156,10 +175,15 @@ function verifyTarget(target: VerificationTarget, objects: Map<string, CanvasObj
     const point = objects.get(target.point);
     const object = objects.get(target.object);
     if (!point || !object) return failed(target, `${target.point} or ${target.object} is missing from the canvas.`);
-    return unknown(target, `Canvas context does not expose a numeric point-on relation check for ${target.point} and ${target.object}.`);
+    return unknown(
+      target,
+      `Canvas context does not expose a numeric point-on relation check for ${target.point} and ${target.object}.`,
+    );
   }
   const missing = target.objects.filter((objectName) => !objects.has(objectName));
-  return missing.length ? failed(target, `Missing relation objects: ${missing.join(", ")}.`) : unknown(target, target.description);
+  return missing.length
+    ? failed(target, `Missing relation objects: ${missing.join(", ")}.`)
+    : unknown(target, target.description);
 }
 
 function canvasObjectsByName(canvasContext: unknown) {
@@ -176,7 +200,8 @@ function extractCanvasObjects(value: unknown): CanvasObjectLike[] {
   const payload = value as Record<string, unknown>;
   const candidates = [payload.objects, payload.elements, payload.items];
   for (const candidate of candidates) {
-    if (Array.isArray(candidate)) return candidate.filter((item): item is CanvasObjectLike => Boolean(item && typeof item === "object"));
+    if (Array.isArray(candidate))
+      return candidate.filter((item): item is CanvasObjectLike => Boolean(item && typeof item === "object"));
   }
   return canvasObjectsFromObjectIndex(payload);
 }
@@ -204,7 +229,8 @@ function canvasObjectsFromObjectIndex(payload: Record<string, unknown>): CanvasO
 }
 
 function dependencyList(object: CanvasObjectLike) {
-  if (Array.isArray(object.dependsOn)) return object.dependsOn.filter((item): item is string => typeof item === "string" && item.length > 0);
+  if (Array.isArray(object.dependsOn))
+    return object.dependsOn.filter((item): item is string => typeof item === "string" && item.length > 0);
   const definition = stringValue(object.definition);
   if (!definition) return [];
   return [...definition.matchAll(/\b[A-Za-z][A-Za-z0-9_]*\b/g)].map((match) => match[0]);

@@ -415,10 +415,7 @@ export const GEOGEBRA_COMMAND_CATEGORY_MEMBERS = Object.freeze({
     "KeepIf",
     "Relation",
   ]),
-  "category:optimization": freezeMembers([
-    "Maximize",
-    "Minimize",
-  ]),
+  "category:optimization": freezeMembers(["Maximize", "Minimize"]),
   "category:probability": freezeMembers([
     "Bernoulli",
     "BetaDist",
@@ -623,13 +620,7 @@ export const GEOGEBRA_COMMAND_CATEGORY_MEMBERS = Object.freeze({
     "stdev",
     "stdevp",
   ]),
-  "category:financial": freezeMembers([
-    "FutureValue",
-    "Payment",
-    "Periods",
-    "PresentValue",
-    "Rate",
-  ]),
+  "category:financial": freezeMembers(["FutureValue", "Payment", "Periods", "PresentValue", "Rate"]),
   "category:text": freezeMembers([
     "ContingencyTable",
     "ContinuedFraction",
@@ -659,14 +650,7 @@ export const GEOGEBRA_COMMAND_CATEGORY_MEMBERS = Object.freeze({
     "UnicodeToText",
     "VerticalText",
   ]),
-  "category:transformation": freezeMembers([
-    "Dilate",
-    "Reflect",
-    "Rotate",
-    "Shear",
-    "Stretch",
-    "Translate",
-  ]),
+  "category:transformation": freezeMembers(["Dilate", "Reflect", "Rotate", "Shear", "Stretch", "Translate"]),
   "category:vector-and-matrix": freezeMembers([
     "ApplyMatrix",
     "CharacteristicPolynomial",
@@ -926,54 +910,18 @@ export const GEOGEBRA_COMMAND_CAPABILITY_MEMBERS = Object.freeze({
     "Weibull",
     "Zipf",
   ]),
-  "capability:label": freezeMembers([
-    "SetCaption",
-    "SetLabelMode",
-    "ShowLabel",
-  ]),
-  "capability:label-content": freezeMembers([
-    "SetCaption",
-  ]),
-  "capability:label-mode": freezeMembers([
-    "SetLabelMode",
-  ]),
-  "capability:label-visibility": freezeMembers([
-    "ShowLabel",
-  ]),
-  "capability:position": freezeMembers([
-    "DynamicCoordinates",
-    "SetCoords",
-    "Text",
-    "VerticalText",
-  ]),
-  "capability:coordinates": freezeMembers([
-    "DynamicCoordinates",
-    "SetCoords",
-  ]),
-  "capability:text-position": freezeMembers([
-    "Text",
-    "VerticalText",
-  ]),
-  "capability:alignment": freezeMembers([
-    "TableText",
-    "Text",
-  ]),
-  "capability:color": freezeMembers([
-    "SetBackgroundColor",
-    "SetColor",
-    "SetDynamicColor",
-  ]),
-  "capability:fill": freezeMembers([
-    "SetFilling",
-  ]),
-  "capability:line-style": freezeMembers([
-    "SetLineStyle",
-    "SetLineThickness",
-  ]),
-  "capability:point-style": freezeMembers([
-    "SetPointSize",
-    "SetPointStyle",
-  ]),
+  "capability:label": freezeMembers(["SetCaption", "SetLabelMode", "ShowLabel"]),
+  "capability:label-content": freezeMembers(["SetCaption"]),
+  "capability:label-mode": freezeMembers(["SetLabelMode"]),
+  "capability:label-visibility": freezeMembers(["ShowLabel"]),
+  "capability:position": freezeMembers(["DynamicCoordinates", "SetCoords", "Text", "VerticalText"]),
+  "capability:coordinates": freezeMembers(["DynamicCoordinates", "SetCoords"]),
+  "capability:text-position": freezeMembers(["Text", "VerticalText"]),
+  "capability:alignment": freezeMembers(["TableText", "Text"]),
+  "capability:color": freezeMembers(["SetBackgroundColor", "SetColor", "SetDynamicColor"]),
+  "capability:fill": freezeMembers(["SetFilling"]),
+  "capability:line-style": freezeMembers(["SetLineStyle", "SetLineThickness"]),
+  "capability:point-style": freezeMembers(["SetPointSize", "SetPointStyle"]),
   "capability:style": freezeMembers([
     "SetBackgroundColor",
     "SetColor",
@@ -1024,16 +972,8 @@ export const GEOGEBRA_COMMAND_CAPABILITY_MEMBERS = Object.freeze({
     "StartAnimation",
     "UpdateConstruction",
   ]),
-  "capability:layer": freezeMembers([
-    "HideLayer",
-    "SetLayer",
-    "ShowLayer",
-  ]),
-  "capability:selection": freezeMembers([
-    "SelectedElement",
-    "SelectedIndex",
-    "SelectObjects",
-  ]),
+  "capability:layer": freezeMembers(["HideLayer", "SetLayer", "ShowLayer"]),
+  "capability:selection": freezeMembers(["SelectedElement", "SelectedIndex", "SelectObjects"]),
   "capability:interaction": freezeMembers([
     "Button",
     "Checkbox",
@@ -1119,15 +1059,8 @@ export const GEOGEBRA_COMMAND_CAPABILITY_MEMBERS = Object.freeze({
     "ZoomIn",
     "ZoomOut",
   ]),
-  "capability:script-execution": freezeMembers([
-    "Execute",
-    "Repeat",
-    "RunClickScript",
-    "RunUpdateScript",
-  ]),
-  "capability:export": freezeMembers([
-    "ExportImage",
-  ]),
+  "capability:script-execution": freezeMembers(["Execute", "Repeat", "RunClickScript", "RunUpdateScript"]),
+  "capability:export": freezeMembers(["ExportImage"]),
   "capability:construction-control": freezeMembers([
     "CopyFreeObject",
     "Delete",
@@ -1138,19 +1071,10 @@ export const GEOGEBRA_COMMAND_CAPABILITY_MEMBERS = Object.freeze({
     "SetValue",
     "UpdateConstruction",
   ]),
-  "capability:parse": freezeMembers([
-    "ParseToFunction",
-    "ParseToNumber",
-  ]),
-  "capability:randomization": freezeMembers([
-    "SetSeed",
-  ]),
-  "capability:audio": freezeMembers([
-    "PlaySound",
-  ]),
-  "capability:record": freezeMembers([
-    "StartRecord",
-  ]),
+  "capability:parse": freezeMembers(["ParseToFunction", "ParseToNumber"]),
+  "capability:randomization": freezeMembers(["SetSeed"]),
+  "capability:audio": freezeMembers(["PlaySound"]),
+  "capability:record": freezeMembers(["StartRecord"]),
   "capability:cas-only": freezeMembers([
     "CFactor",
     "CSolutions",
@@ -1178,15 +1102,8 @@ export const GEOGEBRA_COMMAND_CAPABILITY_MEMBERS = Object.freeze({
 });
 
 export const GEOGEBRA_COMMAND_RISK_MEMBERS = Object.freeze({
-  "risk:destructive": freezeMembers([
-    "Delete",
-  ]),
-  "risk:script-execution": freezeMembers([
-    "Execute",
-    "Repeat",
-    "RunClickScript",
-    "RunUpdateScript",
-  ]),
+  "risk:destructive": freezeMembers(["Delete"]),
+  "risk:script-execution": freezeMembers(["Execute", "Repeat", "RunClickScript", "RunUpdateScript"]),
   "risk:bulk-mutation": freezeMembers([
     "Delete",
     "Execute",
@@ -1200,20 +1117,14 @@ export const GEOGEBRA_COMMAND_RISK_MEMBERS = Object.freeze({
     "ShowLayer",
     "UpdateConstruction",
   ]),
-  "risk:external-output": freezeMembers([
-    "ExportImage",
-    "PlaySound",
-    "StartRecord",
-  ]),
-  "risk:export": freezeMembers([
-    "ExportImage",
-  ]),
+  "risk:external-output": freezeMembers(["ExportImage", "PlaySound", "StartRecord"]),
+  "risk:export": freezeMembers(["ExportImage"]),
 });
 
 export const GEOGEBRA_COMMAND_TAXONOMY = Object.freeze({
   ...GEOGEBRA_COMMAND_CATEGORY_MEMBERS,
   ...GEOGEBRA_COMMAND_CAPABILITY_MEMBERS,
-  ...GEOGEBRA_COMMAND_RISK_MEMBERS
+  ...GEOGEBRA_COMMAND_RISK_MEMBERS,
 });
 
 const EMPTY_TAGS = Object.freeze([]);
@@ -1227,9 +1138,7 @@ function buildTagsByCommand(groups) {
       mutable.set(command, tags);
     }
   }
-  return new Map(
-    [...mutable.entries()].map(([command, tags]) => [command, Object.freeze(tags)])
-  );
+  return new Map([...mutable.entries()].map(([command, tags]) => [command, Object.freeze(tags)]));
 }
 
 const TAGS_BY_COMMAND = buildTagsByCommand(GEOGEBRA_COMMAND_TAXONOMY);

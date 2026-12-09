@@ -1,9 +1,11 @@
 ---
+
 name: viewport-scale-composition
 description: 2D/3D 构图后的整体缩放、居中和画面留白技能，防止关键对象过小、过大或被边缘裁剪。
 category: visual-post-processing
 parent: visual-post-processing
 level: 2
+maturity: default
 tags: [缩放, 视野, 居中, 留白, 裁剪, 坐标轴比例, 2D, 3D, GeoGebra]
 tools: [getCanvasContext, searchGeoGebraCommands, executeGeoGebraCommands, setPerspective]
 ---

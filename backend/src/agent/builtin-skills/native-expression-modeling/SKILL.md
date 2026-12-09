@@ -1,4 +1,5 @@
 ---
+
 name: native-expression-modeling
 description: 用原生表达式、Boolean 和 If 建立对象依赖、条件逻辑与分支赋值，检查定义域和未定义边界；适用于参数联动与条件建模。
 category: geogebra-workflow

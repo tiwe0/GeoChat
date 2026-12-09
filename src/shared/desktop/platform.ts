@@ -12,9 +12,7 @@ function trimTrailingSlash(value: string) {
 }
 
 export function webBackendBaseUrl() {
-  const explicit =
-    import.meta.env.VITE_GEOCHAT_BACKEND_BASE_URL ??
-    import.meta.env.VITE_GEOCHAT_BACKEND_URL;
+  const explicit = import.meta.env.VITE_GEOCHAT_BACKEND_BASE_URL ?? import.meta.env.VITE_GEOCHAT_BACKEND_URL;
   if (explicit) return trimTrailingSlash(explicit);
   if (import.meta.env.DEV) return DEFAULT_LOCAL_BACKEND_BASE_URL;
   return trimTrailingSlash(globalThis.location?.origin ?? DEFAULT_LOCAL_BACKEND_BASE_URL);
@@ -26,6 +24,6 @@ export async function fetchRuntimeInfo() {
     platform: "web",
     appVersion: APP_VERSION,
     backendBaseUrl: webBackendBaseUrl(),
-    backendAuth: { status: "disabled" }
+    backendAuth: { status: "disabled" },
   } satisfies RuntimeInfo;
 }

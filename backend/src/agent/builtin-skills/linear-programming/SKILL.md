@@ -1,4 +1,5 @@
 ---
+
 name: linear-programming
 description: 线性规划、可行域、目标函数等值线和最优顶点技能。
 category: high-school-functions

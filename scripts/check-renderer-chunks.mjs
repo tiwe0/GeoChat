@@ -32,5 +32,7 @@ if (importCycles.length > 0) {
 
 const largestChunk = chunks.sort((left, right) => right.size - left.size)[0];
 if (largestChunk) {
-  console.log(`Renderer chunk safety passed: ${largestChunk.name} is ${(largestChunk.size / 1_000).toFixed(2)} kB with no circular static imports.`);
+  console.log(
+    `Renderer chunk safety passed: ${largestChunk.name} is ${(largestChunk.size / 1_000).toFixed(2)} kB with no circular static imports.`,
+  );
 }

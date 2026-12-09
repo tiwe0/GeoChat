@@ -7,7 +7,7 @@ import {
   type BenchmarkCaseOutcome,
   type BenchmarkCanvasObjectEvidence,
   type BenchmarkExecutionEvidence,
-  type BenchmarkSuite
+  type BenchmarkSuite,
 } from "@geochat-ai/app";
 
 type JsonRpcResponse<T> = {
@@ -28,11 +28,15 @@ export type CanvasContextLike = { objects?: unknown[]; result?: { objects?: unkn
 
 const mcpUrl = process.env.GEOCHAT_DESKTOP_MCP_URL ?? "http://127.0.0.1:17369/mcp";
 const backendUrl = (process.env.GEOCHAT_DESKTOP_BACKEND_URL ?? "http://127.0.0.1:17365").replace(/\/$/, "");
-const authToken = process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN
-  ?? process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
+const authToken = process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN ?? process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
 const suitePath = resolve(process.env.GEOCHAT_BENCHMARK_SUITE ?? "benchmarks/core-v1/suite.json");
 const outputPath = resolve(process.env.GEOCHAT_BENCHMARK_OUTPUT ?? ".artifacts/benchmarks/latest.json");
-const selectedCaseIds = new Set((process.env.GEOCHAT_BENCHMARK_CASES ?? "").split(",").map((value) => value.trim()).filter(Boolean));
+const selectedCaseIds = new Set(
+  (process.env.GEOCHAT_BENCHMARK_CASES ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
 let requestId = 1;
 
 function headers() {
@@ -43,12 +47,13 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
   const response = await fetch(mcpUrl, {
     method: "POST",
     headers: { ...headers(), accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: requestId++, method: "tools/call", params: { name, arguments: args } })
+    body: JSON.stringify({ jsonrpc: "2.0", id: requestId++, method: "tools/call", params: { name, arguments: args } }),
   });
   if (!response.ok) throw new Error(`MCP HTTP ${response.status}: ${await response.text()}`);
-  const payload = await response.json() as JsonRpcResponse<T>;
+  const payload = (await response.json()) as JsonRpcResponse<T>;
   if (payload.error) throw new Error(`MCP JSON-RPC error: ${JSON.stringify(payload.error)}`);
-  if (payload.result?.isError) throw new Error(payload.result.content?.find((entry) => entry.type === "text")?.text ?? "MCP tool failed.");
+  if (payload.result?.isError)
+    throw new Error(payload.result.content?.find((entry) => entry.type === "text")?.text ?? "MCP tool failed.");
   if (payload.result?.structuredContent) return payload.result.structuredContent;
   const text = payload.result?.content?.find((entry) => entry.type === "text")?.text;
   if (!text) throw new Error(`MCP tool ${name} returned no structured content.`);
@@ -89,18 +94,28 @@ export function finalAssistantAnswer(messages: ConversationMessage[]): string | 
 }
 
 export function canvasObjectEvidence(value: CanvasContextLike | null | undefined): BenchmarkCanvasObjectEvidence[] {
-  const objects = Array.isArray(value?.objects) ? value.objects : Array.isArray(value?.result?.objects) ? value.result.objects : [];
+  const objects = Array.isArray(value?.objects)
+    ? value.objects
+    : Array.isArray(value?.result?.objects)
+      ? value.result.objects
+      : [];
   return objects.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const object = entry as Record<string, unknown>;
-    const type = typeof object.type === "string" ? object.type : typeof object.objectType === "string" ? object.objectType : null;
+    const type =
+      typeof object.type === "string" ? object.type : typeof object.objectType === "string" ? object.objectType : null;
     if (!type) return [];
-    return [{
-      type,
-      ...(typeof object.label === "string" ? { label: object.label } : {}),
-      ...(typeof object.definition === "string" ? { definition: object.definition }
-        : typeof object.command === "string" ? { definition: object.command } : {})
-    }];
+    return [
+      {
+        type,
+        ...(typeof object.label === "string" ? { label: object.label } : {}),
+        ...(typeof object.definition === "string"
+          ? { definition: object.definition }
+          : typeof object.command === "string"
+            ? { definition: object.command }
+            : {}),
+      },
+    ];
   });
 }
 
@@ -120,18 +135,20 @@ async function fingerprint(value: unknown) {
 async function main() {
   const suite = JSON.parse(await readFile(suitePath, "utf8")) as BenchmarkSuite;
   const validation = validateBenchmarkSuite(suite);
-  if (!validation.valid || !validation.contentHash) throw new Error(`Invalid benchmark suite: ${JSON.stringify(validation.issues)}`);
+  if (!validation.valid || !validation.contentHash)
+    throw new Error(`Invalid benchmark suite: ${JSON.stringify(validation.issues)}`);
   const cases = selectedCaseIds.size ? suite.cases.filter((entry) => selectedCaseIds.has(entry.id)) : suite.cases;
   if (cases.length === 0) throw new Error("No benchmark cases were selected.");
 
   const diagnostics = await callTool<{ database?: { path?: unknown } }>("get_desktop_runtime_diagnostics", {});
   const databasePath = typeof diagnostics.database?.path === "string" ? diagnostics.database.path : "";
-  const isolatedProfile = process.env.GEOCHAT_BENCHMARK_ALLOW_CANVAS_RESET === "1"
-    || /(?:^|[/\\.\-_])benchmark(?:[/\\.\-_]|$)/i.test(databasePath);
+  const isolatedProfile =
+    process.env.GEOCHAT_BENCHMARK_ALLOW_CANVAS_RESET === "1" ||
+    /(?:^|[/\\.\-_])benchmark(?:[/\\.\-_]|$)/i.test(databasePath);
   if (!isolatedProfile) {
     throw new Error(
-      "Refusing to reset a non-benchmark desktop canvas. Start the current repository with an isolated benchmark user-data/database path, "
-      + "or set GEOCHAT_BENCHMARK_ALLOW_CANVAS_RESET=1 for an explicitly disposable profile."
+      "Refusing to reset a non-benchmark desktop canvas. Start the current repository with an isolated benchmark user-data/database path, " +
+        "or set GEOCHAT_BENCHMARK_ALLOW_CANVAS_RESET=1 for an explicitly disposable profile.",
     );
   }
 
@@ -140,7 +157,11 @@ async function main() {
   if (!status?.model?.hasApiKey || !status.geogebra?.ready || !status.mcp?.running) {
     throw new Error(`Desktop is not benchmark-ready: ${JSON.stringify(status)}`);
   }
-  const config = { mode: "desktop-mcp", provider: status.model.provider ?? "unknown", model: status.model.model ?? "unknown" };
+  const config = {
+    mode: "desktop-mcp",
+    provider: status.model.provider ?? "unknown",
+    model: status.model.model ?? "unknown",
+  };
   const created = await backend<{ run: { id: string } }>("/v1/benchmark-runs", {
     method: "POST",
     body: JSON.stringify({
@@ -149,8 +170,8 @@ async function main() {
       suiteHash: validation.contentHash,
       configHash: await fingerprint(config),
       totalCases: cases.length,
-      config
-    })
+      config,
+    }),
   });
 
   const results = [];
@@ -175,29 +196,39 @@ async function main() {
           conversationId,
           timeoutMs: benchmarkCase.limits?.timeoutMs ?? 180_000,
           pollIntervalMs: 750,
-          includeSensitive: false
+          includeSensitive: false,
         });
         runId = typeof execution.runSummary?.run?.run_id === "string" ? execution.runSummary.run.run_id : null;
         if (!execution.completed || execution.timedOut || !execution.ok) {
           evidence = {
             status: execution.timedOut ? "incomplete" : "error",
             durationMs: Date.now() - startedMs,
-            error: execution.note ?? "Desktop benchmark execution did not complete successfully."
+            error: execution.note ?? "Desktop benchmark execution did not complete successfully.",
           };
         } else {
-          const detail = await backend<{ conversation: { messages?: ConversationMessage[] } }>(`/v1/conversations/${encodeURIComponent(execution.conversationId ?? conversationId)}`);
-          const debug = runId ? await callTool<{ toolRequests?: Array<{ tool_name?: unknown }> }>("get_agent_run_debug_bundle", { runId }) : {};
+          const detail = await backend<{ conversation: { messages?: ConversationMessage[] } }>(
+            `/v1/conversations/${encodeURIComponent(execution.conversationId ?? conversationId)}`,
+          );
+          const debug = runId
+            ? await callTool<{ toolRequests?: Array<{ tool_name?: unknown }> }>("get_agent_run_debug_bundle", { runId })
+            : {};
           const canvas = await executeDesktopTool<CanvasContextLike>("getCanvasContext", {});
           evidence = {
             status: "complete",
             answer: finalAssistantAnswer(detail.conversation.messages ?? []),
-            tools: (debug.toolRequests ?? []).flatMap((entry) => typeof entry.tool_name === "string" ? [entry.tool_name] : []),
+            tools: (debug.toolRequests ?? []).flatMap((entry) =>
+              typeof entry.tool_name === "string" ? [entry.tool_name] : [],
+            ),
             canvasObjects: canvasObjectEvidence(canvas),
-            durationMs: Date.now() - startedMs
+            durationMs: Date.now() - startedMs,
           };
         }
       } catch (error) {
-        evidence = { status: "error", durationMs: Date.now() - startedMs, error: error instanceof Error ? error.message : String(error) };
+        evidence = {
+          status: "error",
+          durationMs: Date.now() - startedMs,
+          error: error instanceof Error ? error.message : String(error),
+        };
       }
 
       const result = evaluateBenchmarkCase(benchmarkCase, evidence);
@@ -207,13 +238,18 @@ async function main() {
         body: JSON.stringify({
           caseId: benchmarkCase.id,
           status: persistentResultStatus(result.outcome),
-          score: result.outcome === "passed" ? 1 : result.outcome === "failed" || result.outcome === "invalid-output" ? 0 : null,
+          score:
+            result.outcome === "passed"
+              ? 1
+              : result.outcome === "failed" || result.outcome === "invalid-output"
+                ? 0
+                : null,
           metrics: { outcome: result.outcome, durationMs: result.durationMs, assertions: result.assertions },
           evidenceRefs: runId ? [{ type: "agent-run", uri: `geochat://agent-runs/${runId}` }] : [],
           error: result.error ?? null,
           startedAt,
-          completedAt: new Date().toISOString()
-        })
+          completedAt: new Date().toISOString(),
+        }),
       });
       console.log(`[${index + 1}/${cases.length}] ${benchmarkCase.id}: ${result.outcome}`);
     }
@@ -221,17 +257,27 @@ async function main() {
     const summary = summarizeBenchmarkResults(results, cases.length);
     await backend(`/v1/benchmark-runs/${encodeURIComponent(created.run.id)}/complete`, {
       method: "POST",
-      body: JSON.stringify({ metrics: summary, evidenceRefs: [{ type: "report", uri: outputPath }] })
+      body: JSON.stringify({ metrics: summary, evidenceRefs: [{ type: "report", uri: outputPath }] }),
     });
-    const report = { schemaVersion: 1, runId: created.run.id, suiteId: suite.id, suiteVersion: suite.version, suiteHash: validation.contentHash, config, summary, results };
+    const report = {
+      schemaVersion: 1,
+      runId: created.run.id,
+      suiteId: suite.id,
+      suiteVersion: suite.version,
+      suiteHash: validation.contentHash,
+      config,
+      summary,
+      results,
+    };
     await mkdir(dirname(outputPath), { recursive: true });
     await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
     console.log(`Benchmark report written to ${outputPath}`);
-    if (summary.failedCases > 0 || summary.infrastructureErrorCases > 0 || summary.evaluatorErrorCases > 0) process.exitCode = 1;
+    if (summary.failedCases > 0 || summary.infrastructureErrorCases > 0 || summary.evaluatorErrorCases > 0)
+      process.exitCode = 1;
   } catch (error) {
     await backend(`/v1/benchmark-runs/${encodeURIComponent(created.run.id)}/fail`, {
       method: "POST",
-      body: JSON.stringify({ error: error instanceof Error ? error.message : String(error) })
+      body: JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
     }).catch(() => undefined);
     throw error;
   }

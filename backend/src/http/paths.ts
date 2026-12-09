@@ -64,9 +64,7 @@ export function benchmarkRunActionPath(pathname: string) {
   const match = pathname.match(/^\/v1\/benchmark-runs\/([^/]+)\/(complete|cancel|fail|interrupt)$/);
   if (!match) return undefined;
   const runId = safeDecodePathComponent(match[1]);
-  return runId === undefined
-    ? undefined
-    : { runId, action: match[2] as "complete" | "cancel" | "fail" | "interrupt" };
+  return runId === undefined ? undefined : { runId, action: match[2] as "complete" | "cancel" | "fail" | "interrupt" };
 }
 
 export function isGeoGebraAssetPath(pathname: string) {

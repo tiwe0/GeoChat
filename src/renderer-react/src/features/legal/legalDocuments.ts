@@ -267,7 +267,8 @@ const chineseTermsSections = [
 
 const englishCopy: LegalCopy = {
   title: "Privacy Policy and Terms",
-  intro: "Before first use, please read and agree to both documents below. Your consent version and acceptance time are stored locally on this device so the application can remember your choice.",
+  intro:
+    "Before first use, please read and agree to both documents below. Your consent version and acceptance time are stored locally on this device so the application can remember your choice.",
   privacyTitle: "Privacy Policy",
   termsTitle: "Terms of Service",
   updatedLabel: "Last updated",

@@ -3,7 +3,6 @@ import {
   CONFIG_STORAGE_KEY,
   DESKTOP_CONFIG_CHANGED_EVENT,
   createDefaultDesktopConfig,
-  flushDesktopConfigWrites,
   installDesktopConfigStorage,
   normalizeDesktopConfig,
   normalizeInteractionConfig,

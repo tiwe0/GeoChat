@@ -8,7 +8,7 @@ export const BLACKBOARD_CATEGORIES = [
   "assumptions",
   "open_issues",
   "failed_attempts",
-  "teaching_notes"
+  "teaching_notes",
 ] as const;
 
 export type BlackboardCategory = (typeof BLACKBOARD_CATEGORIES)[number];

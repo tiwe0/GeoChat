@@ -7,6 +7,16 @@ const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryDirectory = resolve(packageDirectory, "../..");
 const canonicalSkillsDirectory = join(repositoryDirectory, "backend/src/agent/builtin-skills");
 const defaultOutputDirectory = join(packageDirectory, "dist");
+const SHARED_PACKAGE_ALIASES = {
+  "@geochat-ai/app/geogebra-commands": join(repositoryDirectory, "packages/app/src/geogebra-commands.ts"),
+  "@geochat-ai/app/structured-logger": join(repositoryDirectory, "packages/app/src/structured-logger.ts"),
+  "@geochat-ai/geogebra-runtime": join(repositoryDirectory, "packages/geogebra-runtime/src/index.ts"),
+  "@geochat-ai/geogebra-runtime/controller": join(repositoryDirectory, "packages/geogebra-runtime/src/controller.ts"),
+  "@geochat-ai/geogebra-runtime/ggbdeploy-wrapper": join(
+    repositoryDirectory,
+    "packages/geogebra-runtime/src/ggbdeploy-wrapper.ts"
+  )
+};
 
 const SUPPORTED_TOOL_NAMES = new Map([
   ["sceneReport", "geochat_sceneReport"],
@@ -188,6 +198,7 @@ export async function buildPlugin(outputDirectory = defaultOutputDirectory) {
       format: "esm",
       target: "node24",
       legalComments: "eof",
+      alias: SHARED_PACKAGE_ALIASES,
       external: [
         "@deepseek-ai/cordis",
         "@deepseek-ai/dsh-client-connection",
@@ -209,13 +220,7 @@ export async function buildPlugin(outputDirectory = defaultOutputDirectory) {
       target: "es2022",
       jsx: "automatic",
       define: { "import.meta.env.DEV": "false" },
-      alias: {
-        "@geochat-ai/app/functioncalls": join(
-          repositoryDirectory,
-          "packages/app/src/geogebra-command-normalization.ts"
-        ),
-        "@geochat-ai/app/structured-logger": join(repositoryDirectory, "packages/app/src/structured-logger.ts")
-      },
+      alias: SHARED_PACKAGE_ALIASES,
       external: ["react", "react/jsx-runtime"],
       banner: {
         js: 'window.__ModuleLoader__.load({ id: "dsh-geochat-plugin", factory: (require) => { var module = {exports: {}}; var exports = module.exports;'
@@ -246,10 +251,7 @@ async function bundleGeoGebra(outputDirectory) {
     target: "es2022",
     legalComments: "eof",
     define: { "import.meta.env.DEV": "false" },
-    alias: {
-      "@geochat-ai/app/functioncalls": join(repositoryDirectory, "packages/app/src/geogebra-command-normalization.ts"),
-      "@geochat-ai/app/structured-logger": join(repositoryDirectory, "packages/app/src/structured-logger.ts")
-    }
+    alias: SHARED_PACKAGE_ALIASES
   });
   const manifest = {};
   async function visit(relative = "") {

@@ -2,15 +2,9 @@
  * Ask the backend to discover models with a credential stored by the native
  * broker. The renderer never receives or reconstructs provider authentication.
  */
-import {
-  decodeModelDiscoveryResponse,
-  type ModelDiscoveryFailureResponse
-} from "@geochat-ai/app/model-discovery";
+import { decodeModelDiscoveryResponse, type ModelDiscoveryFailureResponse } from "@geochat-ai/app/model-discovery";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
-import {
-  CORRELATION_ID_HEADER,
-  createCorrelationId
-} from "@geochat-ai/app/request-correlation";
+import { CORRELATION_ID_HEADER, createCorrelationId } from "@geochat-ai/app/request-correlation";
 
 const logger = createStructuredLogger("models.discovery");
 
@@ -62,10 +56,10 @@ export async function discoverProviderModels(input: {
       headers: {
         "content-type": "application/json",
         [CORRELATION_ID_HEADER]: createCorrelationId("model-discovery"),
-        ...(input.authToken ? { Authorization: `Bearer ${input.authToken}` } : {})
+        ...(input.authToken ? { Authorization: `Bearer ${input.authToken}` } : {}),
       },
       body: JSON.stringify({ credentialRef }),
-      signal: AbortSignal.timeout(15_000)
+      signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
     logger.warn("request_failed", "MODEL_DISCOVERY_REQUEST_FAILED", { error });
@@ -77,7 +71,7 @@ export async function discoverProviderModels(input: {
     return {
       status: "failed",
       message: "The provider model discovery response did not match the runtime contract.",
-      errorCode: "model_discovery_response_invalid"
+      errorCode: "model_discovery_response_invalid",
     };
   }
 
@@ -86,7 +80,7 @@ export async function discoverProviderModels(input: {
     return {
       status: "failed",
       message: "The provider model discovery response did not match the runtime contract.",
-      errorCode: decoded.errorCode
+      errorCode: decoded.errorCode,
     };
   }
   if (!("ids" in decoded.value)) return discoveryFailureOutcome(decoded.value, response.status);
@@ -99,9 +93,10 @@ export async function discoverProviderModels(input: {
 function discoveryFailureOutcome(failure: ModelDiscoveryFailureResponse, responseStatus: number): DiscoveryOutcome {
   return {
     status: "failed",
-    message: failure.error === "provider_http_error" && typeof failure.status === "number"
-      ? `Provider responded ${failure.status}`
-      : failure.message || `HTTP ${responseStatus}`,
-    errorCode: failure.error
+    message:
+      failure.error === "provider_http_error" && typeof failure.status === "number"
+        ? `Provider responded ${failure.status}`
+        : failure.message || `HTTP ${responseStatus}`,
+    errorCode: failure.error,
   };
 }

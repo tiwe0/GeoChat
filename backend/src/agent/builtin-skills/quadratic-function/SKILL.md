@@ -1,4 +1,5 @@
 ---
+
 name: quadratic-function
 description: 二次函数顶点、对称轴、零点、最值、图像变换和参数变化技能。
 category: middle-high-school-functions
@@ -7,6 +8,7 @@ level: 2
 maturity: default
 tags: [二级技能, 二次函数, 顶点, 对称轴, 零点, 最值, 参数]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawQuadraticVertexDiagram]
 ---
 
 # 二次函数

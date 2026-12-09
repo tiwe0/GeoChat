@@ -1,4 +1,5 @@
 ---
+
 name: geometric-theorem-verification
 description: 用数值关系检查、拖动测试与 Prove/ProveDetails 做几何猜想验证和退化条件说明的技能。
 category: high-school-plane-geometry

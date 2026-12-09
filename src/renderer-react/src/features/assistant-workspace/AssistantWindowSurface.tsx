@@ -14,7 +14,14 @@ import {
 import { Box, ButtonBase, IconButton, Paper, Stack, Typography, useTheme } from "@mui/material";
 import { Joyride, STATUS, type Step } from "react-joyride";
 import { AnimatePresence, motion } from "motion/react";
-import type { ComponentProps, PointerEvent as ReactPointerEvent, Ref } from "react";
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { FLOATING_SURFACE_ELEVATION } from "../../theme";
 import { BlackboardDrawer } from "../../components/BlackboardDrawer";
@@ -24,7 +31,7 @@ import { ErrorToast } from "../../components/ErrorToast";
 import { LanguageButton } from "../../components/LanguageButton";
 import { ModelMenu } from "../../components/ModelMenu";
 import { OnboardingTooltip } from "../../components/OnboardingTooltip";
-import { ProblemBankSidecar } from "../../components/ProblemBankSidecar";
+import { ProblemBankSidecar, type ProblemHandoffPayload } from "../../components/ProblemBankSidecar";
 import { GeoChatComposer, GeoChatThread } from "../assistant-ui";
 import { SettingsPanel } from "../desktop/SettingsPanel";
 import { InteractionModeButton, InteractionModeTransition } from "../fusion-mode";
@@ -46,6 +53,9 @@ type AssistantWindowSurfaceProps = {
   reduceMotion: boolean;
   assistantThreadId: string;
   canvasReady: boolean;
+  supportsImages?: boolean;
+  firstRunSetup?: ReactNode;
+  timelineBar?: ReactNode;
   composerFocusSignal: number;
   submissionError: string | null;
   toastError: string | null;
@@ -65,6 +75,7 @@ type AssistantWindowSurfaceProps = {
     close: () => void;
     restoreAfterClose: () => void;
     useProblem: (problem: string) => void;
+    handoffProblem?: (payload: ProblemHandoffPayload) => void;
   };
   onHeaderPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => void;
@@ -79,13 +90,15 @@ type AssistantWindowSurfaceProps = {
   onSubmitExample: (prompt: string) => void;
   onClearSubmissionError: () => void;
   onAttachmentError: (message: string) => void;
+  onOpenModelSettings?: () => void;
 };
 
-function WindowThreadEmpty(props: { onSubmit: (prompt: string) => void }) {
+function WindowThreadEmpty(props: { onSubmit: (prompt: string) => void; firstRunSetup?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <Box className="geochat-assistant-welcome">
       <Stack spacing={1.25} sx={{ width: "100%" }}>
+        {props.firstRunSetup}
         <Stack spacing={0.75} sx={{ alignItems: "center", textAlign: "center" }}>
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.76, rotate: -8 }}
@@ -134,7 +147,8 @@ function WindowThreadEmpty(props: { onSubmit: (prompt: string) => void }) {
                   bgcolor: "background.paper",
                   color: "text.primary",
                   textAlign: "left",
-                  transition: (theme) => theme.transitions.create(["background-color", "border-color", "transform"], { duration: 150 }),
+                  transition: (theme) =>
+                    theme.transitions.create(["background-color", "border-color", "transform"], { duration: 150 }),
                   "&:hover": { bgcolor: "action.hover", borderColor: "primary.main", transform: "translateY(-2px)" },
                   "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 1 },
                 }}
@@ -144,7 +158,11 @@ function WindowThreadEmpty(props: { onSubmit: (prompt: string) => void }) {
                   <Typography variant="caption" sx={{ fontWeight: 750, lineHeight: 1.25, overflowWrap: "anywhere" }}>
                     {t(`panel.examples.${example.key}`)}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, overflowWrap: "anywhere" }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ lineHeight: 1.2, overflowWrap: "anywhere" }}
+                  >
                     {t(`panel.exampleDescriptions.${example.key}`)}
                   </Typography>
                 </Stack>
@@ -160,6 +178,11 @@ function WindowThreadEmpty(props: { onSubmit: (prompt: string) => void }) {
 export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
   const { t } = useTranslation();
   const appTheme = useTheme();
+  const [panelMounted, setPanelMounted] = useState(false);
+
+  useEffect(() => {
+    setPanelMounted(Boolean(props.panelWindow.panelRef.current));
+  }, [props.panelWindow.panelRef, props.collapsed, props.panelView]);
   return (
     <>
       <InteractionModeTransition transition={props.transition} />
@@ -170,7 +193,7 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
         language={props.language}
         onHeaderPointerMove={props.onHeaderPointerMove}
         onPointerDownCapture={props.onPointerDownCapture}
-        header={(
+        header={
           <>
             <Stack direction="row" spacing={1} sx={{ minWidth: 0, flex: 1, minHeight: 36, alignItems: "center" }}>
               <Box aria-hidden sx={{ width: 30, height: 30, flex: "0 0 auto", display: "grid", placeItems: "center" }}>
@@ -201,13 +224,22 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
                     "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 1 },
                   }}
                 >
-                  <Typography variant="subtitle2" sx={{ minWidth: 0, flex: "0 1 auto", maxWidth: "min(320px, 100%)", fontWeight: 700 }} noWrap>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ minWidth: 0, flex: "0 1 auto", maxWidth: "min(320px, 100%)", fontWeight: 700 }}
+                    noWrap
+                  >
                     {props.panelTitle}
                   </Typography>
                   <ChevronDownIcon size={18} style={{ flex: "0 0 auto", color: "#526079" }} />
                 </ButtonBase>
               ) : (
-                <Typography variant="subtitle2" sx={{ minWidth: 0, flex: 1, fontWeight: 700 }} noWrap title={props.panelTitle}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ minWidth: 0, flex: 1, fontWeight: 700 }}
+                  noWrap
+                  title={props.panelTitle}
+                >
                   {props.panelTitle}
                 </Typography>
               )}
@@ -258,8 +290,12 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
                     aria-controls={props.problemBankOpen ? "copilot-problem-bank-sidecar" : undefined}
                     data-copilot-no-drag
                     data-copilot-tour="problem-bank"
-                    onPointerEnter={() => { void props.problemBank.preload(); }}
-                    onFocus={() => { void props.problemBank.preload(); }}
+                    onPointerEnter={() => {
+                      void props.problemBank.preload();
+                    }}
+                    onFocus={() => {
+                      void props.problemBank.preload();
+                    }}
                     sx={{
                       color: props.problemBankOpen ? "primary.main" : undefined,
                       bgcolor: props.problemBankOpen ? "action.selected" : undefined,
@@ -267,7 +303,11 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
                   >
                     <LibraryBigIcon size={18} />
                   </IconButton>
-                  <InteractionModeButton mode="window" label={t("panel.switchToFusion")} onToggle={props.onSwitchToFusion} />
+                  <InteractionModeButton
+                    mode="window"
+                    label={t("panel.switchToFusion")}
+                    onToggle={props.onSwitchToFusion}
+                  />
                   <LanguageButton tourId="language" transitionLanguage={props.onTransitionLanguage} />
                   <IconButton
                     type="button"
@@ -306,7 +346,7 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
               </IconButton>
             </Stack>
           </>
-        )}
+        }
       >
         {!props.collapsed && props.panelView === "chat" && (
           <>
@@ -340,29 +380,33 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
                     systemMessage: "geochat-assistant-message geochat-assistant-message--system",
                     messageContent: "geochat-assistant-message__content",
                   }}
-                  empty={<WindowThreadEmpty onSubmit={props.onSubmitExample} />}
-                  footer={(
-                    <GeoChatComposer
-                      variant="window"
-                      focusSignal={props.composerFocusSignal}
-                      disabled={!props.canvasReady}
-                      error={props.submissionError}
-                      placeholder={t("composer.placeholder")}
-                      attachLabel={t("composer.attachFiles")}
-                      removeAttachmentLabel={(name) => t("composer.removeAttachment", { name })}
-                      sendLabel={t("composer.sendMessage")}
-                      stopLabel={t("composer.stopGeneration")}
-                      modelControl={<ModelMenu {...props.modelMenu} />}
-                      onFocus={props.onClearSubmissionError}
-                      onAttachmentError={props.onAttachmentError}
-                    />
-                  )}
+                  empty={<WindowThreadEmpty onSubmit={props.onSubmitExample} firstRunSetup={props.firstRunSetup} />}
+                  footer={
+                    <Stack spacing={0.75}>
+                      {props.timelineBar}
+                      <GeoChatComposer
+                        variant="window"
+                        focusSignal={props.composerFocusSignal}
+                        disabled={!props.canvasReady}
+                        supportsImages={props.supportsImages}
+                        error={props.submissionError}
+                        placeholder={t("composer.placeholder")}
+                        attachLabel={t("composer.attachFiles")}
+                        removeAttachmentLabel={(name) => t("composer.removeAttachment", { name })}
+                        sendLabel={t("composer.sendMessage")}
+                        stopLabel={t("composer.stopGeneration")}
+                        modelControl={<ModelMenu {...props.modelMenu} />}
+                        onFocus={props.onClearSubmissionError}
+                        onAttachmentError={props.onAttachmentError}
+                      />
+                    </Stack>
+                  }
                 />
               )}
             </motion.div>
           </AnimatePresence>
         )}
-        {props.onboarding.ready && !props.collapsed && props.panelView === "chat" && props.panelWindow.panelRef.current && (
+        {props.onboarding.ready && !props.collapsed && props.panelView === "chat" && panelMounted && (
           <Joyride
             steps={props.onboarding.steps}
             run
@@ -400,7 +444,7 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
             }}
           />
         )}
-        <ErrorToast message={props.toastError} />
+        <ErrorToast message={props.toastError} onOpenModelSettings={props.onOpenModelSettings} />
       </AssistantWindowShell>
       <AnimatePresence initial={false} onExitComplete={props.problemBank.restoreAfterClose}>
         {props.problemBankOpen && !props.collapsed && props.panelView === "chat" ? (
@@ -435,7 +479,11 @@ export function AssistantWindowSurface(props: AssistantWindowSurfaceProps) {
               },
             }}
           >
-            <ProblemBankSidecar onClose={props.problemBank.close} onUseProblem={props.problemBank.useProblem} />
+            <ProblemBankSidecar
+              onClose={props.problemBank.close}
+              onUseProblem={props.problemBank.useProblem}
+              onHandoffProblem={props.problemBank.handoffProblem}
+            />
           </MotionPaper>
         ) : null}
       </AnimatePresence>

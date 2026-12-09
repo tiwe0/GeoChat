@@ -11,8 +11,8 @@ export const copilotTheme = createTheme({
       light: "#dbeafe",
     },
     background: {
-      default: "rgba(248, 251, 249, 0.78)",
-      paper: "rgba(255, 255, 255, 0.82)",
+      default: "rgba(248, 250, 252, 0.97)",
+      paper: "rgba(255, 255, 255, 0.97)",
     },
     text: {
       primary: "#172033",
@@ -64,8 +64,6 @@ export const copilotTheme = createTheme({
       styleOverrides: {
         root: {
           backgroundImage: "none",
-          backdropFilter: "blur(18px) saturate(118%)",
-          WebkitBackdropFilter: "blur(18px) saturate(118%)",
         },
         outlined: {
           borderColor: "rgba(185, 201, 191, 0.62)",
@@ -154,12 +152,10 @@ export const copilotTheme = createTheme({
       styleOverrides: {
         paper: ({ theme }) => ({
           marginTop: 4,
-          border: "1px solid rgba(255, 255, 255, 0.78)",
+          border: "1px solid rgba(185, 201, 191, 0.62)",
           borderRadius: 14,
           boxShadow: theme.shadows[FLOATING_SURFACE_ELEVATION],
-          backgroundColor: "rgba(255, 255, 255, 0.9)",
-          backdropFilter: "blur(20px) saturate(120%)",
-          WebkitBackdropFilter: "blur(20px) saturate(120%)",
+          backgroundColor: "rgba(255, 255, 255, 0.98)",
         }),
       },
     },

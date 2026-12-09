@@ -131,7 +131,7 @@ describe("renderer provider credential replacement", () => {
       },
       request: REQUEST,
       onCredentialStored: () => events.push("clear"),
-      validate: async (credentialRef) => events.push(`validate:${credentialRef}`),
+      validate: async (credentialRef) => { events.push(`validate:${credentialRef}`); },
       buildNextConfig: nextConfig,
       acceptCommittedConfig: () => events.push("mirror"),
     });
@@ -172,7 +172,7 @@ describe("renderer provider credential replacement", () => {
       },
       request: REQUEST,
       onCredentialStored: () => events.push("clear"),
-      validate: async () => events.push("validate"),
+      validate: async () => { events.push("validate"); },
       buildNextConfig: nextConfig,
       acceptCommittedConfig: () => events.push("mirror"),
     })).rejects.toMatchObject({ operationId: "operation", phase: "uncommitted" });
@@ -191,7 +191,7 @@ describe("renderer provider credential replacement", () => {
       },
       request: REQUEST,
       onCredentialStored: () => events.push("clear"),
-      validate: async () => events.push("validate"),
+      validate: async () => { events.push("validate"); },
       buildNextConfig: nextConfig,
       acceptCommittedConfig: () => events.push("mirror"),
     })).rejects.toBe(beginError);

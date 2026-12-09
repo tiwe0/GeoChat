@@ -28,21 +28,19 @@ export async function initializeI18n(_apiOrigin?: string) {
 
   const initialLanguage = resolveAppLanguage(storedLanguage ?? navigator.language);
 
-  await i18n
-    .use(initReactI18next)
-    .init({
-      resources: {
-        en: { translation: en },
-        "zh-CN": { translation: zhCN },
-      },
-      lng: initialLanguage,
-      fallbackLng: "en",
-      supportedLngs: APP_LANGUAGES,
-      load: "currentOnly",
-      interpolation: { escapeValue: false },
-      react: { useSuspense: false },
-      returnNull: false,
-    });
+  await i18n.use(initReactI18next).init({
+    resources: {
+      en: { translation: en },
+      "zh-CN": { translation: zhCN },
+    },
+    lng: initialLanguage,
+    fallbackLng: "en",
+    supportedLngs: APP_LANGUAGES,
+    load: "currentOnly",
+    interpolation: { escapeValue: false },
+    react: { useSuspense: false },
+    returnNull: false,
+  });
 
   return i18n;
 }

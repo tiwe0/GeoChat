@@ -70,7 +70,7 @@ const assets = files.map((file) => {
     size: statSync(file).size,
     // Published in addition to platform signing so users and automation can
     // independently verify the exact installer bytes they downloaded.
-    sha256
+    sha256,
   };
 });
 
@@ -80,7 +80,7 @@ const manifest = {
   prerelease: tag.includes("-"),
   publishedAt: new Date().toISOString(),
   releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
-  assets
+  assets,
 };
 
 writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");

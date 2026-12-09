@@ -2,9 +2,9 @@ use super::{
     development_env,
     downloader::{download_app_bundle_assets, read_url_bytes},
     manifest::{
-        app_bundle_requires_shell_update, is_newer_app_bundle_version, is_shell_version_compatible,
-        parse_app_bundle_manifest, resolve_active_app_bundle, verify_app_bundle_assets,
-        AppBundleManifest,
+        app_bundle_requires_shell_update, bundled_resource_root, is_newer_app_bundle_version,
+        is_shell_version_compatible, parse_app_bundle_manifest, resolve_active_app_bundle,
+        verify_app_bundle_assets, AppBundleManifest,
     },
     sha256_hex,
     signature::{app_bundle_signature_url, verify_remote_app_bundle_signature},
@@ -71,6 +71,22 @@ pub(crate) fn install_configured_app_bundle(
     shell_version: &str,
     current_bundle_version_override: Option<String>,
 ) -> Result<AppBundleInstallResult, String> {
+    install_configured_app_bundle_with_before_switch(
+        app_data_dir,
+        resource_dir,
+        shell_version,
+        current_bundle_version_override,
+        || {},
+    )
+}
+
+pub(crate) fn install_configured_app_bundle_with_before_switch(
+    app_data_dir: &Path,
+    resource_dir: &Path,
+    shell_version: &str,
+    current_bundle_version_override: Option<String>,
+    before_switch: impl FnOnce(),
+) -> Result<AppBundleInstallResult, String> {
     let manifest_url = app_bundle_manifest_url()
         .ok_or_else(|| "No app bundle update source is configured.".to_string())?;
     let (manifest, manifest_bytes, signature_bytes) =
@@ -85,6 +101,7 @@ pub(crate) fn install_configured_app_bundle(
         manifest_bytes,
         signature_bytes,
         &SystemBundleInstallFileOps,
+        before_switch,
     )
 }
 
@@ -99,6 +116,7 @@ fn install_remote_app_bundle(
     manifest_bytes: Vec<u8>,
     signature_bytes: Option<Vec<u8>>,
     file_ops: &dyn BundleInstallFileOps,
+    before_switch: impl FnOnce(),
 ) -> Result<AppBundleInstallResult, String> {
     if app_bundle_requires_shell_update(&manifest)
         || !is_shell_version_compatible(&manifest, shell_version)
@@ -129,8 +147,13 @@ fn install_remote_app_bundle(
     let previous_root = updates_root.join("previous");
     let _ = fs::remove_dir_all(&staging_root);
     fs::create_dir_all(&staging_root).map_err(|error| error.to_string())?;
+    let mut reuse_roots = vec![previous.root.clone()];
+    let bundled_root = bundled_resource_root(resource_dir);
+    if bundled_root != previous.root {
+        reuse_roots.push(bundled_root);
+    }
     let install_result = (|| {
-        download_app_bundle_assets(&manifest_url, &manifest, &staging_root)?;
+        download_app_bundle_assets(&manifest_url, &manifest, &staging_root, &reuse_roots)?;
         fs::write(
             staging_root.join("app-bundle-manifest.json"),
             &manifest_bytes,
@@ -144,6 +167,7 @@ fn install_remote_app_bundle(
             .map_err(|error| error.to_string())?;
         }
         verify_app_bundle_assets(&staging_root, &manifest)?;
+        before_switch();
         switch_installed_app_bundle(&staging_root, &current_root, &previous_root, file_ops)?;
         Ok(AppBundleInstallResult {
             bundle_version: manifest.bundle_version,
@@ -220,7 +244,15 @@ fn switch_installed_app_bundle(
     Ok(())
 }
 
+#[cfg(test)]
 pub(crate) fn rollback_app_bundle_installation(app_data_dir: &Path) -> Result<String, String> {
+    rollback_app_bundle_installation_with_before_switch(app_data_dir, || {})
+}
+
+pub(crate) fn rollback_app_bundle_installation_with_before_switch(
+    app_data_dir: &Path,
+    before_switch: impl FnOnce(),
+) -> Result<String, String> {
     let updates_root = app_bundle_updates_root(app_data_dir);
     let current_root = updates_root.join("current");
     let previous_root = updates_root.join("previous");
@@ -232,11 +264,18 @@ pub(crate) fn rollback_app_bundle_installation(app_data_dir: &Path) -> Result<St
             .map_err(|error| error.to_string())?,
     )?;
     verify_app_bundle_assets(&previous_root, &previous_manifest)?;
+    before_switch();
     let failed_root = updates_root.join(format!("failed-{}", unix_ms()));
-    if current_root.exists() {
-        fs::rename(&current_root, failed_root).map_err(|error| error.to_string())?;
+    let moved_current = current_root.exists();
+    if moved_current {
+        fs::rename(&current_root, &failed_root).map_err(|error| error.to_string())?;
     }
-    fs::rename(previous_root, current_root).map_err(|error| error.to_string())?;
+    if let Err(error) = fs::rename(&previous_root, &current_root) {
+        if moved_current {
+            let _ = fs::rename(&failed_root, &current_root);
+        }
+        return Err(error.to_string());
+    }
     Ok(previous_manifest.bundle_version)
 }
 
@@ -359,6 +398,7 @@ mod tests {
             manifest_bytes,
             None,
             file_ops,
+            || {},
         )
     }
 

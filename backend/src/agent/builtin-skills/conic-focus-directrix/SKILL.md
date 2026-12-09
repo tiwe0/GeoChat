@@ -1,4 +1,5 @@
 ---
+
 name: conic-focus-directrix
 description: 圆锥曲线焦点、准线、离心率、切线、弦长和轨迹生成技能。
 category: high-school-analytic-geometry
@@ -7,6 +8,7 @@ level: 2
 maturity: default
 tags: [二级技能, 圆锥曲线, 焦点, 准线, 离心率, 切线, 弦长]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showAnimationGuide, showSolutionSteps, showChoiceAnalysis]
+advancedTools: [drawParabolaFocusDirectrix]
 ---
 
 # 圆锥曲线焦点准线

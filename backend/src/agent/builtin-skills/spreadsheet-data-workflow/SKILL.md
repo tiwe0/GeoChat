@@ -1,4 +1,5 @@
 ---
+
 name: spreadsheet-data-workflow
 description: 用表格视图批量生成依赖数据、记录动态量，并与列表、统计和图形视图保持联动。
 category: geogebra-workflow

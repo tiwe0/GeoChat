@@ -77,7 +77,10 @@ type MutableSearchQueryUsageItem = Omit<GeoGebraCommandSearchQueryUsageItem, "ru
   runIds: Set<string>;
 };
 
-export function collectGeoGebraCommandUsageStats(runs: readonly AgentRunLedgerRecord[], generatedAt = new Date().toISOString()): GeoGebraCommandUsageStats {
+export function collectGeoGebraCommandUsageStats(
+  runs: readonly AgentRunLedgerRecord[],
+  generatedAt = new Date().toISOString(),
+): GeoGebraCommandUsageStats {
   const commands = new Map<string, MutableUsageItem>();
   const searchTags = new Map<string, MutableSearchTagUsageItem>();
   const searchQueries = new Map<string, MutableSearchQueryUsageItem>();
@@ -113,8 +116,10 @@ export function collectGeoGebraCommandUsageStats(runs: readonly AgentRunLedgerRe
     runQuality,
     runQualityItems,
     commands: [...commands.values()].map(finalizeCommandUsageItem).sort(compareCommandUsageItems),
-    searchTags: [...searchTags.values()].map(finalizeSearchTagUsageItem).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
-    searchQueries: [...searchQueries.values()].map(finalizeSearchQueryUsageItem).sort(compareSearchQueryUsageItems)
+    searchTags: [...searchTags.values()]
+      .map(finalizeSearchTagUsageItem)
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+    searchQueries: [...searchQueries.values()].map(finalizeSearchQueryUsageItem).sort(compareSearchQueryUsageItems),
   };
 }
 
@@ -124,39 +129,125 @@ export function classifyAgentRunResultQuality(run: AgentRunLedgerRecord): AgentR
   const succeededExecuteTools = executeTools.filter((tool) => tool.status === "succeeded");
   const succeededExecuteCount = succeededExecuteTools.length;
   const latestSucceededExecuteAt = latestToolTimestamp(succeededExecuteTools);
-  const verifiedAfterWrite = latestSucceededExecuteAt !== null && run.tools.some((tool) => isCanvasVerificationTool(tool, latestSucceededExecuteAt));
-  const hasSuccessfulPngAfterWrite = latestSucceededExecuteAt !== null && run.tools.some((tool) => isSuccessfulPngVerificationTool(tool, latestSucceededExecuteAt));
+  const verifiedAfterWrite =
+    latestSucceededExecuteAt !== null &&
+    run.tools.some((tool) => isCanvasVerificationTool(tool, latestSucceededExecuteAt));
+  const hasSuccessfulPngAfterWrite =
+    latestSucceededExecuteAt !== null &&
+    run.tools.some((tool) => isSuccessfulPngVerificationTool(tool, latestSucceededExecuteAt));
   const failureCard = hasGeoGebraFailureCard(run);
   const maxCanvasElementCount = maxCanvasElementCountFromRun(run);
-  const hasUnrecoveredFailedExecute = latestSucceededExecuteAt === null
-    ? failedExecuteCount > 0
-    : executeTools.some((tool) => tool.status === "failed" && toolTimestamp(tool) >= latestSucceededExecuteAt);
+  const hasUnrecoveredFailedExecute =
+    latestSucceededExecuteAt === null
+      ? failedExecuteCount > 0
+      : executeTools.some((tool) => tool.status === "failed" && toolTimestamp(tool) >= latestSucceededExecuteAt);
 
   if (run.status !== "succeeded") {
-    return createRunQualityItem(run, "model_failed", run.error ?? `run status is ${run.status}`, failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "model_failed",
+      run.error ?? `run status is ${run.status}`,
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (failureCard) {
-    return createRunQualityItem(run, "canvas_failed", "assistant emitted GeoGebra failure card", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "canvas_failed",
+      "assistant emitted GeoGebra failure card",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (succeededExecuteCount === 0) {
     if (failedExecuteCount === 0) {
-      return createRunQualityItem(run, "clean_success", "text-only solution completed without canvas commands", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+      return createRunQualityItem(
+        run,
+        "clean_success",
+        "text-only solution completed without canvas commands",
+        failedExecuteCount,
+        succeededExecuteCount,
+        verifiedAfterWrite,
+        failureCard,
+        maxCanvasElementCount,
+      );
     }
-    return createRunQualityItem(run, "canvas_failed", "GeoGebra command execution failed before any successful canvas write", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "canvas_failed",
+      "GeoGebra command execution failed before any successful canvas write",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (hasUnrecoveredFailedExecute) {
-    return createRunQualityItem(run, "canvas_failed", "last GeoGebra command execution failed", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "canvas_failed",
+      "last GeoGebra command execution failed",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (!verifiedAfterWrite) {
-    return createRunQualityItem(run, "canvas_failed", "canvas was not verified after the last write", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "canvas_failed",
+      "canvas was not verified after the last write",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (maxCanvasElementCount <= 0 && !hasSuccessfulPngAfterWrite) {
-    return createRunQualityItem(run, "canvas_failed", "canvas verification found no drawable objects", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "canvas_failed",
+      "canvas verification found no drawable objects",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
   if (failedExecuteCount > 0) {
-    return createRunQualityItem(run, "recovered_success", "failed commands were later recovered and verified", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+    return createRunQualityItem(
+      run,
+      "recovered_success",
+      "failed commands were later recovered and verified",
+      failedExecuteCount,
+      succeededExecuteCount,
+      verifiedAfterWrite,
+      failureCard,
+      maxCanvasElementCount,
+    );
   }
-  return createRunQualityItem(run, "clean_success", "commands executed and verified without command failures", failedExecuteCount, succeededExecuteCount, verifiedAfterWrite, failureCard, maxCanvasElementCount);
+  return createRunQualityItem(
+    run,
+    "clean_success",
+    "commands executed and verified without command failures",
+    failedExecuteCount,
+    succeededExecuteCount,
+    verifiedAfterWrite,
+    failureCard,
+    maxCanvasElementCount,
+  );
 }
 
 export function extractGeoGebraCommandName(command: string): string {
@@ -165,7 +256,9 @@ export function extractGeoGebraCommandName(command: string): string {
 
   if (/^\s*[A-Za-z][A-Za-z0-9_]*\s*\(\s*x\s*\)\s*=/u.test(normalized)) return "Function";
 
-  const assignedCommand = normalized.match(/^\s*[A-Za-z][A-Za-z0-9_]*(?:\([^)]*\))?\s*=\s*([A-Za-z][A-Za-z0-9_]*)\s*\(/u)?.[1];
+  const assignedCommand = normalized.match(
+    /^\s*[A-Za-z][A-Za-z0-9_]*(?:\([^)]*\))?\s*=\s*([A-Za-z][A-Za-z0-9_]*)\s*\(/u,
+  )?.[1];
   if (assignedCommand) return assignedCommand;
 
   const directCommand = normalized.match(/^\s*([A-Za-z][A-Za-z0-9_]*)\s*\(/u)?.[1];
@@ -177,7 +270,11 @@ export function extractGeoGebraCommandName(command: string): string {
   return "Expression";
 }
 
-function collectExecuteToolUsage(commands: Map<string, MutableUsageItem>, run: AgentRunLedgerRecord, tool: AgentRunToolRecord) {
+function collectExecuteToolUsage(
+  commands: Map<string, MutableUsageItem>,
+  run: AgentRunLedgerRecord,
+  tool: AgentRunToolRecord,
+) {
   for (const command of commandsFromExecuteTool(tool)) {
     const commandName = extractGeoGebraCommandName(command);
     const item = commands.get(commandName) ?? createCommandUsageItem(commandName);
@@ -197,7 +294,7 @@ function collectSearchToolUsage(
   searchTags: Map<string, MutableSearchTagUsageItem>,
   searchQueries: Map<string, MutableSearchQueryUsageItem>,
   run: AgentRunLedgerRecord,
-  tool: AgentRunToolRecord
+  tool: AgentRunToolRecord,
 ) {
   const args = searchArgs(tool.args);
   const tags = args.tags.length > 0 ? args.tags : ["untagged"];
@@ -210,7 +307,7 @@ function collectSearchToolUsage(
       count: 0,
       runIds: new Set<string>(),
       firstSeenAt: null,
-      lastSeenAt: null
+      lastSeenAt: null,
     };
     tagItem.count += 1;
     tagItem.runIds.add(run.runId);
@@ -227,7 +324,7 @@ function collectSearchToolUsage(
     count: 0,
     runIds: new Set<string>(),
     firstSeenAt: null,
-    lastSeenAt: null
+    lastSeenAt: null,
   };
   queryItem.count += 1;
   queryItem.runIds.add(run.runId);
@@ -246,7 +343,7 @@ function createEmptyRunQualitySummary(): AgentRunQualitySummary {
     clean_success: 0,
     recovered_success: 0,
     canvas_failed: 0,
-    model_failed: 0
+    model_failed: 0,
   };
 }
 
@@ -258,7 +355,7 @@ function createRunQualityItem(
   succeededExecuteCount: number,
   verifiedAfterWrite: boolean,
   failureCard: boolean,
-  maxCanvasElementCount: number
+  maxCanvasElementCount: number,
 ): AgentRunQualityItem {
   return {
     runId: run.runId,
@@ -270,7 +367,7 @@ function createRunQualityItem(
     succeededExecuteCount,
     verifiedAfterWrite,
     failureCard,
-    maxCanvasElementCount
+    maxCanvasElementCount,
   };
 }
 
@@ -300,7 +397,11 @@ function hasGeoGebraFailureCard(run: AgentRunLedgerRecord) {
   return run.tools.some((tool) => {
     if (tool.toolName !== "showSolutionSteps") return false;
     const serialized = safeSerializeToolPayload(tool);
-    return serialized.includes("GeoGebra 命令修复失败") || serialized.includes("GeoGebra command repair failed") || serialized.includes("命令修复未能完成");
+    return (
+      serialized.includes("GeoGebra 命令修复失败") ||
+      serialized.includes("GeoGebra command repair failed") ||
+      serialized.includes("命令修复未能完成")
+    );
   });
 }
 
@@ -320,8 +421,12 @@ function maxCanvasElementCountFromValue(value: unknown, depth = 0): number {
   }
   if (typeof value !== "object") return 0;
   const record = value as Record<string, unknown>;
-  const directCount = typeof record.element_count === "number" && Number.isFinite(record.element_count) ? record.element_count : 0;
-  return Object.values(record).reduce<number>((maxCount, item) => Math.max(maxCount, maxCanvasElementCountFromValue(item, depth + 1)), directCount);
+  const directCount =
+    typeof record.element_count === "number" && Number.isFinite(record.element_count) ? record.element_count : 0;
+  return Object.values(record).reduce<number>(
+    (maxCount, item) => Math.max(maxCount, maxCanvasElementCountFromValue(item, depth + 1)),
+    directCount,
+  );
 }
 
 function safeSerializeToolPayload(tool: AgentRunToolRecord) {
@@ -339,17 +444,20 @@ function searchArgs(args: unknown) {
   return {
     query: typeof payload.query === "string" ? payload.query : undefined,
     tags: normalizeSearchTags(payload.tags),
-    tagMatch: payload.tagMatch === "all" ? "all" as const : "any" as const
+    tagMatch: payload.tagMatch === "all" ? ("all" as const) : ("any" as const),
   };
 }
 
 function normalizeSearchTags(tags: unknown) {
   if (!Array.isArray(tags)) return [];
-  return [...new Set(tags
-    .filter((tag): tag is string => typeof tag === "string")
-    .map((tag) => tag.trim().toLowerCase())
-    .filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
+  return [
+    ...new Set(
+      tags
+        .filter((tag): tag is string => typeof tag === "string")
+        .map((tag) => tag.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
 }
 
 function createCommandUsageItem(commandName: string): MutableUsageItem {
@@ -363,7 +471,7 @@ function createCommandUsageItem(commandName: string): MutableUsageItem {
     toolCallIds: new Set<string>(),
     firstSeenAt: null,
     lastSeenAt: null,
-    sampleCommands: []
+    sampleCommands: [],
   };
 }
 
@@ -377,7 +485,7 @@ function finalizeCommandUsageItem(item: MutableUsageItem): GeoGebraCommandUsageI
     runCount: item.runIds.size,
     firstSeenAt: item.firstSeenAt,
     lastSeenAt: item.lastSeenAt,
-    sampleCommands: item.sampleCommands
+    sampleCommands: item.sampleCommands,
   };
 }
 
@@ -387,7 +495,7 @@ function finalizeSearchTagUsageItem(item: MutableSearchTagUsageItem): GeoGebraCo
     count: item.count,
     runCount: item.runIds.size,
     firstSeenAt: item.firstSeenAt,
-    lastSeenAt: item.lastSeenAt
+    lastSeenAt: item.lastSeenAt,
   };
 }
 
@@ -399,7 +507,7 @@ function finalizeSearchQueryUsageItem(item: MutableSearchQueryUsageItem): GeoGeb
     count: item.count,
     runCount: item.runIds.size,
     firstSeenAt: item.firstSeenAt,
-    lastSeenAt: item.lastSeenAt
+    lastSeenAt: item.lastSeenAt,
   };
 }
 
@@ -408,10 +516,12 @@ function compareCommandUsageItems(a: GeoGebraCommandUsageItem, b: GeoGebraComman
 }
 
 function compareSearchQueryUsageItems(a: GeoGebraCommandSearchQueryUsageItem, b: GeoGebraCommandSearchQueryUsageItem) {
-  return b.count - a.count
-    || a.tagMatch.localeCompare(b.tagMatch)
-    || a.tags.join("\u0000").localeCompare(b.tags.join("\u0000"))
-    || a.query.localeCompare(b.query);
+  return (
+    b.count - a.count ||
+    a.tagMatch.localeCompare(b.tagMatch) ||
+    a.tags.join("\u0000").localeCompare(b.tags.join("\u0000")) ||
+    a.query.localeCompare(b.query)
+  );
 }
 
 function earliestTimestamp(current: string | null, candidate?: string | null) {

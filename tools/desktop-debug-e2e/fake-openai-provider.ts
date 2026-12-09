@@ -37,18 +37,19 @@ export function createDeterministicProviderHandler(state: FakeProviderState) {
     if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") {
       return Response.json({ error: { message: "Not found" } }, { status: 404 });
     }
-    const body = await request.json() as { messages?: Array<{ role?: unknown; content?: unknown }> };
+    const body = (await request.json()) as { messages?: Array<{ role?: unknown; content?: unknown }> };
     const messageRoles = Array.isArray(body.messages)
-      ? body.messages.flatMap((message) => typeof message.role === "string" ? [message.role] : [])
+      ? body.messages.flatMap((message) => (typeof message.role === "string" ? [message.role] : []))
       : [];
     const hasToolResult = messageRoles.includes("tool");
     state.requests.push({
       path: url.pathname,
       authorizationPresent: request.headers.has("authorization"),
       messageRoles,
-      skillPolicyPresent: body.messages?.some((message) => (
-        message.role === "user" && contentIncludes(message.content, SKILL_POLICY_MARKER)
-      )) ?? false,
+      skillPolicyPresent:
+        body.messages?.some(
+          (message) => message.role === "user" && contentIncludes(message.content, SKILL_POLICY_MARKER),
+        ) ?? false,
       responseKind: hasToolResult ? "final" : "tool_call",
     });
     return openAiEventStream(hasToolResult ? finalChunks() : toolCallChunks());
@@ -83,31 +84,33 @@ export function startDeterministicFakeProvider(port = 0): DeterministicFakeProvi
 
 function toolCallChunks() {
   return [
-    completionChunk({
-      role: "assistant",
-      tool_calls: [{
-        index: 0,
-        id: TOOL_CALL_ID,
-        type: "function",
-        function: {
-          name: "executeGeoGebraCommands",
-          arguments: JSON.stringify({
-            commands: ["A=(1,2)"],
-            resetBefore: true,
-            restoreOnError: true,
-          }),
-        },
-      }],
-    }, null),
+    completionChunk(
+      {
+        role: "assistant",
+        tool_calls: [
+          {
+            index: 0,
+            id: TOOL_CALL_ID,
+            type: "function",
+            function: {
+              name: "executeGeoGebraCommands",
+              arguments: JSON.stringify({
+                commands: ["A=(1,2)"],
+                resetBefore: true,
+                restoreOnError: true,
+              }),
+            },
+          },
+        ],
+      },
+      null,
+    ),
     completionChunk({}, "tool_calls"),
   ];
 }
 
 function finalChunks() {
-  return [
-    completionChunk({ role: "assistant", content: FINAL_TEXT }, null),
-    completionChunk({}, "stop"),
-  ];
+  return [completionChunk({ role: "assistant", content: FINAL_TEXT }, null), completionChunk({}, "stop")];
 }
 
 function completionChunk(delta: Record<string, unknown>, finishReason: string | null) {
@@ -117,9 +120,11 @@ function completionChunk(delta: Record<string, unknown>, finishReason: string | 
     created: 1_700_000_000,
     model: MODEL_ID,
     choices: [{ index: 0, delta, finish_reason: finishReason }],
-    ...(finishReason ? {
-      usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
-    } : {}),
+    ...(finishReason
+      ? {
+          usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
+        }
+      : {}),
   };
 }
 

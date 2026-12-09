@@ -6,7 +6,11 @@ import { join } from "node:path";
 // CSP integration. The tiny patches live in vendor so dev and release agree.
 export function assertGeoGebraNonceSources(bootstrap, runtime) {
   for (const [source, marker, name] of [
-    [bootstrap, "var e=n.document.querySelector('script[nonce]');if(e){d.nonce=e.nonce||e.getAttribute('nonce')}d.text=a;", "GWT fragment installer"],
+    [
+      bootstrap,
+      "var e=n.document.querySelector('script[nonce]');if(e){d.nonce=e.nonce||e.getAttribute('nonce')}d.text=a;",
+      "GWT fragment installer",
+    ],
     [runtime, "vc(sid,c);sid.head.appendChild(c)", "GeoGebra library installer"],
   ]) {
     if (source.split(marker).length !== 2) {

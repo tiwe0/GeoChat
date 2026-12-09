@@ -19,7 +19,7 @@ describe("model-aware thinking defaults", () => {
 
     expect(workspace).toContain('tourId="fusion-model"');
     expect(workspace).toContain("compact");
-    expect(menu).toContain('anchorEl={compact ? anchorElement?.closest("form") ?? anchorElement : anchorElement}');
+    expect(menu.replace(/\s+/g, " ")).toContain('anchorEl={compact ? (anchorElement?.closest("form") ?? anchorElement) : anchorElement}');
     expect(menu).toContain('placement={compact ? "top-start" : "top-end"}');
     expect(menu).toContain('{ name: "offset", options: { offset: [0, compact ? 6 : 4] } }');
     expect(menu).toContain("width: compact ? 216 : 320");

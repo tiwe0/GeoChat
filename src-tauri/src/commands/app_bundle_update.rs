@@ -9,25 +9,22 @@ pub(crate) fn get_app_bundle_update_state(
 }
 
 #[tauri::command]
-pub(crate) fn check_app_bundle_update(
+pub(crate) async fn check_app_bundle_update(
     app: AppHandle,
-    state: State<'_, DesktopState>,
 ) -> Result<DesktopAppBundleUpdateState, String> {
-    update_flow::check_app_bundle_update(&app, &state)
+    update_flow::check_app_bundle_update(app).await
 }
 
 #[tauri::command]
-pub(crate) fn install_app_bundle_update(
+pub(crate) async fn install_app_bundle_update(
     app: AppHandle,
-    state: State<'_, DesktopState>,
 ) -> Result<DesktopAppBundleUpdateState, String> {
-    update_flow::install_app_bundle_update(app, &state)
+    update_flow::install_app_bundle_update(app).await
 }
 
 #[tauri::command]
-pub(crate) fn rollback_app_bundle_update(
+pub(crate) async fn rollback_app_bundle_update(
     app: AppHandle,
-    state: State<'_, DesktopState>,
 ) -> Result<DesktopAppBundleUpdateState, String> {
-    update_flow::rollback_app_bundle_update(app, &state)
+    update_flow::rollback_app_bundle_update(app).await
 }

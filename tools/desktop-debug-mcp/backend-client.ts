@@ -20,7 +20,7 @@ export async function fetchProblemSets(config: DesktopDebugMcpConfig) {
 }
 
 export async function fetchProblems(config: DesktopDebugMcpConfig, input: ProblemSearchInput = {}) {
-  const setIdOrSlug = input.setIdOrSlug?.trim() || await firstProblemSetId(config);
+  const setIdOrSlug = input.setIdOrSlug?.trim() || (await firstProblemSetId(config));
   if (!setIdOrSlug) return { problems: [], total: 0, limit: 0, offset: 0 };
 
   const params = new URLSearchParams();
@@ -51,7 +51,7 @@ async function firstProblemSetId(config: DesktopDebugMcpConfig) {
 
 async function getJson(config: DesktopDebugMcpConfig, path: string) {
   const response = await fetch(`${config.backendBaseUrl}${path}`, {
-    headers: config.backendAuthToken ? { authorization: `Bearer ${config.backendAuthToken}` } : undefined
+    headers: config.backendAuthToken ? { authorization: `Bearer ${config.backendAuthToken}` } : undefined,
   });
   if (!response.ok) {
     throw new Error(`Backend request failed: ${response.status} ${response.statusText}`);

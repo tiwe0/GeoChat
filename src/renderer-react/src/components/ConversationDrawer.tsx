@@ -100,13 +100,26 @@ export function ConversationHistoryContent({
                 <Stack
                   key={conversation.id}
                   spacing={0.5}
-                  sx={{ minHeight: 64, px: 1, py: 0.75, justifyContent: "center", borderRadius: 1, bgcolor: "action.hover" }}
+                  sx={{
+                    minHeight: 64,
+                    px: 1,
+                    py: 0.75,
+                    justifyContent: "center",
+                    borderRadius: 1,
+                    bgcolor: "action.hover",
+                  }}
                 >
                   <Typography variant="caption" color="text.primary" sx={{ fontWeight: 700 }}>
                     {t("history.confirmDelete")}
                   </Typography>
                   <Stack direction="row" spacing={0.5} sx={{ justifyContent: "flex-end" }}>
-                    <Button type="button" size="small" color="inherit" disabled={deleting} onClick={() => setConfirmingId(null)}>
+                    <Button
+                      type="button"
+                      size="small"
+                      color="inherit"
+                      disabled={deleting}
+                      onClick={() => setConfirmingId(null)}
+                    >
                       {t("history.cancelDelete")}
                     </Button>
                     <Button
@@ -190,11 +203,7 @@ export function ConversationHistoryContent({
   );
 }
 
-export function ConversationDrawer({
-  open,
-  onClose,
-  ...historyProps
-}: ConversationDrawerProps) {
+export function ConversationDrawer({ open, onClose, ...historyProps }: ConversationDrawerProps) {
   const { t } = useTranslation();
   return (
     <Drawer
@@ -231,11 +240,20 @@ export function ConversationDrawer({
       }}
     >
       <Stack sx={{ height: "100%", minHeight: 0 }}>
-        <Stack direction="row" sx={{ minHeight: 56, px: 1.25, alignItems: "center", borderBottom: 1, borderColor: "divider" }}>
+        <Stack
+          direction="row"
+          sx={{ minHeight: 56, px: 1.25, alignItems: "center", borderBottom: 1, borderColor: "divider" }}
+        >
           <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 800 }}>
             {t("history.title")}
           </Typography>
-          <IconButton type="button" size="small" onClick={onClose} aria-label={t("history.close")} title={t("history.close")}>
+          <IconButton
+            type="button"
+            size="small"
+            onClick={onClose}
+            aria-label={t("history.close")}
+            title={t("history.close")}
+          >
             <XIcon size={18} />
           </IconButton>
         </Stack>

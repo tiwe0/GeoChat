@@ -28,57 +28,61 @@ const FUNCTION_CALL_GROUP_DATA = {
       "configureGeoGebraAnimation",
       "controlGeoGebraAnimation",
       "inspectGeoGebraObjects",
+      "sceneReport",
+      "checkLayout",
+      "captureFrames",
+      "setTextStyle",
       "resetCanvas",
       "getCanvasContext",
       "getPNGBase64",
-      "setPerspective"
-    ]
+      "setPerspective",
+    ],
   },
   advancedDrawing: {
     id: "advancedDrawing",
     label: "Advanced drawing",
     reviewScope: "Skill-gated drawing commands that compile to regular GeoGebra commands.",
-    toolNames: ["executeAdvancedDrawingCommand"]
+    toolNames: ["executeAdvancedDrawingCommand"],
   },
   blackboardMemory: {
     id: "blackboardMemory",
     label: "Blackboard and memory",
     reviewScope: "Durable conversation memory reads and controlled patch operations.",
-    toolNames: ["readBlackboard", "patchBlackboard"]
+    toolNames: ["readBlackboard", "patchBlackboard"],
   },
   skillDiscovery: {
     id: "skillDiscovery",
     label: "Skill discovery",
     reviewScope: "Skill listing, search, and loading.",
-    toolNames: ["listSkills", "searchSkills", "loadSkill"]
+    toolNames: ["listSkills", "searchSkills", "loadSkill"],
   },
   presentationCards: {
     id: "presentationCards",
     label: "Presentation cards",
     reviewScope: "Assistant-visible explanation, hint, animation, and selected-element cards.",
-    toolNames: ["showSolutionSteps", "showTeachingHint", "showAnimationGuide", "showSelectedElements"]
+    toolNames: ["showSolutionSteps", "showTeachingHint", "showAnimationGuide", "showSelectedElements"],
   },
   choiceAnalysis: {
     id: "choiceAnalysis",
     label: "Choice analysis",
     reviewScope: "Option-level reasoning and choice-specific canvas scenario contracts.",
-    toolNames: ["showChoiceAnalysis"]
+    toolNames: ["showChoiceAnalysis"],
   },
   agentControl: {
     id: "agentControl",
     label: "Agent control",
     reviewScope: "Run completion and orchestration control signals.",
-    toolNames: ["setFinished"]
-  }
+    toolNames: ["setFinished"],
+  },
 } as const satisfies Record<FunctionCallGroupId, FunctionCallGroup>;
 
 const FUNCTION_CALL_GROUPS = Object.freeze(
   Object.fromEntries(
     Object.entries(FUNCTION_CALL_GROUP_DATA).map(([id, group]) => [
       id,
-      Object.freeze({ ...group, toolNames: Object.freeze([...group.toolNames]) })
-    ])
-  )
+      Object.freeze({ ...group, toolNames: Object.freeze([...group.toolNames]) }),
+    ]),
+  ),
 ) as Readonly<Record<FunctionCallGroupId, Readonly<FunctionCallGroup>>>;
 
 export function getFunctionCallGroups(): FunctionCallGroup[] {

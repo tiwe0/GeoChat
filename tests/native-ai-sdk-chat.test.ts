@@ -31,11 +31,6 @@ function contextWithLedgerStore() {
           ledgers.set(record.runId, structuredClone(next));
           return next;
         },
-        saveLedger: async (record: AgentRunLedgerRecord) => {
-          const next = { ...record, revision: (ledgers.get(record.runId)?.revision ?? -1) + 1 };
-          ledgers.set(record.runId, structuredClone(next));
-          return next;
-        },
       },
       blackboard: {
         listEntries: async () => [],
@@ -53,8 +48,7 @@ function request(messages: UIMessage[]): NativeChatRequest {
     model: {
       provider: "deepseek",
       model: "deepseek-chat",
-      apiKey: "test-key",
-      customBaseUrl: "",
+      credentialRef: "cred-deepseek",
       maxToolSteps: 8,
     },
     locale: "zh-CN",
@@ -147,13 +141,16 @@ describe("native AI SDK UI tool loop", () => {
 
   test("rejects unsupported reasoning before creating a provider request", async () => {
     const { context } = contextWithLedgerStore();
-    const input = request([{
+    const baseInput = request([{
       id: "user-reasoning",
       role: "user",
       parts: [{ type: "text", text: "请思考后作图。" }],
     }]);
-    input.model.model = "deepseek-flash";
-    input.thinking = true;
+    const input: NativeChatRequest = {
+      ...baseInput,
+      model: { ...baseInput.model, model: "deepseek-flash" },
+      thinking: true,
+    };
 
     const response = await createNativeChatResponse(input, context);
 
@@ -360,8 +357,7 @@ describe("native AI SDK UI tool loop", () => {
       }),
     });
 
-    const input = request([oldUser, oldAssistant, currentUser]);
-    input.runId = "run_new_turn";
+    const input: NativeChatRequest = { ...request([oldUser, oldAssistant, currentUser]), runId: "run_new_turn" };
     const response = await createNativeChatResponse(input, context, { model: finalModel });
     await response.text();
 
@@ -538,8 +534,11 @@ describe("native AI SDK UI tool loop", () => {
         ] }),
       }),
     });
-    const limited = request([user]);
-    limited.model.maxToolSteps = 2;
+    const baseLimited = request([user]);
+    const limited: NativeChatRequest = {
+      ...baseLimited,
+      model: { ...baseLimited.model, maxToolSteps: 2 },
+    };
     await (await createNativeChatResponse(limited, context, { model: firstModel })).text();
     expect(ledgers.get(limited.runId)?.modelStepCount).toBe(1);
     expect(ledgers.get(limited.runId)?.status).toBe("running");
@@ -563,16 +562,16 @@ describe("native AI SDK UI tool loop", () => {
         ] }),
       }),
     });
-    limited.messages = [user, firstOutput];
-    const secondStream = await (await createNativeChatResponse(limited, context, { model: secondModel })).text();
-    expect(ledgers.get(limited.runId)?.modelStepCount).toBe(2);
-    expect(ledgers.get(limited.runId)?.status).toBe("failed");
-    expect(ledgers.get(limited.runId)?.error).toContain("budget exhausted");
+    const continuedLimited: NativeChatRequest = { ...limited, messages: [user, firstOutput] };
+    const secondStream = await (await createNativeChatResponse(continuedLimited, context, { model: secondModel })).text();
+    expect(ledgers.get(continuedLimited.runId)?.modelStepCount).toBe(2);
+    expect(ledgers.get(continuedLimited.runId)?.status).toBe("failed");
+    expect(ledgers.get(continuedLimited.runId)?.error).toContain("budget exhausted");
     expect(secondStream).toContain("Model step budget exhausted (2)");
     expect(secondStream).toContain('"type":"error"');
     expect(secondStream).not.toContain('"type":"finish"');
 
-    const third = await createNativeChatResponse(limited, context, { model: secondModel });
+    const third = await createNativeChatResponse(continuedLimited, context, { model: secondModel });
     expect(third.status).toBe(409);
   });
 
@@ -593,8 +592,7 @@ describe("native AI SDK UI tool loop", () => {
     });
     await (await createNativeChatResponse(request([user]), context, { model: toolModel })).text();
 
-    const changed = request([user]);
-    changed.conversationId = "conv-other";
+    const changed: NativeChatRequest = { ...request([user]), conversationId: "conv-other" };
     const response = await createNativeChatResponse(changed, context, { model: toolModel });
     expect(response.status).toBe(409);
     expect(await response.text()).toContain("conversation does not match");

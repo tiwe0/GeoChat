@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 import { preloadProblemBankSidecar } from "../../components/ProblemBankSidecar";
 import { resolvePanelWindowHost } from "../panel-window/usePanelWindow";
 
@@ -21,7 +28,9 @@ export function useProblemBankPanel(input: ProblemBankPanelInput) {
   const restoreComposerFocusRef = useRef(false);
 
   useEffect(() => {
-    const warm = () => { void preloadProblemBankSidecar(); };
+    const warm = () => {
+      void preloadProblemBankSidecar();
+    };
     const idleWindow = window as unknown as {
       requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
       cancelIdleCallback?: (handle: number) => void;
@@ -44,11 +53,11 @@ export function useProblemBankPanel(input: ProblemBankPanelInput) {
         PANEL_VIEWPORT_GUTTER,
         Math.min(
           bounds.left,
-          window.innerWidth
-            - bounds.width
-            - PROBLEM_BANK_SIDECAR_GAP
-            - PROBLEM_BANK_SIDECAR_WIDTH
-            - PANEL_VIEWPORT_GUTTER,
+          window.innerWidth -
+            bounds.width -
+            PROBLEM_BANK_SIDECAR_GAP -
+            PROBLEM_BANK_SIDECAR_WIDTH -
+            PANEL_VIEWPORT_GUTTER,
         ),
       );
       if (targetLeft < bounds.left) {
@@ -57,42 +66,47 @@ export function useProblemBankPanel(input: ProblemBankPanelInput) {
         host.style.right = "auto";
         host.style.left = `${bounds.left}px`;
         host.style.top = `${bounds.top}px`;
-        host.style.transition = input.reduceMotion
-          ? "none"
-          : "left 220ms cubic-bezier(0.22, 1, 0.36, 1)";
-        window.requestAnimationFrame(() => { host.style.left = `${targetLeft}px`; });
+        host.style.transition = input.reduceMotion ? "none" : "left 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+        window.requestAnimationFrame(() => {
+          host.style.left = `${targetLeft}px`;
+        });
       }
     }
     setOpen(true);
   }, [input]);
 
-  const closePanel = useCallback(() => { setOpen(false); }, []);
+  const closePanel = useCallback(() => {
+    setOpen(false);
+  }, []);
 
   const closeForComposer = useCallback(() => {
     restoreComposerFocusRef.current = true;
     closePanel();
   }, [closePanel]);
 
-  const movePanel = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    const isActiveDrag = event.currentTarget.hasPointerCapture(event.pointerId);
-    input.moveDragging(event);
-    if (!open || !isActiveDrag) return;
-    restorePositionRef.current = null;
-    if (window.innerWidth <= 980) return;
-    const panel = input.panelRef.current;
-    const host = panel ? resolvePanelWindowHost(panel) : null;
-    if (!panel || !host) return;
-    const panelBounds = panel.getBoundingClientRect();
-    const maxLeft = Math.max(
-      PANEL_VIEWPORT_GUTTER,
-      window.innerWidth
-        - panelBounds.width
-        - PROBLEM_BANK_SIDECAR_GAP
-        - PROBLEM_BANK_SIDECAR_WIDTH
-        - PANEL_VIEWPORT_GUTTER,
-    );
-    if (panelBounds.left > maxLeft) host.style.left = `${maxLeft}px`;
-  }, [input, open]);
+  const movePanel = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const isActiveDrag = event.currentTarget.hasPointerCapture(event.pointerId);
+      input.moveDragging(event);
+      if (!open || !isActiveDrag) return;
+      restorePositionRef.current = null;
+      if (window.innerWidth <= 980) return;
+      const panel = input.panelRef.current;
+      const host = panel ? resolvePanelWindowHost(panel) : null;
+      if (!panel || !host) return;
+      const panelBounds = panel.getBoundingClientRect();
+      const maxLeft = Math.max(
+        PANEL_VIEWPORT_GUTTER,
+        window.innerWidth -
+          panelBounds.width -
+          PROBLEM_BANK_SIDECAR_GAP -
+          PROBLEM_BANK_SIDECAR_WIDTH -
+          PANEL_VIEWPORT_GUTTER,
+      );
+      if (panelBounds.left > maxLeft) host.style.left = `${maxLeft}px`;
+    },
+    [input, open],
+  );
 
   const restoreAfterClose = useCallback(() => {
     if (open) return;
@@ -109,9 +123,7 @@ export function useProblemBankPanel(input: ProblemBankPanelInput) {
       if (!restoreComposerFocus()) triggerRef.current?.focus({ preventScroll: true });
       return;
     }
-    host.style.transition = input.reduceMotion
-      ? "none"
-      : "left 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+    host.style.transition = input.reduceMotion ? "none" : "left 220ms cubic-bezier(0.22, 1, 0.36, 1)";
     host.style.left = `${restore.left}px`;
     host.style.top = `${restore.top}px`;
     restorePositionRef.current = null;

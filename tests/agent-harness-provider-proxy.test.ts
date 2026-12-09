@@ -34,11 +34,11 @@ describe("credential-backed model discovery", () => {
       credentialResolver(),
       limits,
       {
-        fetch: (async (input, init) => {
+        fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
           receivedUrl = String(input);
           receivedInit = init;
           return Response.json({ data: [{ id: "gpt-5.5" }] });
-        }) as typeof fetch
+        }) as unknown as typeof fetch
       }
     );
 
@@ -50,10 +50,10 @@ describe("credential-backed model discovery", () => {
 
   test("uses provider-specific authentication without accepting renderer auth material", async () => {
     const captures: Array<{ url: string; headers: Headers }> = [];
-    const fetchImplementation = (async (input, init) => {
+    const fetchImplementation = (async (input: RequestInfo | URL, init?: RequestInit) => {
       captures.push({ url: String(input), headers: new Headers(init?.headers) });
       return Response.json({ models: [{ name: "models/gemini-3-pro" }] });
-    }) as typeof fetch;
+    }) as unknown as typeof fetch;
 
     const result = await discoverCredentialModels(
       { credentialRef: CREDENTIAL_REF },
@@ -67,7 +67,8 @@ describe("credential-backed model discovery", () => {
     );
 
     expect(result).toEqual({ httpStatus: 200, body: { ids: ["gemini-3-pro"] } });
-    expect(captures[0]?.url).toBe("https://generativelanguage.googleapis.com/v1beta/models?key=provider-secret");
+    expect(captures[0]?.url).toBe("https://generativelanguage.googleapis.com/v1beta/models");
+    expect(captures[0]?.headers.get("x-goog-api-key")).toBe("provider-secret");
     expect(captures[0]?.headers.get("authorization")).toBeNull();
 
     let fetchCalls = 0;
@@ -75,7 +76,7 @@ describe("credential-backed model discovery", () => {
       { credentialRef: CREDENTIAL_REF, url: "https://evil.example", headers: { authorization: "Bearer renderer-secret" } },
       credentialResolver(),
       limits,
-      { fetch: (async () => { fetchCalls += 1; return Response.json({}); }) as typeof fetch }
+      { fetch: (async () => { fetchCalls += 1; return Response.json({}); }) as unknown as typeof fetch }
     );
     expect(rejected).toEqual({
       httpStatus: 400,
@@ -93,7 +94,7 @@ describe("credential-backed model discovery", () => {
       { credentialRef: CREDENTIAL_REF },
       credentialResolver(),
       limits,
-      { fetch: (async () => new Response("no", { status: 401 })) as typeof fetch }
+      { fetch: (async () => new Response("no", { status: 401 })) as unknown as typeof fetch }
     );
     expect(rejected).toEqual({
       httpStatus: 502,
@@ -108,7 +109,7 @@ describe("credential-backed model discovery", () => {
       { credentialRef: CREDENTIAL_REF },
       credentialResolver(),
       limits,
-      { fetch: (async () => new Response("not json")) as typeof fetch }
+      { fetch: (async () => new Response("not json")) as unknown as typeof fetch }
     );
     expect(malformed).toEqual({
       httpStatus: 502,
@@ -127,12 +128,12 @@ describe("credential-backed model discovery", () => {
       limits,
       {
         timeoutMs: 10,
-        fetch: ((_input, init) => new Promise((_resolve, reject) => {
+        fetch: ((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => {
             observedAbort = true;
             reject(init.signal?.reason);
           }, { once: true });
-        })) as typeof fetch
+        })) as unknown as typeof fetch
       }
     );
     expect(observedAbort).toBe(true);
@@ -152,10 +153,10 @@ describe("credential-backed model discovery", () => {
       limits,
       {
         downstreamSignal: downstreamController.signal,
-        fetch: ((_input, init) => new Promise((_resolve, reject) => {
+        fetch: ((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
           markStarted?.();
           init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
-        })) as typeof fetch
+        })) as unknown as typeof fetch
       }
     );
     await started;
@@ -175,7 +176,7 @@ describe("credential-backed model discovery", () => {
       { credentialRef: CREDENTIAL_REF },
       credentialResolver(),
       { maxProviderResponseBodyBytes: 4 },
-      { fetch: (async () => new Response("12345")) as typeof fetch }
+      { fetch: (async () => new Response("12345")) as unknown as typeof fetch }
     );
 
     expect(result).toEqual({

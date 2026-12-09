@@ -1,4 +1,5 @@
 ---
+
 name: pyramid-circumsphere
 description: 棱锥、正四面体、外接球、内切球、空间等距和球心定位技能。
 category: high-school-solid-geometry
@@ -7,6 +8,7 @@ level: 2
 maturity: default
 tags: [二级技能, 棱锥, 四面体, 外接球, 内切球, 球心, 等距]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showSolutionSteps, showTeachingHint, setPerspective]
+advancedTools: [drawSquarePyramidSkeleton, drawTetrahedronCircumsphere, drawTetrahedronInsphere]
 ---
 
 # 棱锥与外接球

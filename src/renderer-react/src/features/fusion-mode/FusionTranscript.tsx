@@ -1,10 +1,7 @@
 import { Typography } from "@mui/material";
 import { GeoChatThread } from "../assistant-ui";
 
-export function FusionTranscript(props: {
-  emptyLabel: string;
-  ariaLabel: string;
-}) {
+export function FusionTranscript(props: { emptyLabel: string; ariaLabel: string }) {
   return (
     <GeoChatThread
       ariaLabel={props.ariaLabel}
@@ -17,11 +14,11 @@ export function FusionTranscript(props: {
         systemMessage: "geochat-assistant-message geochat-assistant-message--system",
         messageContent: "geochat-assistant-message__content",
       }}
-      empty={(
+      empty={
         <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
           {props.emptyLabel}
         </Typography>
-      )}
+      }
     />
   );
 }

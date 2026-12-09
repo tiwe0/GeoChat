@@ -1,4 +1,5 @@
 ---
+
 name: dynamic-construction-validation
 description: 规划自由对象与依赖对象，并用拖动测试检查构造不变量、欠约束和过约束的技能。
 category: middle-school-geometry

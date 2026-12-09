@@ -13,7 +13,7 @@ export const REPO_OWNER = "tiwe0";
 export const REPO_NAME = "GeoChat";
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
-export const DSH_PLUGIN_VERSION = "0.1.5";
+export const DSH_PLUGIN_VERSION = "0.1.6";
 export const DSH_PLUGIN_RELEASE_URL = `${RELEASES_URL}/tag/dsh-plugin-v${DSH_PLUGIN_VERSION}`;
 export const DSH_PLUGIN_TARBALL_URL = `${RELEASES_URL}/download/dsh-plugin-v${DSH_PLUGIN_VERSION}/dsh-geochat-plugin-${DSH_PLUGIN_VERSION}.tgz`;
 export const DSH_PLUGIN_DOCS_URL = `${REPO_URL}/tree/master/plugins/deepseek-harness`;
@@ -39,7 +39,7 @@ export const CONTACT_EMAIL = "contact@ivory.cafe";
  * release feed is reachable. Kept in sync with the desktop app's
  * package.json version by scripts/sync-version.mjs, which runs from `build`.
  */
-export const FALLBACK_VERSION = "0.7.0";
+export const FALLBACK_VERSION = "0.8.0";
 
 export const SITE_NAME = "GeoChat Desktop";
 

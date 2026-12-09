@@ -114,9 +114,9 @@ db.run(
       license,
       sourceRef,
       sourceGlob,
-      url: "https://github.com/OpenLMLab/GAOKAO-Bench"
-    })
-  ]
+      url: "https://github.com/OpenLMLab/GAOKAO-Bench",
+    }),
+  ],
 );
 db.run("DELETE FROM unified_problem_records WHERE source_id = ?", [sourceId]);
 
@@ -192,7 +192,7 @@ const transaction = db.transaction((items: string[]) => {
       choices.length,
       JSON.stringify(record),
       importedAt,
-      importedAt
+      importedAt,
     ];
     insertRecord.run(...bindings);
 
@@ -205,17 +205,23 @@ const transaction = db.transaction((items: string[]) => {
 
 transaction(paths);
 
-console.log(JSON.stringify({
-  db: dbPath,
-  datasetId,
-  sourceId,
-  sourceRef,
-  files: paths.length,
-  imported,
-  skipped,
-  byConstruction: Object.fromEntries([...byConstruction.entries()].sort()),
-  byYear: Object.fromEntries([...byYear.entries()].sort())
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      db: dbPath,
+      datasetId,
+      sourceId,
+      sourceRef,
+      files: paths.length,
+      imported,
+      skipped,
+      byConstruction: Object.fromEntries([...byConstruction.entries()].sort()),
+      byYear: Object.fromEntries([...byYear.entries()].sort()),
+    },
+    null,
+    2,
+  ),
+);
 
 function configureSqlite(database: Database): void {
   database.run("PRAGMA busy_timeout = 30000");
@@ -286,9 +292,10 @@ function toUnifiedRecord(problemCase: ProblemCase, sourceFile: string): UnifiedG
   const construction = normalizeConstruction(metadata.sourceQuestionType, problemCase.id);
   const choices = construction === "multiple_choice" ? extractChoices(prompt, answerLabels(problemCase)) : [];
   const finalAnswer = normalizeFinalAnswer(problemCase.expected?.answer ?? problemCase.oracle?.knownAnswer);
-  const sourceIndex = typeof metadata.sourceIndex === "number" && Number.isInteger(metadata.sourceIndex)
-    ? metadata.sourceIndex
-    : fallbackIndexFromId(problemCase.id);
+  const sourceIndex =
+    typeof metadata.sourceIndex === "number" && Number.isInteger(metadata.sourceIndex)
+      ? metadata.sourceIndex
+      : fallbackIndexFromId(problemCase.id);
   const tags = compact([
     ...(problemCase.tags ?? []),
     metadata.sourcePaper,
@@ -296,7 +303,7 @@ function toUnifiedRecord(problemCase: ProblemCase, sourceFile: string): UnifiedG
     metadata.sourceQuestionType,
     metadata.sourceCategory,
     metadata.visualPotential ? "visual-candidate" : undefined,
-    metadata.conversionStatus
+    metadata.conversionStatus,
   ]);
 
   return {
@@ -310,7 +317,7 @@ function toUnifiedRecord(problemCase: ProblemCase, sourceFile: string): UnifiedG
       sourceFile: metadata.sourcePath ?? sourceFile.replace(/^data\/problem-cases\//, "converted-cases/"),
       sourceIndex,
       sourceSplit: problemCase.split ?? "all",
-      sourceItemId
+      sourceItemId,
     },
     modality: "text",
     construction,
@@ -320,7 +327,7 @@ function toUnifiedRecord(problemCase: ProblemCase, sourceFile: string): UnifiedG
       type: answerType(construction, finalAnswer),
       choices: choices.length > 0 ? choices : undefined,
       solution: scalarToText(problemCase.expected?.answer),
-      analysis: metadata.sourceAnalysis
+      analysis: metadata.sourceAnalysis,
     }),
     media: [],
     taxonomy: dropEmpty({
@@ -331,9 +338,9 @@ function toUnifiedRecord(problemCase: ProblemCase, sourceFile: string): UnifiedG
       difficulty: problemCase.difficulty,
       knowledge: (metadata.sourceTopics ?? []).map((topic) => topic.replaceAll("_", "-")),
       skills: compact([problemCase.taskType]),
-      tags
+      tags,
     }),
-    raw: problemCase
+    raw: problemCase,
   };
 }
 
@@ -341,7 +348,10 @@ function normalizePrompt(value: string | undefined): string | null {
   if (!value) return null;
   let text = value.trim();
   text = text.replace(/^【GAOKAO-Bench\s+源题\s+[^\]]+】\s*/i, "");
-  text = text.replace(/\n\n请完成数学分析，必要时用表格、数轴、函数图像或简洁示意辅助讲解，并给出适合学生复盘的说明。$/u, "");
+  text = text.replace(
+    /\n\n请完成数学分析，必要时用表格、数轴、函数图像或简洁示意辅助讲解，并给出适合学生复盘的说明。$/u,
+    "",
+  );
   text = text.replace(/\n\n请先完成数学分析，再生成适合教学复核的 GeoGebra 可视化，并说明图形如何支持结论。$/u, "");
   return text.trim() || null;
 }
@@ -354,7 +364,11 @@ function normalizeConstruction(questionType: string | undefined, id: string): Un
 }
 
 function normalizeFinalAnswer(value: unknown): string | undefined {
-  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean).join(",");
+  if (Array.isArray(value))
+    return value
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .join(",");
   return scalarToText(value);
 }
 
@@ -381,7 +395,7 @@ function extractChoices(prompt: string, correctLabels: Set<string>): Array<Recor
     choices.push({
       label: match[1],
       text: match[2].trim(),
-      isCorrect: correctLabels.has(match[1])
+      isCorrect: correctLabels.has(match[1]),
     });
   }
   return choices;
@@ -397,7 +411,10 @@ function gitLsFiles(glob: string): string[] {
   if (result.status !== 0) {
     throw new Error(result.stderr || `git ls-files failed for ${glob}`);
   }
-  return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+  return result.stdout
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 function gitShow(spec: string): string {
@@ -415,12 +432,19 @@ function gitRevision(ref: string): string {
 }
 
 function sourceSlug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 function scalarToText(value: unknown): string | undefined {
   if (value === null || value === undefined) return undefined;
-  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean).join(",");
+  if (Array.isArray(value))
+    return value
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .join(",");
   if (typeof value === "object") return JSON.stringify(value);
   const text = String(value).trim();
   return text || undefined;
@@ -431,11 +455,13 @@ function nullableText(value: unknown): string | null {
 }
 
 function dropEmpty(value: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => {
-    if (item === null || item === undefined || item === "") return false;
-    if (Array.isArray(item) && item.length === 0) return false;
-    return !(typeof item === "object" && !Array.isArray(item) && Object.keys(item).length === 0);
-  }));
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => {
+      if (item === null || item === undefined || item === "") return false;
+      if (Array.isArray(item) && item.length === 0) return false;
+      return !(typeof item === "object" && !Array.isArray(item) && Object.keys(item).length === 0);
+    }),
+  );
 }
 
 function compact(values: Array<string | undefined>): string[] {

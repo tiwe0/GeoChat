@@ -18,16 +18,26 @@ export type AgentWorkflowDecision = {
   reason?: string;
 };
 
-const explanationTools = new Set<FunctionCallToolName>(["showSolutionSteps", "showTeachingHint", "showAnimationGuide", "showChoiceAnalysis", "showSelectedElements"]);
+const explanationTools = new Set<FunctionCallToolName>([
+  "showSolutionSteps",
+  "showTeachingHint",
+  "showAnimationGuide",
+  "showChoiceAnalysis",
+  "showSelectedElements",
+]);
 export const agentWorkflowCanvasMutationTools = new Set<FunctionCallToolName>([
   "executeGeoGebraCommands",
   "configureGeoGebraAnimation",
-  "controlGeoGebraAnimation"
+  "controlGeoGebraAnimation",
+  "setTextStyle",
 ]);
 export const agentWorkflowCanvasVerificationTools = new Set<FunctionCallToolName>([
   "getCanvasContext",
   "getPNGBase64",
-  "inspectGeoGebraObjects"
+  "inspectGeoGebraObjects",
+  "sceneReport",
+  "checkLayout",
+  "captureFrames",
 ]);
 const blackboardTools = new Set<FunctionCallToolName>(["readBlackboard", "patchBlackboard"]);
 const skillTools = new Set<FunctionCallToolName>(["listSkills", "searchSkills", "loadSkill"]);
@@ -39,7 +49,7 @@ const allowedToolsByPhase = {
     "listSkills",
     "searchSkills",
     "loadSkill",
-    "getCanvasContext"
+    "getCanvasContext",
   ]),
   planning: new Set<FunctionCallToolName>([
     "searchGeoGebraCommands",
@@ -54,6 +64,10 @@ const allowedToolsByPhase = {
     "configureGeoGebraAnimation",
     "controlGeoGebraAnimation",
     "inspectGeoGebraObjects",
+    "sceneReport",
+    "checkLayout",
+    "captureFrames",
+    "setTextStyle",
     "resetCanvas",
     "getCanvasContext",
     "getPNGBase64",
@@ -63,7 +77,7 @@ const allowedToolsByPhase = {
     "showChoiceAnalysis",
     "showSelectedElements",
     "setFinished",
-    "setPerspective"
+    "setPerspective",
   ]),
   writing: new Set<FunctionCallToolName>([]),
   verifying: new Set<FunctionCallToolName>(agentWorkflowCanvasVerificationTools),
@@ -80,6 +94,10 @@ const allowedToolsByPhase = {
     "configureGeoGebraAnimation",
     "controlGeoGebraAnimation",
     "inspectGeoGebraObjects",
+    "sceneReport",
+    "checkLayout",
+    "captureFrames",
+    "setTextStyle",
     "resetCanvas",
     "getCanvasContext",
     "getPNGBase64",
@@ -89,8 +107,8 @@ const allowedToolsByPhase = {
     "showChoiceAnalysis",
     "showSelectedElements",
     "setFinished",
-    "setPerspective"
-  ])
+    "setPerspective",
+  ]),
 } satisfies Record<AgentWorkflowPhase, Set<FunctionCallToolName>>;
 
 export function createInitialAgentWorkflowState(): AgentWorkflowState {
@@ -100,43 +118,59 @@ export function createInitialAgentWorkflowState(): AgentWorkflowState {
     hasCommandReferenceSearch: false,
     hasGeometryPlan: false,
     hasCanvasWrite: false,
-    hasVerificationAfterWrite: false
+    hasVerificationAfterWrite: false,
   };
 }
 
-
-export function evaluateFunctionCallApproval(toolName: FunctionCallToolName, args: unknown, locale: AgentRunLocale = "zh-CN"): AgentWorkflowDecision {
+export function evaluateFunctionCallApproval(
+  toolName: FunctionCallToolName,
+  args: unknown,
+  locale: AgentRunLocale = "zh-CN",
+): AgentWorkflowDecision {
   if (!requiresFunctionCallApproval(toolName)) return { allowed: true };
-  const confirmed = Boolean(args && typeof args === "object" && !Array.isArray(args) && (args as Record<string, unknown>).confirmed === true);
+  const confirmed = Boolean(
+    args && typeof args === "object" && !Array.isArray(args) && (args as Record<string, unknown>).confirmed === true,
+  );
   return confirmed
     ? { allowed: true }
-    : { allowed: false, reason: locale === "en-US" ? "This action clears the current canvas and requires explicit user confirmation." : "该操作会清空当前画布，需要用户明确确认后才能执行。" };
+    : {
+        allowed: false,
+        reason:
+          locale === "en-US"
+            ? "This action clears the current canvas and requires explicit user confirmation."
+            : "该操作会清空当前画布，需要用户明确确认后才能执行。",
+      };
 }
 
-export function evaluateAgentWorkflowToolCall(state: AgentWorkflowState, toolName: FunctionCallToolName): AgentWorkflowDecision {
+export function evaluateAgentWorkflowToolCall(
+  state: AgentWorkflowState,
+  toolName: FunctionCallToolName,
+): AgentWorkflowDecision {
   const allowedTools = allowedToolsByPhase[state.phase];
   if (!allowedTools.has(toolName)) {
     if (state.phase === "needs_canvas_read") {
       return {
         allowed: false,
-        reason: "工作流要求第一步必须读取 GeoGebra 画布上下文。"
+        reason: "工作流要求第一步必须读取 GeoGebra 画布上下文。",
       };
     }
     if (state.phase === "verifying") {
       return {
         allowed: false,
-        reason: "画布写入后必须先通过 getCanvasContext、getPNGBase64 或 inspectGeoGebraObjects 验证，再继续构造或生成解释。"
+        reason:
+          "画布写入后必须先通过 getCanvasContext、getPNGBase64 或 inspectGeoGebraObjects 验证，再继续构造或生成解释。",
       };
     }
     return {
       allowed: false,
-      reason: `当前工作流阶段 ${state.phase} 不允许调用 ${toolName}。`
+      reason: `当前工作流阶段 ${state.phase} 不允许调用 ${toolName}。`,
     };
   }
   if (state.hasCanvasWrite && !state.hasVerificationAfterWrite && !agentWorkflowCanvasVerificationTools.has(toolName)) {
     return {
       allowed: false,
-      reason: "画布写入后必须先通过 getCanvasContext、getPNGBase64 或 inspectGeoGebraObjects 验证，再继续构造或生成解释。"
+      reason:
+        "画布写入后必须先通过 getCanvasContext、getPNGBase64 或 inspectGeoGebraObjects 验证，再继续构造或生成解释。",
     };
   }
   return { allowed: true };
@@ -145,7 +179,7 @@ export function evaluateAgentWorkflowToolCall(state: AgentWorkflowState, toolNam
 export function advanceAgentWorkflowState(
   state: AgentWorkflowState,
   toolName: FunctionCallToolName,
-  succeeded: boolean
+  succeeded: boolean,
 ): AgentWorkflowState {
   if (!succeeded) return state;
   if (toolName === "getCanvasContext") {
@@ -153,14 +187,14 @@ export function advanceAgentWorkflowState(
       ...state,
       phase: state.hasCanvasWrite ? "explaining" : "planning",
       hasInitialCanvasRead: true,
-      hasVerificationAfterWrite: state.hasCanvasWrite ? true : state.hasVerificationAfterWrite
+      hasVerificationAfterWrite: state.hasCanvasWrite ? true : state.hasVerificationAfterWrite,
     };
   }
-  if (toolName === "getPNGBase64" || toolName === "inspectGeoGebraObjects") {
+  if (agentWorkflowCanvasVerificationTools.has(toolName)) {
     return {
       ...state,
       phase: state.hasCanvasWrite ? "explaining" : state.phase,
-      hasVerificationAfterWrite: state.hasCanvasWrite ? true : state.hasVerificationAfterWrite
+      hasVerificationAfterWrite: state.hasCanvasWrite ? true : state.hasVerificationAfterWrite,
     };
   }
   if (agentWorkflowCanvasMutationTools.has(toolName)) {
@@ -168,7 +202,7 @@ export function advanceAgentWorkflowState(
       ...state,
       phase: "verifying",
       hasCanvasWrite: true,
-      hasVerificationAfterWrite: false
+      hasVerificationAfterWrite: false,
     };
   }
   if (toolName === "resetCanvas") {
@@ -178,7 +212,7 @@ export function advanceAgentWorkflowState(
           ...state,
           phase: "planning",
           hasCanvasWrite: false,
-          hasVerificationAfterWrite: true
+          hasVerificationAfterWrite: true,
         };
   }
   if (toolName === "searchGeoGebraCommands") {
@@ -187,9 +221,7 @@ export function advanceAgentWorkflowState(
       : { ...state, phase: "planning", hasCommandReferenceSearch: true };
   }
   if (toolName === "createGeometryPlan" || toolName === "executeAdvancedDrawingCommand") {
-    return state.phase === "needs_canvas_read"
-      ? state
-      : { ...state, phase: "planning", hasGeometryPlan: true };
+    return state.phase === "needs_canvas_read" ? state : { ...state, phase: "planning", hasGeometryPlan: true };
   }
   if (toolName === "setPerspective") {
     return state.phase === "needs_canvas_read" ? state : { ...state, phase: "planning" };
@@ -197,7 +229,7 @@ export function advanceAgentWorkflowState(
   if (explanationTools.has(toolName)) {
     return {
       ...state,
-      phase: "explaining"
+      phase: "explaining",
     };
   }
   if (blackboardTools.has(toolName)) {
@@ -210,17 +242,17 @@ export function advanceAgentWorkflowState(
 }
 
 export function deriveAgentWorkflowStateFromTools(
-  tools: readonly Pick<AgentRunToolRecord, "toolName" | "status">[]
+  tools: readonly Pick<AgentRunToolRecord, "toolName" | "status">[],
 ): AgentWorkflowState {
   return tools.reduce(
     (state, toolRecord) => advanceAgentWorkflowState(state, toolRecord.toolName, toolRecord.status === "succeeded"),
-    createInitialAgentWorkflowState()
+    createInitialAgentWorkflowState(),
   );
 }
 
 export function evaluateAgentWorkflowToolRecord(
   tools: readonly Pick<AgentRunToolRecord, "toolCallId" | "toolName" | "status">[],
-  toolRecord: Pick<AgentRunToolRecord, "toolCallId" | "toolName">
+  toolRecord: Pick<AgentRunToolRecord, "toolCallId" | "toolName">,
 ) {
   const priorTools = tools.filter((item) => item.toolCallId !== toolRecord.toolCallId);
   return evaluateAgentWorkflowToolCall(deriveAgentWorkflowStateFromTools(priorTools), toolRecord.toolName);

@@ -23,7 +23,7 @@ const EXPECT = [
   { file: "en/index.html", needle: "Given", label: "en home headline" },
   ...["index.html", "en/index.html"].flatMap((file) => [
     { file, needle: 'id="dsh-plugin"', label: "plugin section anchor" },
-    { file, needle: "dsh plugin --profile web add https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.5/dsh-geochat-plugin-0.1.5.tgz", label: "versioned plugin install command" },
+    { file, needle: "dsh plugin --profile web add https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.6/dsh-geochat-plugin-0.1.6.tgz", label: "versioned plugin install command" },
     { file, needle: "geochat_capture_canvas", label: "native visual inspection capability" },
     { file, needle: "/media/dsh-plugin-1600.webp", label: "local plugin screenshot" },
     { file, needle: "https://www.geogebra.org/license", label: "GeoGebra license boundary" }

@@ -1,26 +1,35 @@
-import { Schema } from "effect";
+import { z } from "zod";
 
-export const ProblemKind = Schema.Literal("math_problem", "exploration", "regression");
-export const ProblemTaskType = Schema.Literal("draw", "solve", "explain", "construct", "diagnose", "revise", "mixed", "animation");
-export const ProblemQuestionType = Schema.Literal("mcq", "fill_blank", "open_ended", "curated");
-export const ProblemDifficulty = Schema.Literal("easy", "medium", "hard");
+export const ProblemKind = z.enum(["math_problem", "exploration", "regression"]);
+export const ProblemTaskType = z.enum([
+  "draw",
+  "solve",
+  "explain",
+  "construct",
+  "diagnose",
+  "revise",
+  "mixed",
+  "animation",
+]);
+export const ProblemQuestionType = z.enum(["mcq", "fill_blank", "open_ended", "curated"]);
+export const ProblemDifficulty = z.enum(["easy", "medium", "hard"]);
 
-export const ProblemMedia = Schema.Struct({
-  kind: Schema.Literal("image"),
-  path: Schema.NullOr(Schema.String),
-  url: Schema.NullOr(Schema.String),
-  r2Key: Schema.NullOr(Schema.String),
-  r2Url: Schema.NullOr(Schema.String),
-  trackingUrl: Schema.NullOr(Schema.String),
-  sha256: Schema.NullOr(Schema.String),
-  byteSize: Schema.NullOr(Schema.Number),
-  contentType: Schema.NullOr(Schema.String),
-  width: Schema.NullOr(Schema.Number),
-  height: Schema.NullOr(Schema.Number),
-  alt: Schema.NullOr(Schema.String)
+export const ProblemMedia = z.object({
+  kind: z.literal("image"),
+  path: z.string().nullable(),
+  url: z.string().nullable(),
+  r2Key: z.string().nullable(),
+  r2Url: z.string().nullable(),
+  trackingUrl: z.string().nullable(),
+  sha256: z.string().nullable(),
+  byteSize: z.number().nullable(),
+  contentType: z.string().nullable(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+  alt: z.string().nullable(),
 });
 
-export type ProblemMedia = Schema.Schema.Type<typeof ProblemMedia>;
+export type ProblemMedia = z.infer<typeof ProblemMedia>;
 
 export type ProblemBankSource = "local" | "cloud";
 
@@ -187,48 +196,45 @@ export type ProblemCloudMetadata = {
   language?: string | null;
 };
 
-export const ProblemSummary = Schema.Struct({
-  id: Schema.String,
-  sourceItemId: Schema.String,
-  title: Schema.String,
-  prompt: Schema.String,
+export const ProblemSummary = z.object({
+  id: z.string(),
+  sourceItemId: z.string(),
+  title: z.string(),
+  prompt: z.string(),
   kind: ProblemKind,
   taskType: ProblemTaskType,
   questionType: ProblemQuestionType,
-  paper: Schema.NullOr(Schema.String),
-  year: Schema.NullOr(Schema.String),
-  score: Schema.NullOr(Schema.Number),
-  category: Schema.NullOr(Schema.String),
+  paper: z.string().nullable(),
+  year: z.string().nullable(),
+  score: z.number().nullable(),
+  category: z.string().nullable(),
   difficulty: ProblemDifficulty,
-  visualPotential: Schema.Boolean,
-  media: Schema.Array(ProblemMedia),
-  tags: Schema.Array(Schema.String),
-  topics: Schema.Array(Schema.String)
+  visualPotential: z.boolean(),
+  media: z.array(ProblemMedia),
+  tags: z.array(z.string()),
+  topics: z.array(z.string()),
 });
 
-export type ProblemSummary = Schema.Schema.Type<typeof ProblemSummary> & ProblemCloudMetadata;
+export type ProblemSummary = z.infer<typeof ProblemSummary> & ProblemCloudMetadata;
 
-export const ProblemDetail = Schema.extend(
-  ProblemSummary,
-  Schema.Struct({
-    answer: Schema.NullOr(Schema.String),
-    analysis: Schema.NullOr(Schema.String),
-    rawPayload: Schema.Unknown
-  })
-);
-
-export type ProblemDetail = Schema.Schema.Type<typeof ProblemDetail> & ProblemCloudMetadata;
-
-export const ProblemSetSummary = Schema.Struct({
-  id: Schema.String,
-  slug: Schema.String,
-  title: Schema.String,
-  description: Schema.String,
-  kind: Schema.Literal("curated", "generated", "imported", "eval"),
-  problemCount: Schema.Number
+export const ProblemDetail = ProblemSummary.extend({
+  answer: z.string().nullable(),
+  analysis: z.string().nullable(),
+  rawPayload: z.unknown(),
 });
 
-type ProblemSetSummaryBase = Schema.Schema.Type<typeof ProblemSetSummary>;
+export type ProblemDetail = z.infer<typeof ProblemDetail> & ProblemCloudMetadata;
+
+export const ProblemSetSummary = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.string(),
+  kind: z.enum(["curated", "generated", "imported", "eval"]),
+  problemCount: z.number(),
+});
+
+type ProblemSetSummaryBase = z.infer<typeof ProblemSetSummary>;
 
 export type ProblemSetSummary = ProblemSetSummaryBase & {
   source?: ProblemBankSource;
@@ -264,7 +270,7 @@ export type ProblemImportResponse = {
 
 export function cloudProblemBankSummaryToProblemSetSummary(
   bank: CloudProblemBankSummary,
-  input: { releaseId: string; releaseChannel: CloudProblemBankIndexResponse["channel"]; cloudBaseUrl: string }
+  input: { releaseId: string; releaseChannel: CloudProblemBankIndexResponse["channel"]; cloudBaseUrl: string },
 ): ProblemSetSummary {
   const records = numberOrZero(bank.counts.records);
   return {
@@ -281,11 +287,14 @@ export function cloudProblemBankSummaryToProblemSetSummary(
     cloudBaseUrl: input.cloudBaseUrl,
     datasetId: bank.datasetId ?? null,
     accessTier: bank.accessTier ?? "open",
-    reusePolicy: bank.reusePolicy
+    reusePolicy: bank.reusePolicy,
   };
 }
 
-export function cloudProblemSummaryToProblemSummary(row: CloudProblemSummaryRow, bankSlug?: string | null): ProblemSummary {
+export function cloudProblemSummaryToProblemSummary(
+  row: CloudProblemSummaryRow,
+  bankSlug?: string | null,
+): ProblemSummary {
   const knowledge = stringArray(row.knowledge);
   const tags = stringArray(row.tags);
   const paper = cloudPaper(tags);
@@ -304,13 +313,7 @@ export function cloudProblemSummaryToProblemSummary(row: CloudProblemSummaryRow,
     difficulty: cloudDifficulty(row.difficulty),
     visualPotential: Boolean(row.hasMedia) || cloudTaskType(row) !== "solve",
     media: [],
-    tags: uniqueStrings([
-      ...tags,
-      row.datasetSlug,
-      row.construction,
-      row.modality,
-      row.reusePolicy
-    ]),
+    tags: uniqueStrings([...tags, row.datasetSlug, row.construction, row.modality, row.reusePolicy]),
     topics: knowledge,
     source: "cloud",
     releaseId: row.releaseId,
@@ -320,7 +323,7 @@ export function cloudProblemSummaryToProblemSummary(row: CloudProblemSummaryRow,
     problemApiPath: row.problemApiPath ?? `/problem-bank/v1/problems/${encodeURIComponent(row.id)}`,
     reusePolicy: row.reusePolicy ?? null,
     license: row.license ?? null,
-    language: row.language ?? null
+    language: row.language ?? null,
   };
 }
 
@@ -356,9 +359,9 @@ export function cloudProblemRecordToProblemDetail(record: CloudProblemRecord, ba
       answerPreview: answerPreview(answer),
       knowledge: taxonomy.knowledge,
       tags: taxonomy.tags,
-      problemApiPath: `/problem-bank/v1/problems/${encodeURIComponent(record.id)}`
+      problemApiPath: `/problem-bank/v1/problems/${encodeURIComponent(record.id)}`,
     },
-    bankSlug
+    bankSlug,
   );
   return {
     ...summary,
@@ -369,7 +372,7 @@ export function cloudProblemRecordToProblemDetail(record: CloudProblemRecord, ba
     tags: uniqueStrings([...(summary.tags ?? []), ...(taxonomy.tags ?? [])]),
     answer: answerText(answer),
     analysis: answer.analysis ?? answer.solution ?? null,
-    rawPayload: record
+    rawPayload: record,
   };
 }
 
@@ -386,7 +389,7 @@ function normalizeCloudMedia(media: CloudProblemMedia[] | undefined): ProblemMed
     contentType: item.contentType ?? null,
     width: item.width ?? null,
     height: item.height ?? null,
-    alt: item.alt ?? null
+    alt: item.alt ?? null,
   }));
 }
 
@@ -394,11 +397,14 @@ export function cloudProblemSetId(releaseId: string, bankSlug: string): string {
   return `cloud:${releaseId}:${bankSlug}`;
 }
 
-function cloudTaskType(row: Pick<CloudProblemSummaryRow, "construction" | "modality" | "hasMedia">): ProblemSummary["taskType"] {
+function cloudTaskType(
+  row: Pick<CloudProblemSummaryRow, "construction" | "modality" | "hasMedia">,
+): ProblemSummary["taskType"] {
   const construction = (row.construction ?? "").toLowerCase();
   const modality = (row.modality ?? "").toLowerCase();
   if (construction.includes("animation")) return "animation";
-  if (construction.includes("construct") || construction.includes("geometry") || modality.includes("geometry")) return "construct";
+  if (construction.includes("construct") || construction.includes("geometry") || modality.includes("geometry"))
+    return "construct";
   if (row.hasMedia) return "draw";
   return "solve";
 }
@@ -421,7 +427,14 @@ function answerText(answer: CloudProblemAnswer): string | null {
 }
 
 function answerPreview(answer: CloudProblemAnswer): string | undefined {
-  return answer.final ?? (answer.choices?.map((choice) => choice.label).filter(Boolean).join(",") || undefined);
+  return (
+    answer.final ??
+    (answer.choices
+      ?.map((choice) => choice.label)
+      .filter(Boolean)
+      .join(",") ||
+      undefined)
+  );
 }
 
 function uniqueStrings(values: Array<string | null | undefined>): string[] {
@@ -434,7 +447,9 @@ function uniqueStrings(values: Array<string | null | undefined>): string[] {
 }
 
 function stringArray(value: unknown): string[] {
-  return Array.isArray(value) ? uniqueStrings(value.map((item) => (typeof item === "string" ? item : String(item)))) : [];
+  return Array.isArray(value)
+    ? uniqueStrings(value.map((item) => (typeof item === "string" ? item : String(item))))
+    : [];
 }
 
 function numberOrZero(value: unknown): number {

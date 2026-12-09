@@ -1,4 +1,5 @@
 ---
+
 name: solid-section
 description: 立体几何截面、平面与多面体交线、空间辅助线和截面形状判断技能。
 category: high-school-solid-geometry

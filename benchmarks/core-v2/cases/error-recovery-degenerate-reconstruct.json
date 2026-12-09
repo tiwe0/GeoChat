@@ -1,0 +1,64 @@
+{
+  "id": "error-recovery-degenerate-reconstruct",
+  "version": "1.0.0",
+  "path": "cases/error-recovery-degenerate-reconstruct.json",
+  "publicTask": {
+    "title": "Degenerate circumcircle error recovery",
+    "prompt": "Construct collinear points A=(-2,0), B=(2,0), C=(4,0) and attempt their circumcircle c; inspect the undefined result, move C to (0,2) so triangle ABC is non-degenerate, reconstruct circumcircle c and center O, verify the recovered objects on the canvas, and return only the radius of c.",
+    "tags": [
+      "error-recovery",
+      "validation",
+      "circle",
+      "geometry"
+    ],
+    "difficulty": "hard"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 2,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands",
+      "getCanvasContext",
+      "inspectGeoGebraObjects"
+    ],
+    "canvasObjects": [
+      {
+        "id": "point-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "point-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "point-c",
+        "type": "point",
+        "label": "C",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "center-o",
+        "type": "point",
+        "label": "O",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "recovered-circle-c",
+        "type": "conic",
+        "label": "c",
+        "cardinality": "exactly-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 240000,
+    "maxToolCalls": 20
+  }
+}

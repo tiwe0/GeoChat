@@ -1,4 +1,5 @@
 ---
+
 name: exponential-logarithmic-function
 description: 高中指数函数、对数函数、幂函数、增长模型和图像性质技能。
 category: high-school-functions

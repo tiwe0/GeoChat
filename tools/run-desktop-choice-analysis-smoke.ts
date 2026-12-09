@@ -60,9 +60,7 @@ type LedgerTool = {
 };
 
 const endpoint = process.env.GEOCHAT_DESKTOP_MCP_URL ?? "http://127.0.0.1:17369/mcp";
-const localAuthToken =
-  process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN ??
-  process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
+const localAuthToken = process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN ?? process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
 const pollMs = Number(process.env.GEOCHAT_CHOICE_SMOKE_POLL_MS ?? "3000");
 const sampleTimeoutMs = Number(process.env.GEOCHAT_CHOICE_SMOKE_TIMEOUT_MS ?? "240000");
 const actionClaimTimeoutMs = Number(process.env.GEOCHAT_CHOICE_SMOKE_ACTION_TIMEOUT_MS ?? "90000");
@@ -77,7 +75,7 @@ const prompt =
     "B. M 在 AC 上。",
     "C. 直线 CM 是三角形 ABC 的一条中线。",
     "D. CM 垂直 AB。",
-    "请先构造公共底图，再使用 showChoiceAnalysis 分别给出 A、B、C、D 的 verdict、理由和每个选项必要的 commands。"
+    "请先构造公共底图，再使用 showChoiceAnalysis 分别给出 A、B、C、D 的 verdict、理由和每个选项必要的 commands。",
   ].join("\n");
 
 let nextId = 1;
@@ -99,14 +97,14 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          ...authHeaders()
+          ...authHeaders(),
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: nextId++,
           method: "tools/call",
-          params: { name, arguments: args }
-        })
+          params: { name, arguments: args },
+        }),
       });
       if (!response.ok) throw new Error(`MCP HTTP ${response.status}: ${await response.text()}`);
       const payload = (await response.json()) as JsonRpcResponse<T>;
@@ -182,21 +180,28 @@ async function waitForConversationDone(conversationId: string) {
     if (latest?.latest_run_status && latest.latest_run_status !== "running") return latest;
     await sleep(pollMs);
   }
-  throw new Error(`Conversation ${conversationId} was still ${latest?.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`);
+  throw new Error(
+    `Conversation ${conversationId} was still ${latest?.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`,
+  );
 }
 
 async function getRunBundle(runId: string) {
   return callTool<{ run: RunBundle["run"]; toolRequests: RunBundle["toolRequests"]; errors: RunBundle["errors"] }>(
     "get_agent_run_debug_bundle",
-    { runId, includeFullContent: true }
+    { runId, includeFullContent: true },
   );
 }
 
 function ledgerToolsFromRun(run: RunBundle["run"]): LedgerTool[] {
   if (!run.payload) return [];
   try {
-    const payload = typeof run.payload === "string" ? JSON.parse(run.payload) as { tools?: unknown } : run.payload as { tools?: unknown };
-    return Array.isArray(payload.tools) ? payload.tools.filter((tool): tool is LedgerTool => Boolean(tool && typeof tool === "object")) : [];
+    const payload =
+      typeof run.payload === "string"
+        ? (JSON.parse(run.payload) as { tools?: unknown })
+        : (run.payload as { tools?: unknown });
+    return Array.isArray(payload.tools)
+      ? payload.tools.filter((tool): tool is LedgerTool => Boolean(tool && typeof tool === "object"))
+      : [];
   } catch {
     return [];
   }
@@ -221,7 +226,10 @@ function parseChoiceAnalysisCard(tool: LedgerTool) {
 
 function parseChoiceAnalysisPayload(tool: RunBundle["toolRequests"][number]) {
   try {
-    const payload = typeof tool.payload === "string" ? JSON.parse(tool.payload) as { args?: unknown; result?: { result?: unknown } } : tool.payload as { args?: unknown; result?: { result?: unknown } };
+    const payload =
+      typeof tool.payload === "string"
+        ? (JSON.parse(tool.payload) as { args?: unknown; result?: { result?: unknown } })
+        : (tool.payload as { args?: unknown; result?: { result?: unknown } });
     const card = payload.result?.result ?? payload.args;
     if (!card || typeof card !== "object") return undefined;
     const choices = (card as { choices?: unknown }).choices;
@@ -272,8 +280,8 @@ async function main() {
     latestErrors: bundle.errors.slice(0, 5).map((error) => ({
       code: error.code,
       tool: error.tool_name,
-      message: error.message.slice(0, 240)
-    }))
+      message: error.message.slice(0, 240),
+    })),
   };
   console.log(JSON.stringify(summary, null, 2));
   if (!ok) process.exit(1);

@@ -1,12 +1,18 @@
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
   return {
-    get length() { return values.size; },
+    get length() {
+      return values.size;
+    },
     clear: () => values.clear(),
     getItem: (key) => values.get(String(key)) ?? null,
     key: (index) => Array.from(values.keys())[index] ?? null,
-    removeItem: (key) => { values.delete(String(key)); },
-    setItem: (key, value) => { values.set(String(key), String(value)); },
+    removeItem: (key) => {
+      values.delete(String(key));
+    },
+    setItem: (key, value) => {
+      values.set(String(key), String(value));
+    },
   };
 }
 
@@ -17,20 +23,32 @@ function replaceWindowStorage(name: "localStorage" | "sessionStorage", storage: 
 
 function disableWebViewPersistenceApis() {
   let serviceWorker: ServiceWorkerContainer | undefined;
-  try { serviceWorker = globalThis.navigator?.serviceWorker; } catch { serviceWorker = undefined; }
+  try {
+    serviceWorker = globalThis.navigator?.serviceWorker;
+  } catch {
+    serviceWorker = undefined;
+  }
   if (serviceWorker) {
     Object.defineProperty(serviceWorker, "register", {
       configurable: true,
-      value: async () => { throw new Error("WebView service-worker persistence is disabled"); },
+      value: async () => {
+        throw new Error("WebView service-worker persistence is disabled");
+      },
     });
   }
 
   let storageManager: (StorageManager & { getDirectory?: () => Promise<FileSystemDirectoryHandle> }) | undefined;
-  try { storageManager = globalThis.navigator?.storage; } catch { storageManager = undefined; }
+  try {
+    storageManager = globalThis.navigator?.storage;
+  } catch {
+    storageManager = undefined;
+  }
   if (storageManager?.getDirectory) {
     Object.defineProperty(storageManager, "getDirectory", {
       configurable: true,
-      value: async () => { throw new Error("WebView origin-private file storage is disabled"); },
+      value: async () => {
+        throw new Error("WebView origin-private file storage is disabled");
+      },
     });
   }
 

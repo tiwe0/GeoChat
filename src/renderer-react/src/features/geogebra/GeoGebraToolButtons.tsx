@@ -53,12 +53,8 @@ export function GeoGebraToolButtons({ disabled = false }: { disabled?: boolean }
   const [error, setError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const controlsDisabled = disabled
-    || pendingMode !== null
-    || !controls
-    || !snapshot.ready
-    || snapshot.blocked
-    || !snapshot.supportsToolModes;
+  const controlsDisabled =
+    disabled || pendingMode !== null || !controls || !snapshot.ready || snapshot.blocked || !snapshot.supportsToolModes;
 
   const openGroup = (event: MouseEvent<HTMLButtonElement>, group: GeoGebraToolGroup) => {
     setError(null);
@@ -153,17 +149,19 @@ export function GeoGebraToolButtons({ disabled = false }: { disabled?: boolean }
           const ItemIcon = GROUP_ICONS[menuState.group.icon];
           return (
             <Tooltip key={entry.mode} title={label} placement="left" arrow>
-            <MenuItem
-              selected={selected}
-              disabled={controlsDisabled}
-              aria-checked={selected}
-              role="menuitemradio"
-              onClick={() => void selectMode(entry.mode)}
-              sx={{ minHeight: 36, px: 1.25, pointerEvents: "auto" }}
-            >
-              <ListItemIcon sx={{ minWidth: 32 }}><ItemIcon size={17} /></ListItemIcon>
-              <ListItemText primary={label} slotProps={{ primary: { variant: "body2" } }} />
-            </MenuItem>
+              <MenuItem
+                selected={selected}
+                disabled={controlsDisabled}
+                aria-checked={selected}
+                role="menuitemradio"
+                onClick={() => void selectMode(entry.mode)}
+                sx={{ minHeight: 36, px: 1.25, pointerEvents: "auto" }}
+              >
+                <ListItemIcon sx={{ minWidth: 32 }}>
+                  <ItemIcon size={17} />
+                </ListItemIcon>
+                <ListItemText primary={label} slotProps={{ primary: { variant: "body2" } }} />
+              </MenuItem>
             </Tooltip>
           );
         })}
@@ -171,11 +169,16 @@ export function GeoGebraToolButtons({ disabled = false }: { disabled?: boolean }
 
       {error && (
         <Portal>
-        <Box sx={{ position: "fixed", top: 54, right: 72, zIndex: 1400, pointerEvents: "auto" }}>
-          <Alert severity="error" role="alert" onClose={() => setError(null)} sx={{ boxShadow: FLOATING_SURFACE_ELEVATION }}>
-            {t("geogebra.toolError", { message: error })}
-          </Alert>
-        </Box>
+          <Box sx={{ position: "fixed", top: 54, right: 72, zIndex: 1400, pointerEvents: "auto" }}>
+            <Alert
+              severity="error"
+              role="alert"
+              onClose={() => setError(null)}
+              sx={{ boxShadow: FLOATING_SURFACE_ELEVATION }}
+            >
+              {t("geogebra.toolError", { message: error })}
+            </Alert>
+          </Box>
         </Portal>
       )}
     </>

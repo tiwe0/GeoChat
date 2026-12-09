@@ -28,11 +28,15 @@ impl ShellUpdateRuntime {
 #[derive(Clone)]
 pub(crate) struct AppBundleUpdateRuntime {
     pub(crate) state: DesktopAppBundleUpdateState,
+    pub(crate) operation_in_progress: bool,
 }
 
 impl AppBundleUpdateRuntime {
     pub(crate) fn new(state: DesktopAppBundleUpdateState) -> Self {
-        Self { state }
+        Self {
+            state,
+            operation_in_progress: false,
+        }
     }
 }
 

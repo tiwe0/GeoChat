@@ -47,7 +47,7 @@ export const zh: Content = {
     copy: "复制命令",
     copied: "已复制",
     copyFailed: "无法自动复制，请选中下方命令手动复制。",
-    requirements: "适配 Harness 0.2.0-rc.2 · Node.js 24+ · Web profile（非 Desktop 载体）",
+    requirements: "适配 Harness 0.2.2-rc.5 · Node.js 24+ · Web profile（及启用 dsh-web-app 的 Desktop profile）",
     restart: "安装后重启对应 Harness profile，读取 geochat 技能后开始作图。使用 Harness 已配置的模型，无需另外填写插件 Key。",
     prompt: "试着说：在 GeoChat 画布上绘制一个太阳系动画，完成后截图检查标签和布局。",
     memory: "画布按会话隔离，仅保存在当前页面内存中。刷新、关闭画布或重启会丢失构造，请先保存需要保留的内容。离线资源不代表无需网络，Harness 连接仍由原生 Remote 管理。",

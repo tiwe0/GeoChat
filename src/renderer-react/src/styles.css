@@ -2,54 +2,113 @@
   /* Only self-hosted families are named first. Inter led this stack and was
      never loaded — with font-synthesis: none that silently collapsed the
      weight range on any machine without it. */
-  font-family: "Nunito Sans Variable", "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    "Nunito Sans Variable", "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
   color: #18231e;
   background: #f4f7f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --app-accent: #2563eb;
   --app-accent-dark: #1d4ed8;
-  --app-accent-soft: rgba(37, 99, 235, .09);
-  --app-accent-hover: rgba(53, 99, 223, .07);
-  --app-accent-border: rgba(53, 99, 223, .34);
-  --app-accent-focus: rgba(37, 99, 235, .58);
-  --app-settings-surface: rgba(252, 253, 252, .78);
+  --app-accent-soft: rgba(37, 99, 235, 0.09);
+  --app-accent-hover: rgba(53, 99, 223, 0.07);
+  --app-accent-border: rgba(53, 99, 223, 0.34);
+  --app-accent-focus: rgba(37, 99, 235, 0.58);
+  --app-settings-surface: rgba(250, 252, 251, 0.97);
   --app-shell-background: #f4f7f5;
 }
 
-
-* { box-sizing: border-box; }
-html, body, #root { width: 100%; height: 100%; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--app-shell-background); }
-button, textarea { font: inherit; }
-button { cursor: pointer; }
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--app-shell-background);
+}
+button,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
 
 /* Standalone Web shell around the migrated extension panel. */
-.frontend-shell { width: 100%; height: 100%; min-height: 100vh; position: relative; overflow: hidden; background: var(--app-shell-background); }
+.frontend-shell {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background: var(--app-shell-background);
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-::view-transition-old(root) { z-index: 1; }
-::view-transition-new(root) { z-index: 9999; }
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
 @keyframes interaction-mode-circle-reveal {
   from {
     clip-path: circle(0 at var(--interaction-transition-x) var(--interaction-transition-y));
   }
   to {
-    clip-path: circle(var(--interaction-transition-radius) at var(--interaction-transition-x) var(--interaction-transition-y));
+    clip-path: circle(
+      var(--interaction-transition-radius) at var(--interaction-transition-x) var(--interaction-transition-y)
+    );
   }
 }
 html.interaction-mode-view-transition::view-transition-new(root) {
-  animation: interaction-mode-circle-reveal 900ms cubic-bezier(.22, 1, .36, 1) both;
+  animation: interaction-mode-circle-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.frontend-canvas { position: absolute; inset: 0; background: #fff; }
-.frontend-canvas-host { position: relative; z-index: 0; display: block; width: 100%; height: 100%; visibility: visible; opacity: 1; }
-.frontend-canvas-host > * { width: 100%; height: 100%; }
-.frontend-canvas-host .applet_scaler, .frontend-canvas-host .GeoGebraFrame { width: 100% !important; height: 100% !important; }
-.frontend-canvas-host .applet_scaler, .frontend-canvas-host .GeoGebraFrame { display: block !important; visibility: visible !important; opacity: 1 !important; }
-.frontend-canvas-host .GeoGebraFrame { position: relative !important; z-index: 0; overflow: hidden; }
+.frontend-canvas {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+.frontend-canvas-host {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: visible;
+  opacity: 1;
+}
+.frontend-canvas-host > * {
+  width: 100%;
+  height: 100%;
+}
+.frontend-canvas-host .applet_scaler,
+.frontend-canvas-host .GeoGebraFrame {
+  width: 100% !important;
+  height: 100% !important;
+}
+.frontend-canvas-host .applet_scaler,
+.frontend-canvas-host .GeoGebraFrame {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.frontend-canvas-host .GeoGebraFrame {
+  position: relative !important;
+  z-index: 0;
+  overflow: hidden;
+}
 .frontend-canvas-host.is-toolbar-collapsed .GeoGebraFrame .toolBPanel,
 .frontend-canvas-host.is-toolbar-collapsed .GeoGebraFrame .submenuScrollPanel {
   display: none !important;
@@ -99,7 +158,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   border-right: 1px solid #dcdcdc !important;
   border-left: 0 !important;
 }
-.frontend-canvas-host canvas { display: block !important; visibility: visible !important; opacity: 1 !important; max-width: none; }
+.frontend-canvas-host canvas {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  max-width: none;
+}
 .frontend-canvas-controls {
   position: absolute;
   right: 20px;
@@ -120,12 +184,27 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   background: transparent;
   box-shadow: none;
   cursor: pointer;
-  transition: background-color .15s ease, color .15s ease, transform .15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 }
-.frontend-canvas-control:hover:not(:disabled) { color: #078d48; background: rgba(239, 250, 243, .88); transform: translateY(-1px); }
-.frontend-canvas-control:focus-visible { outline: 2px solid #07c160; outline-offset: 2px; }
-.frontend-canvas-control:disabled { cursor: not-allowed; opacity: .5; }
-.frontend-shell:has(.fusion-mode-surface) .frontend-canvas-controls { display: none; }
+.frontend-canvas-control:hover:not(:disabled) {
+  color: var(--app-accent-dark);
+  background: var(--app-accent-soft);
+  transform: translateY(-1px);
+}
+.frontend-canvas-control:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+.frontend-canvas-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.frontend-shell:has(.fusion-mode-surface) .frontend-canvas-controls {
+  display: none;
+}
 .geogebra-document-panel {
   position: absolute;
   right: 20px;
@@ -137,11 +216,16 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   overflow: auto;
   border: 1px solid #dbe6df;
   border-radius: 14px;
-  background: rgba(255, 255, 255, .96);
+  background: rgba(255, 255, 255, 0.98);
   box-shadow: var(--app-floating-shadow);
-  backdrop-filter: blur(16px);
 }
-.geogebra-document-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: #263c31; }
+.geogebra-document-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #263c31;
+}
 .frontend-shell:has(.fusion-mode-surface) .geogebra-document-panel {
   position: fixed;
   right: 72px;
@@ -149,50 +233,207 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   z-index: 1400;
   overscroll-behavior: contain;
 }
-.geogebra-document-panel header div { display: flex; align-items: center; gap: 8px; }
-.geogebra-document-panel header button { border: 0; color: #52645a; background: transparent; cursor: pointer; line-height: 1; }
-.geogebra-document-panel header button:last-child { font-size: 22px; }
-.geogebra-document-save-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.geogebra-document-save-row input { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #cfddd5; border-radius: 8px; }
+.geogebra-document-panel header div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.geogebra-document-panel header button {
+  border: 0;
+  color: #52645a;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+}
+.geogebra-document-panel header button:last-child {
+  font-size: 22px;
+}
+.geogebra-document-save-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.geogebra-document-save-row input {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cfddd5;
+  border-radius: 8px;
+}
 .geogebra-document-save-row button,
-.geogebra-document-delete { border: 1px solid #c7dbcf; border-radius: 8px; color: #126f3e; background: #eef9f2; cursor: pointer; }
-.geogebra-document-save-row button:disabled { cursor: not-allowed; opacity: .5; }
+.geogebra-document-delete {
+  border: 1px solid var(--app-accent-border);
+  border-radius: 8px;
+  color: var(--app-accent-dark);
+  background: var(--app-accent-soft);
+  cursor: pointer;
+}
+.geogebra-document-save-row button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 .geogebra-document-storage-note,
-.geogebra-document-empty { margin: 9px 0; color: #718078; font-size: 12px; }
-.geogebra-document-error { margin: 9px 0; color: #b43e35; font-size: 12px; overflow-wrap: anywhere; }
-.geogebra-document-loading { display: grid; min-height: 64px; place-items: center; }
-.geogebra-document-panel ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.geogebra-document-panel li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; border: 1px solid #e2eae5; border-radius: 9px; }
-.geogebra-document-panel li.is-current { border-color: #84c79f; background: #f2fbf5; }
-.geogebra-document-open { display: flex; min-width: 0; padding: 8px 10px; flex-direction: column; align-items: flex-start; border: 0; color: #2e4037; background: transparent; cursor: pointer; text-align: left; }
-.geogebra-document-open span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.geogebra-document-open small { color: #7e8d85; }
-.geogebra-document-delete { margin-right: 6px; padding: 5px 8px; color: #a53d35; background: #fff7f6; border-color: #edd0cd; }
-.frontend-canvas-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #607168; background: #fff; font-size: 13px; }
-.frontend-canvas-recovery-overlay { z-index: 30; }
-.frontend-canvas-overlay span { max-width: min(560px, calc(100vw - 40px)); color: #a64d44; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
-.frontend-canvas-recovery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.frontend-canvas-recovery-actions button { min-height: 32px; padding: 5px 10px; border: 1px solid #d7e0db; border-radius: 8px; color: #30483d; background: #fff; cursor: pointer; }
-.frontend-canvas-recovery-actions button:disabled { cursor: wait; opacity: 0.6; }
-.frontend-config-recovery-notice { position: fixed; top: 12px; left: 50%; z-index: 1500; width: min(640px, calc(100vw - 32px)); transform: translateX(-50%); box-shadow: var(--app-floating-shadow); }
-.frontend-loader { width: 24px; height: 24px; border: 2px solid #d6eadd; border-top-color: #07c160; border-radius: 50%; animation: frontend-spin .8s linear infinite; }
-.frontend-canvas-error { width: 24px; height: 24px; border: 2px solid #f0c8c4; border-radius: 50%; position: relative; }
-.frontend-canvas-error::before, .frontend-canvas-error::after { content: ""; position: absolute; inset: 10px 4px auto; height: 2px; background: #df574d; transform: rotate(45deg); }
-.frontend-canvas-error::after { transform: rotate(-45deg); }
-@keyframes frontend-spin { to { transform: rotate(360deg); } }
-.geochat-panel-host { position: fixed; z-index: 20; right: 20px; bottom: 20px; }
+.geogebra-document-empty {
+  margin: 9px 0;
+  color: #718078;
+  font-size: 12px;
+}
+.geogebra-document-error {
+  margin: 9px 0;
+  color: #b43e35;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.geogebra-document-loading {
+  display: grid;
+  min-height: 64px;
+  place-items: center;
+}
+.geogebra-document-panel ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.geogebra-document-panel li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2eae5;
+  border-radius: 9px;
+}
+.geogebra-document-panel li.is-current {
+  border-color: var(--app-accent-border);
+  background: var(--app-accent-soft);
+}
+.geogebra-document-open {
+  display: flex;
+  min-width: 0;
+  padding: 8px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  color: #2e4037;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.geogebra-document-open span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.geogebra-document-open small {
+  color: #7e8d85;
+}
+.geogebra-document-delete {
+  margin-right: 6px;
+  padding: 5px 8px;
+  color: #a53d35;
+  background: #fff7f6;
+  border-color: #edd0cd;
+}
+.frontend-canvas-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #607168;
+  background: #fff;
+  font-size: 13px;
+}
+.frontend-canvas-recovery-overlay {
+  z-index: 30;
+}
+.frontend-canvas-overlay span {
+  max-width: min(560px, calc(100vw - 40px));
+  color: #a64d44;
+  font-size: 11px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.frontend-canvas-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.frontend-canvas-recovery-actions button {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #d7e0db;
+  border-radius: 8px;
+  color: #30483d;
+  background: #fff;
+  cursor: pointer;
+}
+.frontend-canvas-recovery-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.frontend-config-recovery-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 1500;
+  width: min(640px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  box-shadow: var(--app-floating-shadow);
+}
+.frontend-loader {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--app-accent-soft);
+  border-top-color: var(--app-accent);
+  border-radius: 50%;
+  animation: frontend-spin 0.8s linear infinite;
+}
+.frontend-canvas-error {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #f0c8c4;
+  border-radius: 50%;
+  position: relative;
+}
+.frontend-canvas-error::before,
+.frontend-canvas-error::after {
+  content: "";
+  position: absolute;
+  inset: 10px 4px auto;
+  height: 2px;
+  background: #df574d;
+  transform: rotate(45deg);
+}
+.frontend-canvas-error::after {
+  transform: rotate(-45deg);
+}
+@keyframes frontend-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.geochat-panel-host {
+  position: fixed;
+  z-index: 20;
+  right: 20px;
+  bottom: 20px;
+}
 
 .geochat-panel-host > .MuiPaper-root {
   box-shadow: var(--app-floating-shadow);
-  background: rgba(255, 255, 255, .78);
-  border-color: rgba(255, 255, 255, .72);
-  backdrop-filter: blur(22px) saturate(120%);
-  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(185, 201, 191, 0.72);
 }
 .geochat-panel .MuiOutlinedInput-root,
 .geochat-panel .MuiButtonBase-root,
 .geochat-panel .MuiChip-root {
-  border-color: rgba(185, 201, 191, .62);
+  border-color: rgba(185, 201, 191, 0.62);
 }
 .problem-bank-sidecar {
   box-shadow: var(--app-floating-shadow);
@@ -202,7 +443,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  background: rgba(255, 255, 255, .96);
+  background: rgba(255, 255, 255, 0.96);
 }
 .problem-bank-sidecar-header {
   min-height: 64px;
@@ -211,7 +452,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid rgba(185, 201, 191, .5);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.5);
 }
 .problem-bank-sidecar-mark,
 .problem-bank-sidecar-source {
@@ -219,18 +460,37 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   flex: 0 0 auto;
   place-items: center;
   color: var(--app-accent, #3563e9);
-  background: rgba(53, 99, 233, .08);
+  background: rgba(53, 99, 233, 0.08);
   border-radius: 9px;
 }
-.problem-bank-sidecar-mark { width: 32px; height: 32px; }
-.problem-bank-sidecar-source { width: 30px; height: 30px; }
-.problem-bank-switcher { width: min(248px, 100%); }
-.problem-bank-switcher .MuiInputBase-root { font-size: .875rem; font-weight: 760; }
+.problem-bank-sidecar-mark {
+  width: 32px;
+  height: 32px;
+}
+.problem-bank-sidecar-source {
+  width: 30px;
+  height: 30px;
+}
+.problem-bank-switcher {
+  width: min(248px, 100%);
+}
+.problem-bank-switcher .MuiInputBase-root {
+  font-size: 0.875rem;
+  font-weight: 760;
+}
 .problem-bank-switcher .MuiInputBase-root::before,
-.problem-bank-switcher .MuiInputBase-root::after { display: none; }
-.problem-bank-switcher .MuiSelect-select { padding: 1px 26px 1px 0 !important; }
-.problem-bank-sidecar-search { padding: 12px 14px 10px; }
-.problem-bank-sidecar-search .MuiOutlinedInput-root { background: rgba(255, 255, 255, .82); }
+.problem-bank-switcher .MuiInputBase-root::after {
+  display: none;
+}
+.problem-bank-switcher .MuiSelect-select {
+  padding: 1px 26px 1px 0 !important;
+}
+.problem-bank-sidecar-search {
+  padding: 12px 14px 10px;
+}
+.problem-bank-sidecar-search .MuiOutlinedInput-root {
+  background: rgba(255, 255, 255, 0.82);
+}
 .problem-bank-sidecar-body {
   min-height: 0;
   flex: 1;
@@ -243,14 +503,18 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   min-height: 100%;
   will-change: opacity, transform;
 }
-.problem-bank-loading-stack { padding-bottom: 4px; }
-.problem-bank-sidecar-list { padding-bottom: 2px; }
+.problem-bank-loading-stack {
+  padding-bottom: 4px;
+}
+.problem-bank-sidecar-list {
+  padding-bottom: 2px;
+}
 .problem-bank-sidecar-item,
 .problem-bank-sidecar-skeleton {
   padding: 12px;
-  border: 1px solid rgba(185, 201, 191, .62);
+  border: 1px solid rgba(185, 201, 191, 0.62);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, 0.7);
 }
 .problem-bank-sidecar-item-action {
   width: 100%;
@@ -258,11 +522,14 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
 }
 .problem-bank-sidecar-item-action:hover {
-  border-color: color-mix(in srgb, var(--app-accent, #3563e9) 32%, rgba(185, 201, 191, .62));
-  background: color-mix(in srgb, var(--app-accent, #3563e9) 4%, rgba(255, 255, 255, .84));
+  border-color: color-mix(in srgb, var(--app-accent, #3563e9) 32%, rgba(185, 201, 191, 0.62));
+  background: color-mix(in srgb, var(--app-accent, #3563e9) 4%, rgba(255, 255, 255, 0.84));
   transform: translateY(-1px);
 }
 .problem-bank-sidecar-item-action:focus-visible {
@@ -276,44 +543,104 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .problem-bank-cloud-loader {
   margin-bottom: 10px;
   padding: 10px;
-  border: 1px solid rgba(53, 99, 233, .2);
+  border: 1px solid rgba(53, 99, 233, 0.2);
   border-radius: 12px;
-  background: rgba(53, 99, 233, .045);
+  background: rgba(53, 99, 233, 0.045);
 }
-.problem-bank-cloud-loader .MuiButton-root { flex: 0 0 auto; min-width: 58px; }
-.problem-bank-waterfall { padding-bottom: 4px; }
+.problem-bank-cloud-loader .MuiButton-root {
+  flex: 0 0 auto;
+  min-width: 58px;
+}
+.problem-bank-offline-notice {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  border-radius: 10px;
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.08);
+}
+.problem-bank-results-toolbar {
+  padding: 2px 0 4px;
+}
+.problem-bank-facet-chips .MuiChip-root {
+  height: 22px;
+  font-size: 11px;
+}
+.problem-bank-problem-preview {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 560;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.problem-bank-katex-inline .katex {
+  font-size: 0.96em;
+  line-height: 1.25;
+}
+.problem-bank-waterfall {
+  padding-bottom: 4px;
+}
 .problem-bank-problem-card {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   padding: 14px;
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .62);
+  border: 1px solid rgba(185, 201, 191, 0.62);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .72);
+  background: rgba(255, 255, 255, 0.72);
   color: inherit;
   font: inherit;
   text-align: left;
 }
-.problem-bank-problem-card-action { cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
-.problem-bank-problem-card-action:hover { border-color: rgba(53, 99, 233, .32); background: rgba(53, 99, 233, .035); }
-.problem-bank-problem-card-action:focus-visible { outline: 2px solid var(--app-accent, #3563e9); outline-offset: 2px; }
-.problem-bank-problem-card .MuiChip-root { height: 18px; font-size: 10px; }
-.problem-bank-index-skeleton { pointer-events: none; }
+.problem-bank-problem-card-action {
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+.problem-bank-problem-card-action:hover {
+  border-color: rgba(53, 99, 233, 0.32);
+  background: rgba(53, 99, 233, 0.035);
+}
+.problem-bank-problem-card-action:focus-visible {
+  outline: 2px solid var(--app-accent, #3563e9);
+  outline-offset: 2px;
+}
+.problem-bank-problem-card .MuiChip-root {
+  height: 18px;
+  font-size: 10px;
+}
+.problem-bank-index-skeleton {
+  pointer-events: none;
+}
 .problem-bank-problem-markdown {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  font-size: .875rem;
+  font-size: 0.875rem;
   font-weight: 580;
   line-height: 1.72;
   word-break: break-word;
   overflow-wrap: anywhere;
   overflow-x: clip;
 }
-.problem-bank-problem-markdown p { margin: 0 0 10px; }
-.problem-bank-problem-markdown > :first-child { margin-top: 0; }
-.problem-bank-problem-markdown > :last-child { margin-bottom: 0; }
+.problem-bank-problem-markdown p {
+  margin: 0 0 10px;
+}
+.problem-bank-problem-markdown > :first-child {
+  margin-top: 0;
+}
+.problem-bank-problem-markdown > :last-child {
+  margin-bottom: 0;
+}
 .problem-bank-problem-markdown .katex {
   max-width: 100%;
   font-size: 1em;
@@ -325,7 +652,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 }
 .problem-bank-problem-markdown .katex-display {
   max-width: 100%;
-  margin: .8em 0;
+  margin: 0.8em 0;
   overflow: clip;
 }
 .problem-bank-problem-markdown pre {
@@ -338,13 +665,19 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   width: 100%;
   table-layout: fixed;
 }
-.problem-bank-problem-markdown :is(th, td) { overflow-wrap: anywhere; }
+.problem-bank-problem-markdown :is(th, td) {
+  overflow-wrap: anywhere;
+}
 .problem-bank-sidecar,
 .problem-bank-sidecar-content,
 .problem-bank-sidecar-body,
 .problem-bank-view-transition,
 .problem-bank-waterfall,
-.problem-bank-detail { min-width: 0; max-width: 100%; overflow-x: hidden; }
+.problem-bank-detail {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
 .problem-bank-page-status {
   min-height: 54px;
   display: flex;
@@ -352,19 +685,32 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   justify-content: center;
   gap: 8px;
 }
-.problem-bank-page-end { padding: 12px 0 4px; text-align: center; }
+.problem-bank-page-end {
+  padding: 12px 0 4px;
+  text-align: center;
+}
 .problem-bank-detail,
-.problem-bank-detail-skeleton { padding-bottom: 6px; }
+.problem-bank-detail-skeleton {
+  padding-bottom: 6px;
+}
 .problem-bank-detail-section {
   min-width: 0;
   padding: 16px;
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .62);
+  border: 1px solid rgba(185, 201, 191, 0.62);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .76);
+  background: rgba(255, 255, 255, 0.76);
 }
-.problem-bank-detail-answer { background: rgba(53, 99, 233, .035); }
-.problem-bank-detail-image { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid rgba(185, 201, 191, .62); }
+.problem-bank-detail-answer {
+  background: rgba(53, 99, 233, 0.035);
+}
+.problem-bank-detail-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid rgba(185, 201, 191, 0.62);
+}
 .problem-bank-detail-image-fallback {
   min-height: 132px;
   display: flex;
@@ -372,9 +718,9 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid rgba(185, 201, 191, .62);
+  border: 1px solid rgba(185, 201, 191, 0.62);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .62);
+  background: rgba(255, 255, 255, 0.62);
 }
 .problem-bank-sidecar-state {
   min-height: 180px;
@@ -386,11 +732,19 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   gap: 6px;
   text-align: center;
 }
-.problem-bank-sidecar-state-compact { min-height: 96px; }
+.problem-bank-sidecar-state-compact {
+  min-height: 96px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .problem-bank-sidecar * { scroll-behavior: auto !important; }
-  .problem-bank-view-transition { will-change: auto; }
-  .geochat-settings .thinking-chain-path--active { animation: none; }
+  .problem-bank-sidecar * {
+    scroll-behavior: auto !important;
+  }
+  .problem-bank-view-transition {
+    will-change: auto;
+  }
+  .geochat-settings .thinking-chain-path--active {
+    animation: none;
+  }
 }
 .geochat-settings {
   container-type: inline-size;
@@ -416,10 +770,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .geochat-settings .settings-navigation {
   min-width: 0;
   padding: 12px 8px;
-  border-right: 1px solid rgba(185, 201, 191, .52);
-  background: rgba(244, 248, 246, .7);
+  border-right: 1px solid rgba(185, 201, 191, 0.52);
+  background: rgba(244, 248, 246, 0.7);
 }
-.geochat-settings .settings-navigation .MuiTabs-indicator { display: none; }
+.geochat-settings .settings-navigation .MuiTabs-indicator {
+  display: none;
+}
 .geochat-settings .settings-navigation .MuiTab-root {
   min-height: 42px;
   justify-content: flex-start;
@@ -442,9 +798,11 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   overflow-y: auto;
   padding: 24px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(82, 96, 121, .22) transparent;
+  scrollbar-color: rgba(82, 96, 121, 0.22) transparent;
 }
-.geochat-settings .settings-content.settings-content--model { padding-bottom: 0; }
+.geochat-settings .settings-content.settings-content--model {
+  padding-bottom: 0;
+}
 .geochat-settings .settings-tab-panel {
   flex: 1 0 auto;
   min-height: 100%;
@@ -467,11 +825,11 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border: 1px solid rgba(185, 201, 191, .58);
+  border: 1px solid rgba(185, 201, 191, 0.58);
   border-radius: 14px;
   color: #526079;
-  background: rgba(255, 255, 255, .76);
-  box-shadow: 0 1px 2px rgba(24, 41, 34, .025);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 2px rgba(24, 41, 34, 0.025);
 }
 .geochat-settings .settings-sponsor-mark {
   width: 48px;
@@ -487,12 +845,21 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 18px 0;
-  border-bottom: 1px solid rgba(185, 201, 191, .48);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.48);
 }
-.geochat-settings .settings-section:first-child { padding-top: 0; }
-.geochat-settings .settings-section:last-child { padding-bottom: 0; border-bottom: 0; }
-.geochat-settings .settings-section-copy { min-width: 0; }
-.geochat-settings .settings-section-wide { grid-column: 1 / -1; }
+.geochat-settings .settings-section:first-child {
+  padding-top: 0;
+}
+.geochat-settings .settings-section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.geochat-settings .settings-section-copy {
+  min-width: 0;
+}
+.geochat-settings .settings-section-wide {
+  grid-column: 1 / -1;
+}
 .geochat-settings .settings-section-controls {
   min-width: 0;
   width: 100%;
@@ -501,17 +868,17 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 }
 .geochat-settings .settings-general-page {
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .58);
+  border: 1px solid rgba(185, 201, 191, 0.58);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .76);
-  box-shadow: 0 1px 2px rgba(24, 41, 34, .025);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 2px rgba(24, 41, 34, 0.025);
 }
 .geochat-settings .settings-problem-bank-card {
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .58);
+  border: 1px solid rgba(185, 201, 191, 0.58);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .76);
-  box-shadow: 0 1px 2px rgba(24, 41, 34, .025);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 2px rgba(24, 41, 34, 0.025);
 }
 .geochat-settings .settings-problem-bank-header {
   min-height: 76px;
@@ -521,7 +888,10 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   gap: 18px;
   padding: 16px 18px;
 }
-.geochat-settings .settings-problem-bank-heading { min-width: 0; align-items: center; }
+.geochat-settings .settings-problem-bank-heading {
+  min-width: 0;
+  align-items: center;
+}
 .geochat-settings .settings-problem-bank-mark {
   width: 36px;
   height: 36px;
@@ -532,7 +902,9 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   color: var(--app-accent-dark);
   background: var(--app-accent-soft);
 }
-.geochat-settings .settings-problem-bank-actions { flex: 0 0 auto; }
+.geochat-settings .settings-problem-bank-actions {
+  flex: 0 0 auto;
+}
 .geochat-settings .settings-problem-bank-cache-control {
   width: 100%;
   min-width: 0;
@@ -547,12 +919,14 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   flex: 0 0 auto;
   justify-content: flex-end;
 }
-.geochat-settings .settings-problem-bank-cache-actions .MuiButton-root { white-space: nowrap; }
+.geochat-settings .settings-problem-bank-cache-actions .MuiButton-root {
+  white-space: nowrap;
+}
 .geochat-settings .settings-problem-bank-notice,
 .geochat-settings .settings-problem-bank-empty {
   padding: 13px 18px;
-  border-top: 1px solid rgba(185, 201, 191, .42);
-  background: rgba(247, 250, 248, .72);
+  border-top: 1px solid rgba(185, 201, 191, 0.42);
+  background: rgba(247, 250, 248, 0.72);
 }
 .geochat-settings .settings-problem-bank-empty {
   min-height: 112px;
@@ -564,7 +938,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   text-align: center;
 }
 .geochat-settings .settings-problem-set-list {
-  border-top: 1px solid rgba(185, 201, 191, .42);
+  border-top: 1px solid rgba(185, 201, 191, 0.42);
 }
 .geochat-settings .settings-problem-set-row {
   min-height: 64px;
@@ -573,9 +947,11 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   align-items: center;
   gap: 18px;
   padding: 12px 18px;
-  border-bottom: 1px solid rgba(185, 201, 191, .36);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.36);
 }
-.geochat-settings .settings-problem-set-row:last-child { border-bottom: 0; }
+.geochat-settings .settings-problem-set-row:last-child {
+  border-bottom: 0;
+}
 .geochat-settings .settings-problem-set-copy {
   min-width: 0;
   display: flex;
@@ -608,10 +984,10 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 }
 .geochat-settings .settings-skills-page {
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .58);
+  border: 1px solid rgba(185, 201, 191, 0.58);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .76);
-  box-shadow: 0 1px 2px rgba(24, 41, 34, .025);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 2px rgba(24, 41, 34, 0.025);
 }
 .geochat-settings .settings-skills-header {
   min-height: 76px;
@@ -621,7 +997,10 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   gap: 18px;
   padding: 16px 18px;
 }
-.geochat-settings .settings-skills-heading { min-width: 0; align-items: center; }
+.geochat-settings .settings-skills-heading {
+  min-width: 0;
+  align-items: center;
+}
 .geochat-settings .settings-skills-mark {
   width: 36px;
   height: 36px;
@@ -634,15 +1013,15 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 }
 .geochat-settings .settings-skills-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, .72fr);
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.72fr);
   align-items: center;
   gap: 18px;
   padding: 14px 18px;
-  border-top: 1px solid rgba(185, 201, 191, .42);
-  background: rgba(247, 250, 248, .66);
+  border-top: 1px solid rgba(185, 201, 191, 0.42);
+  background: rgba(247, 250, 248, 0.66);
 }
 .geochat-settings .settings-skills-catalog {
-  border-top: 1px solid rgba(185, 201, 191, .42);
+  border-top: 1px solid rgba(185, 201, 191, 0.42);
 }
 .geochat-settings .settings-skills-toolbar {
   display: grid;
@@ -651,8 +1030,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   gap: 12px;
   padding: 14px 18px;
 }
-.geochat-settings .settings-skills-actions { justify-content: flex-end; }
-.geochat-settings .settings-skills-actions .MuiButton-root { white-space: nowrap; }
+.geochat-settings .settings-skills-actions {
+  justify-content: flex-end;
+}
+.geochat-settings .settings-skills-actions .MuiButton-root {
+  white-space: nowrap;
+}
 .geochat-settings .settings-skills-state {
   min-height: 44px;
   align-items: center;
@@ -661,14 +1044,14 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   text-align: center;
 }
 .geochat-settings .settings-skill-group {
-  border-top: 1px solid rgba(185, 201, 191, .36);
+  border-top: 1px solid rgba(185, 201, 191, 0.36);
 }
 .geochat-settings .settings-skill-group-title {
   display: block;
   padding: 10px 18px 7px;
   color: #526079;
   font-weight: 750;
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
 }
 .geochat-settings .settings-skill-row {
   min-height: 58px;
@@ -680,8 +1063,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   cursor: pointer;
   transition: background-color 160ms ease;
 }
-.geochat-settings .settings-skill-row:hover { background: rgba(54, 96, 224, .045); }
-.geochat-settings .settings-skill-row--enabled { background: rgba(54, 96, 224, .025); }
+.geochat-settings .settings-skill-row:hover {
+  background: rgba(54, 96, 224, 0.045);
+}
+.geochat-settings .settings-skill-row--enabled {
+  background: rgba(54, 96, 224, 0.025);
+}
 .geochat-settings .settings-skill-copy {
   min-width: 0;
   display: flex;
@@ -697,14 +1084,14 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 }
 .geochat-settings .settings-skill-auto-icon {
   color: var(--app-accent);
-  opacity: .78;
+  opacity: 0.78;
 }
 .geochat-settings .settings-thinking-card {
   overflow: hidden;
-  border: 1px solid rgba(185, 201, 191, .58);
+  border: 1px solid rgba(185, 201, 191, 0.58);
   border-radius: 14px;
-  background: rgba(255, 255, 255, .76);
-  box-shadow: 0 1px 2px rgba(24, 41, 34, .025);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 1px 2px rgba(24, 41, 34, 0.025);
 }
 .geochat-settings .settings-thinking-header {
   min-height: 76px;
@@ -712,9 +1099,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   justify-content: space-between;
   gap: 18px;
   padding: 16px 18px;
-  border-bottom: 1px solid rgba(185, 201, 191, .42);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.42);
 }
-.geochat-settings .settings-thinking-heading { min-width: 0; align-items: center; }
+.geochat-settings .settings-thinking-heading {
+  min-width: 0;
+  align-items: center;
+}
 .geochat-settings .settings-thinking-mark {
   width: 36px;
   height: 36px;
@@ -735,14 +1125,12 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .geochat-settings .settings-thinking-mode--off,
 .geochat-settings .settings-thinking-mode--unsupported {
   color: #526079;
-  border-color: rgba(82, 96, 121, .24);
-  background: rgba(82, 96, 121, .08);
+  border-color: rgba(82, 96, 121, 0.24);
+  background: rgba(82, 96, 121, 0.08);
 }
 .geochat-settings .settings-thinking-diagram-wrap {
   padding: 22px 18px 12px;
-  background:
-    radial-gradient(circle at 50% 42%, var(--app-accent-soft), transparent 48%),
-    rgba(247, 250, 248, .52);
+  background: radial-gradient(circle at 50% 42%, var(--app-accent-soft), transparent 48%), rgba(247, 250, 248, 0.52);
 }
 .geochat-settings .settings-thinking-diagram {
   display: block;
@@ -751,14 +1139,18 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   min-height: 184px;
   max-height: 244px;
 }
-.geochat-settings .settings-thinking-diagram marker path { fill: var(--app-accent); }
+.geochat-settings .settings-thinking-diagram marker path {
+  fill: var(--app-accent);
+}
 .geochat-settings .thinking-chain-path {
   fill: none;
   stroke: #aab4c2;
   stroke-width: 3;
   stroke-linecap: round;
-  opacity: .38;
-  transition: opacity 180ms ease, stroke 180ms ease;
+  opacity: 0.38;
+  transition:
+    opacity 180ms ease,
+    stroke 180ms ease;
 }
 .geochat-settings .thinking-chain-path--active {
   stroke: var(--app-accent);
@@ -766,13 +1158,18 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   stroke-dasharray: 8 7;
   animation: thinking-chain-flow 1.2s linear infinite;
 }
-.geochat-settings .thinking-chain-path--loop { stroke-dasharray: 5 8; }
+.geochat-settings .thinking-chain-path--loop {
+  stroke-dasharray: 5 8;
+}
 .geochat-settings .thinking-chain-node circle {
-  fill: rgba(247, 250, 248, .96);
+  fill: rgba(247, 250, 248, 0.96);
   stroke: #aab4c2;
   stroke-width: 2;
-  opacity: .62;
-  transition: fill 180ms ease, stroke 180ms ease, opacity 180ms ease;
+  opacity: 0.62;
+  transition:
+    fill 180ms ease,
+    stroke 180ms ease,
+    opacity 180ms ease;
 }
 .geochat-settings .thinking-chain-node text {
   fill: #7b8798;
@@ -785,13 +1182,15 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   stroke: var(--app-accent);
   opacity: 1;
 }
-.geochat-settings .thinking-chain-node--active text { fill: var(--app-accent-dark); }
+.geochat-settings .thinking-chain-node--active text {
+  fill: var(--app-accent-dark);
+}
 .geochat-settings .settings-thinking-footer {
   min-height: 42px;
   align-items: center;
   gap: 8px;
   padding: 8px 18px 12px;
-  background: rgba(247, 250, 248, .52);
+  background: rgba(247, 250, 248, 0.52);
 }
 .geochat-settings .settings-thinking-legend-dot {
   width: 7px;
@@ -801,13 +1200,17 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   background: var(--app-accent);
   box-shadow: 0 0 0 4px var(--app-accent-soft);
 }
-@keyframes thinking-chain-flow { to { stroke-dashoffset: -15; } }
+@keyframes thinking-chain-flow {
+  to {
+    stroke-dashoffset: -15;
+  }
+}
 .geochat-settings .settings-general-page > .settings-section {
   grid-template-columns: 138px minmax(0, 1fr);
   gap: 20px;
   min-height: 64px;
   padding: 16px 18px;
-  border-bottom-color: rgba(185, 201, 191, .42);
+  border-bottom-color: rgba(185, 201, 191, 0.42);
 }
 .geochat-settings .settings-general-page > .settings-section:first-child {
   padding-top: 16px;
@@ -842,7 +1245,9 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   width: 100%;
   align-items: center;
 }
-.geochat-settings .settings-inline-controls .MuiTextField-root { flex: 1 1 auto; }
+.geochat-settings .settings-inline-controls .MuiTextField-root {
+  flex: 1 1 auto;
+}
 .geochat-settings .settings-general-page .settings-row-action {
   align-self: flex-end;
   margin-left: auto;
@@ -861,7 +1266,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .geochat-settings .settings-disclosure-controls {
   margin-top: 6px;
   padding-top: 14px;
-  border-top: 1px solid rgba(185, 201, 191, .38);
+  border-top: 1px solid rgba(185, 201, 191, 0.38);
 }
 .geochat-settings .settings-update-control {
   display: flex;
@@ -885,10 +1290,10 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(185, 201, 191, .7);
+  border: 1px solid rgba(185, 201, 191, 0.7);
   border-radius: 9px;
   color: var(--app-accent);
-  background: rgba(255, 255, 255, .72);
+  background: rgba(255, 255, 255, 0.72);
 }
 .geochat-settings .settings-icon-action:hover {
   border-color: var(--app-accent-border);
@@ -899,7 +1304,9 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   display: flex;
   flex-direction: column;
 }
-.geochat-settings .settings-model-form { width: 100%; }
+.geochat-settings .settings-model-form {
+  width: 100%;
+}
 .geochat-settings .settings-model-actions {
   position: sticky;
   bottom: 0;
@@ -908,14 +1315,16 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   justify-content: flex-end;
   margin: auto -24px 0;
   padding: 14px 24px 18px;
-  border-top: 1px solid rgba(185, 201, 191, .52);
-  background: rgba(252, 253, 252, .96);
+  border-top: 1px solid rgba(185, 201, 191, 0.52);
+  background: rgba(252, 253, 252, 0.96);
 }
 .geochat-settings .settings-custom-model-heading {
   align-items: center;
   justify-content: space-between;
 }
-.geochat-settings .settings-custom-model-fields { align-items: flex-start; }
+.geochat-settings .settings-custom-model-fields {
+  align-items: flex-start;
+}
 .geochat-settings .settings-about-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -924,10 +1333,14 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .geochat-settings .settings-about-section {
   min-width: 0;
   padding: 16px 0;
-  border-bottom: 1px solid rgba(185, 201, 191, .48);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.48);
 }
-.geochat-settings .settings-about-wide { grid-column: 1 / -1; }
-.geochat-settings .settings-about-author { align-items: flex-start; }
+.geochat-settings .settings-about-wide {
+  grid-column: 1 / -1;
+}
+.geochat-settings .settings-about-author {
+  align-items: flex-start;
+}
 .geochat-settings .settings-layout--compact {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -935,7 +1348,7 @@ html.interaction-mode-view-transition::view-transition-new(root) {
 .geochat-settings .settings-layout--compact .settings-navigation {
   padding: 0 8px;
   border-right: 0;
-  border-bottom: 1px solid rgba(185, 201, 191, .52);
+  border-bottom: 1px solid rgba(185, 201, 191, 0.52);
 }
 .geochat-settings .settings-layout--compact .settings-navigation .MuiTab-root {
   min-height: 42px;
@@ -944,21 +1357,40 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   padding-inline: 8px;
 }
 @container (max-width: 559px) {
-  .geochat-settings .settings-content { padding: 20px 18px; }
-  .geochat-settings .settings-content.settings-content--model { padding-bottom: 0; }
-  .geochat-settings .settings-model-actions { margin-inline: -18px; padding: 12px 18px 14px; }
+  .geochat-settings .settings-content {
+    padding: 20px 18px;
+  }
+  .geochat-settings .settings-content.settings-content--model {
+    padding-bottom: 0;
+  }
+  .geochat-settings .settings-model-actions {
+    margin-inline: -18px;
+    padding: 12px 18px 14px;
+  }
 }
 @container (max-width: 470px) {
-  .geochat-settings .settings-section { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 0; }
+  .geochat-settings .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 0;
+  }
   .geochat-settings .settings-general-page > .settings-section {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding: 14px;
   }
-  .geochat-settings .settings-general-page > .settings-section:first-child { padding-top: 14px; }
-  .geochat-settings .settings-general-page > .settings-section:last-child { padding-bottom: 14px; }
-  .geochat-settings .settings-general-page .settings-section-copy { min-height: 32px; }
-  .geochat-settings .settings-update-control { align-items: flex-start; }
+  .geochat-settings .settings-general-page > .settings-section:first-child {
+    padding-top: 14px;
+  }
+  .geochat-settings .settings-general-page > .settings-section:last-child {
+    padding-bottom: 14px;
+  }
+  .geochat-settings .settings-general-page .settings-section-copy {
+    min-height: 32px;
+  }
+  .geochat-settings .settings-update-control {
+    align-items: flex-start;
+  }
   .geochat-settings .settings-inline-controls,
   .geochat-settings .settings-custom-model-heading,
   .geochat-settings .settings-custom-model-fields,
@@ -966,45 +1398,87 @@ html.interaction-mode-view-transition::view-transition-new(root) {
     flex-direction: column;
     align-items: stretch;
   }
-  .geochat-settings .settings-inline-controls .MuiButton-root { align-self: flex-end; }
+  .geochat-settings .settings-inline-controls .MuiButton-root {
+    align-self: flex-end;
+  }
   .geochat-settings .settings-custom-model-heading .MuiButton-root,
-  .geochat-settings .settings-custom-model-fields .MuiIconButton-root { align-self: flex-start; }
-  .geochat-settings .settings-about-grid { grid-template-columns: minmax(0, 1fr); }
-  .geochat-settings .settings-about-wide { grid-column: auto; }
-  .geochat-settings .settings-problem-bank-header { padding: 14px; }
+  .geochat-settings .settings-custom-model-fields .MuiIconButton-root {
+    align-self: flex-start;
+  }
+  .geochat-settings .settings-about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .geochat-settings .settings-about-wide {
+    grid-column: auto;
+  }
+  .geochat-settings .settings-problem-bank-header {
+    padding: 14px;
+  }
   .geochat-settings .settings-problem-bank-cache-summary {
     flex-direction: column;
     align-items: stretch;
   }
-  .geochat-settings .settings-problem-bank-cache-actions { justify-content: flex-end; }
-  .geochat-settings .settings-problem-set-row { padding-inline: 14px; }
-  .geochat-settings .settings-problem-set-actions { min-width: auto; }
-  .geochat-settings .settings-skills-header { padding: 14px; }
+  .geochat-settings .settings-problem-bank-cache-actions {
+    justify-content: flex-end;
+  }
+  .geochat-settings .settings-problem-set-row {
+    padding-inline: 14px;
+  }
+  .geochat-settings .settings-problem-set-actions {
+    min-width: auto;
+  }
+  .geochat-settings .settings-skills-header {
+    padding: 14px;
+  }
   .geochat-settings .settings-skills-controls,
   .geochat-settings .settings-skills-toolbar {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 14px;
   }
-  .geochat-settings .settings-skills-actions { justify-content: flex-end; }
-  .geochat-settings .settings-thinking-header { padding: 14px; }
-  .geochat-settings .settings-thinking-diagram-wrap { padding: 18px 10px 8px; }
-  .geochat-settings .settings-thinking-diagram { min-height: 148px; }
+  .geochat-settings .settings-skills-actions {
+    justify-content: flex-end;
+  }
+  .geochat-settings .settings-thinking-header {
+    padding: 14px;
+  }
+  .geochat-settings .settings-thinking-diagram-wrap {
+    padding: 18px 10px 8px;
+  }
+  .geochat-settings .settings-thinking-diagram {
+    min-height: 148px;
+  }
 }
 .geochat-blackboard {
-  background: rgba(23, 63, 53, .84) !important;
-  border-color: rgba(220, 239, 226, .26) !important;
-  backdrop-filter: blur(22px) saturate(120%);
-  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  background: rgba(23, 63, 53, 0.97) !important;
+  border-color: rgba(220, 239, 226, 0.26) !important;
 }
 .geochat-blackboard:not(.geochat-blackboard--fusion) {
   box-shadow: var(--app-floating-shadow) !important;
 }
-.copilot-markdown { min-width: 0; font-size: 14px; line-height: 1.68; overflow-wrap: anywhere; }
-.copilot-markdown p { margin: 0 0 9px; }
-.copilot-markdown :is(h1,h2,h3,h4) { margin: 16px 0 7px; line-height: 1.32; font-weight: 750; }
-.copilot-markdown > :first-child { margin-top: 0; }
-.copilot-markdown > :last-child { margin-bottom: 0; }
-.copilot-markdown pre { max-width: 100%; overflow-x: auto; }
+.copilot-markdown {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+.copilot-markdown p {
+  margin: 0 0 9px;
+}
+.copilot-markdown :is(h1, h2, h3, h4) {
+  margin: 16px 0 7px;
+  line-height: 1.32;
+  font-weight: 750;
+}
+.copilot-markdown > :first-child {
+  margin-top: 0;
+}
+.copilot-markdown > :last-child {
+  margin-bottom: 0;
+}
+.copilot-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
 
 .geochat-assistant-thread {
   display: flex;
@@ -1117,9 +1591,27 @@ html.interaction-mode-view-transition::view-transition-new(root) {
   line-height: 1.58;
   overflow-wrap: anywhere;
 }
-.static-message-markdown p { margin: 0 0 7px; }
-.static-message-markdown > :first-child { margin-top: 0; }
-.static-message-markdown > :last-child { margin-bottom: 0; }
-.user-message-markdown .katex { color: inherit; }
-.user-message-markdown .katex-display { max-width: 100%; margin: .45em 0; overflow: clip; }
-@media (max-width: 700px) { .geochat-panel-host { right: 10px; bottom: 10px; left: 10px; } }
+.static-message-markdown p {
+  margin: 0 0 7px;
+}
+.static-message-markdown > :first-child {
+  margin-top: 0;
+}
+.static-message-markdown > :last-child {
+  margin-bottom: 0;
+}
+.user-message-markdown .katex {
+  color: inherit;
+}
+.user-message-markdown .katex-display {
+  max-width: 100%;
+  margin: 0.45em 0;
+  overflow: clip;
+}
+@media (max-width: 700px) {
+  .geochat-panel-host {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+  }
+}

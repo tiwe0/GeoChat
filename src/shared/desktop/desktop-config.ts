@@ -1,7 +1,7 @@
 import {
   DEFAULT_AGENT_MODEL_STEP_TIMEOUT_MS,
   MAX_AGENT_MODEL_STEP_TIMEOUT_MS,
-  MIN_AGENT_MODEL_STEP_TIMEOUT_MS
+  MIN_AGENT_MODEL_STEP_TIMEOUT_MS,
 } from "@geochat-ai/app/agent-run-config";
 import {
   CUSTOM_AGENT_PROVIDER_ID,
@@ -9,7 +9,7 @@ import {
   getAgentModelPolicyForSchema,
   normalizeAgentModelConfig,
   type AgentModelConfig,
-  type AgentModelRegistrySchema
+  type AgentModelRegistrySchema,
 } from "@geochat-ai/app/model-registry";
 import type {
   DesktopConfig,
@@ -19,12 +19,9 @@ import type {
   ProviderCredentialConfig,
   SkillConfig,
   InteractionConfig,
-  VisualProfileName
+  VisualProfileName,
 } from "./workbench-types";
-import {
-  hasPlaintextCredentials,
-  parseRawDesktopConfig
-} from "./desktop-credentials";
+import { hasPlaintextCredentials, parseRawDesktopConfig } from "./desktop-credentials";
 import { detectPreferredLocale, type Locale } from "./locale";
 
 export const CONFIG_STORAGE_KEY = "geochat-desktop-ui-config";
@@ -80,19 +77,19 @@ export const DEFAULT_CUSTOM_PROVIDER_CONFIG: CustomProviderConfig = {
   baseUrl: "",
   credentialRef: "",
   protocol: "openai-compatible",
-  models: []
+  models: [],
 };
 
 export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   provider: "deepseek",
   model: "deepseek-flash",
-  credentialRef: ""
+  credentialRef: "",
 };
 
 export const DEFAULT_VISION_MODEL_CONFIG: ModelConfig = {
   provider: "openrouter",
   model: "google/gemini-3.8-flash",
-  credentialRef: ""
+  credentialRef: "",
 };
 
 export const BUILTIN_AGENT_SKILL_NAMES = [
@@ -150,7 +147,7 @@ export const BUILTIN_AGENT_SKILL_NAMES = [
   "mathematical-animation-design",
   "visual-post-processing",
   "camera-framing",
-  "viewport-scale-composition"
+  "viewport-scale-composition",
 ] as const;
 
 export const DEFAULT_BUSINESS_AGENT_SKILL_NAMES = [
@@ -205,7 +202,10 @@ export const DEFAULT_BUSINESS_AGENT_SKILL_NAMES = [
   "dynamic-worksheet-authoring",
   "dynamic-text-feedback",
   "visual-style-system",
-  "mathematical-animation-design"
+  "mathematical-animation-design",
+  "visual-post-processing",
+  "camera-framing",
+  "viewport-scale-composition",
 ] as const;
 
 export const VISUAL_PROFILE_NAMES = [
@@ -214,7 +214,7 @@ export const VISUAL_PROFILE_NAMES = [
   "choice-comparison",
   "dynamic-exploration",
   "proof-highlight",
-  "spatial-3d"
+  "spatial-3d",
 ] as const satisfies readonly VisualProfileName[];
 
 export const DEFAULT_VISUAL_PROFILE: VisualProfileName = "choice-comparison";
@@ -223,21 +223,21 @@ export const DEFAULT_SKILL_CONFIG: SkillConfig = {
   enabled: true,
   autoActivate: true,
   enabledSkillNames: [...DEFAULT_BUSINESS_AGENT_SKILL_NAMES],
-  visualProfile: DEFAULT_VISUAL_PROFILE
+  visualProfile: DEFAULT_VISUAL_PROFILE,
 };
 
 export const DEFAULT_DEBUG_CONFIG: DebugConfig = {
-  modelStepTimeoutMs: DEFAULT_AGENT_MODEL_STEP_TIMEOUT_MS
+  modelStepTimeoutMs: DEFAULT_AGENT_MODEL_STEP_TIMEOUT_MS,
 };
 
 export const DEFAULT_INTERACTION_CONFIG: InteractionConfig = {
-  mode: "fusion"
+  mode: "fusion",
 };
 
 function createDefaultSkillConfig(): SkillConfig {
   return {
     ...DEFAULT_SKILL_CONFIG,
-    enabledSkillNames: [...DEFAULT_SKILL_CONFIG.enabledSkillNames]
+    enabledSkillNames: [...DEFAULT_SKILL_CONFIG.enabledSkillNames],
   };
 }
 
@@ -250,19 +250,19 @@ export function createDefaultDesktopConfig(locale: Locale = detectPreferredLocal
       [DEFAULT_MODEL_CONFIG.provider]: {
         credentialRef: DEFAULT_MODEL_CONFIG.credentialRef,
         baseUrl: "https://api.deepseek.com",
-        protocol: "openai-compatible"
+        protocol: "openai-compatible",
       },
       [DEFAULT_VISION_MODEL_CONFIG.provider]: {
         credentialRef: DEFAULT_VISION_MODEL_CONFIG.credentialRef,
         baseUrl: "https://openrouter.ai/api/v1",
-        protocol: "openai-compatible"
-      }
+        protocol: "openai-compatible",
+      },
     },
     customProvider: { ...DEFAULT_CUSTOM_PROVIDER_CONFIG, models: [] },
     skills: createDefaultSkillConfig(),
     interaction: DEFAULT_INTERACTION_CONFIG,
     debug: DEFAULT_DEBUG_CONFIG,
-    locale
+    locale,
   };
 }
 
@@ -282,7 +282,10 @@ export class DesktopConfigUnsupportedVersionError extends Error {
   }
 }
 
-export function normalizeProviderCredentials(value: unknown, ...models: ModelConfig[]): Record<string, ProviderCredentialConfig> {
+export function normalizeProviderCredentials(
+  value: unknown,
+  ...models: ModelConfig[]
+): Record<string, ProviderCredentialConfig> {
   const credentials: Record<string, ProviderCredentialConfig> = {};
   if (value && typeof value === "object") {
     for (const [provider, entry] of Object.entries(value as Record<string, unknown>)) {
@@ -291,7 +294,8 @@ export function normalizeProviderCredentials(value: unknown, ...models: ModelCon
       credentials[provider] = {
         credentialRef: typeof payload.credentialRef === "string" ? payload.credentialRef : "",
         baseUrl: typeof payload.baseUrl === "string" ? payload.baseUrl : "",
-        protocol: payload.protocol === "anthropic" || payload.protocol === "google" ? payload.protocol : "openai-compatible"
+        protocol:
+          payload.protocol === "anthropic" || payload.protocol === "google" ? payload.protocol : "openai-compatible",
       };
     }
   }
@@ -301,7 +305,7 @@ export function normalizeProviderCredentials(value: unknown, ...models: ModelCon
       credentials[model.provider] = {
         credentialRef: model.credentialRef,
         baseUrl: "",
-        protocol: model.protocol ?? "openai-compatible"
+        protocol: model.protocol ?? "openai-compatible",
       };
     }
   }
@@ -309,10 +313,9 @@ export function normalizeProviderCredentials(value: unknown, ...models: ModelCon
 }
 
 export function normalizeCustomProviderConfig(value: unknown): CustomProviderConfig {
-  const payload = value && typeof value === "object" ? value as Record<string, unknown> : {};
-  const protocol = payload.protocol === "anthropic" || payload.protocol === "google"
-    ? payload.protocol
-    : "openai-compatible";
+  const payload = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const protocol =
+    payload.protocol === "anthropic" || payload.protocol === "google" ? payload.protocol : "openai-compatible";
   const models = Array.isArray(payload.models) ? payload.models : [];
   const seen = new Set<string>();
   return {
@@ -320,23 +323,30 @@ export function normalizeCustomProviderConfig(value: unknown): CustomProviderCon
     baseUrl: typeof payload.baseUrl === "string" ? payload.baseUrl : "",
     credentialRef: typeof payload.credentialRef === "string" ? payload.credentialRef : "",
     protocol,
-    models: models.flatMap((entry) => {
-      if (!entry || typeof entry !== "object") return [];
-      const model = entry as Record<string, unknown>;
-      const name = typeof model.name === "string" ? model.name.trim() : "";
-      const callName = typeof model.callName === "string" ? model.callName.trim() : "";
-      if (!name || !callName || seen.has(callName)) return [];
-      seen.add(callName);
-      return [{
-        name,
-        callName,
-        supportsImages: model.supportsImages === true
-      }];
-    }).slice(0, 50)
+    models: models
+      .flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const model = entry as Record<string, unknown>;
+        const name = typeof model.name === "string" ? model.name.trim() : "";
+        const callName = typeof model.callName === "string" ? model.callName.trim() : "";
+        if (!name || !callName || seen.has(callName)) return [];
+        seen.add(callName);
+        return [
+          {
+            name,
+            callName,
+            supportsImages: model.supportsImages === true,
+          },
+        ];
+      })
+      .slice(0, 50),
   };
 }
 
-export function credentialsForProvider(credentials: Record<string, ProviderCredentialConfig>, provider: string): ProviderCredentialConfig {
+export function credentialsForProvider(
+  credentials: Record<string, ProviderCredentialConfig>,
+  provider: string,
+): ProviderCredentialConfig {
   return credentials[provider] ?? { credentialRef: "", baseUrl: "", protocol: "openai-compatible" };
 }
 
@@ -347,12 +357,14 @@ export function updateProviderCredentials(
 ): DesktopConfig {
   return {
     ...config,
-    model: config.model.provider === provider
-      ? { ...config.model, credentialRef: credentials.credentialRef, protocol: credentials.protocol }
-      : config.model,
-    visionModel: config.visionModel.provider === provider
-      ? { ...config.visionModel, credentialRef: credentials.credentialRef, protocol: credentials.protocol }
-      : config.visionModel,
+    model:
+      config.model.provider === provider
+        ? { ...config.model, credentialRef: credentials.credentialRef, protocol: credentials.protocol }
+        : config.model,
+    visionModel:
+      config.visionModel.provider === provider
+        ? { ...config.visionModel, credentialRef: credentials.credentialRef, protocol: credentials.protocol }
+        : config.visionModel,
     providerCredentials: {
       ...config.providerCredentials,
       [provider]: credentials,
@@ -364,13 +376,14 @@ export function updateCustomProviderCredential(
   config: DesktopConfig,
   customProvider: CustomProviderConfig,
 ): DesktopConfig {
-  const updateModel = (model: ModelConfig): ModelConfig => model.provider === "custom"
-    ? {
-      ...model,
-      credentialRef: customProvider.credentialRef,
-      protocol: customProvider.protocol,
-    }
-    : model;
+  const updateModel = (model: ModelConfig): ModelConfig =>
+    model.provider === "custom"
+      ? {
+          ...model,
+          credentialRef: customProvider.credentialRef,
+          protocol: customProvider.protocol,
+        }
+      : model;
   return {
     ...config,
     model: updateModel(config.model),
@@ -386,9 +399,7 @@ function normalizeLocale(value: Partial<DesktopConfig> | undefined, fallbackLoca
 
 function normalizeSkillNames(value: unknown) {
   if (!Array.isArray(value)) return [...DEFAULT_SKILL_CONFIG.enabledSkillNames];
-  const names = value
-    .map((item) => typeof item === "string" ? item.trim() : "")
-    .filter(Boolean);
+  const names = value.map((item) => (typeof item === "string" ? item.trim() : "")).filter(Boolean);
   const uniqueNames = Array.from(new Set(names));
   return uniqueNames;
 }
@@ -398,13 +409,13 @@ export function normalizeSkillConfig(value: Partial<SkillConfig> | undefined): S
     enabled: typeof value?.enabled === "boolean" ? value.enabled : DEFAULT_SKILL_CONFIG.enabled,
     autoActivate: typeof value?.autoActivate === "boolean" ? value.autoActivate : DEFAULT_SKILL_CONFIG.autoActivate,
     enabledSkillNames: normalizeSkillNames(value?.enabledSkillNames),
-    visualProfile: normalizeVisualProfileName(value?.visualProfile)
+    visualProfile: normalizeVisualProfileName(value?.visualProfile),
   };
 }
 
 export function normalizeDebugConfig(value: Partial<DebugConfig> | undefined): DebugConfig {
   return {
-    modelStepTimeoutMs: normalizeModelStepTimeoutMs(value?.modelStepTimeoutMs)
+    modelStepTimeoutMs: normalizeModelStepTimeoutMs(value?.modelStepTimeoutMs),
   };
 }
 
@@ -431,11 +442,14 @@ function normalizeVisualProfileName(value: unknown): VisualProfileName {
 }
 
 export function normalizeInteractionConfig(value: unknown): InteractionConfig {
-  const payload = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const payload = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   return { mode: payload.mode === "window" ? "window" : "fusion" };
 }
 
-export function normalizeDesktopConfig(value: Partial<DesktopConfig> | undefined, fallbackLocale: Locale = detectPreferredLocale()): DesktopConfig {
+export function normalizeDesktopConfig(
+  value: Partial<DesktopConfig> | undefined,
+  fallbackLocale: Locale = detectPreferredLocale(),
+): DesktopConfig {
   if (hasPlaintextCredentials(value)) throw new DesktopConfigPlaintextCredentialError();
   const model = normalizeAgentModelConfig(value?.model ?? DEFAULT_MODEL_CONFIG);
   const visionModel = normalizeAgentModelConfig(value?.visionModel ?? DEFAULT_VISION_MODEL_CONFIG);
@@ -447,24 +461,27 @@ export function normalizeDesktopConfig(value: Partial<DesktopConfig> | undefined
     model: {
       ...model,
       credentialRef: model.credentialRef || activeCredentials.credentialRef,
-      protocol: model.protocol ?? activeCredentials.protocol
+      protocol: model.protocol ?? activeCredentials.protocol,
     },
     visionModel: {
       ...visionModel,
       credentialRef: visionModel.credentialRef || visionCredentials.credentialRef,
-      protocol: visionModel.protocol ?? visionCredentials.protocol
+      protocol: visionModel.protocol ?? visionCredentials.protocol,
     },
     providerCredentials,
     customProvider: normalizeCustomProviderConfig(value?.customProvider),
     skills: normalizeSkillConfig(value?.skills),
     interaction: normalizeInteractionConfig(value?.interaction),
     debug: normalizeDebugConfig(value?.debug),
-    locale: normalizeLocale(value, fallbackLocale)
+    locale: normalizeLocale(value, fallbackLocale),
   };
 }
 
 /** Parse the original JSON first so normalization cannot hide forbidden plaintext credentials. */
-export function normalizeDesktopConfigJson(rawJson: string, fallbackLocale: Locale = detectPreferredLocale()): DesktopConfig {
+export function normalizeDesktopConfigJson(
+  rawJson: string,
+  fallbackLocale: Locale = detectPreferredLocale(),
+): DesktopConfig {
   const rawConfig = parseRawDesktopConfig(rawJson);
   if (hasPlaintextCredentials(rawConfig)) throw new DesktopConfigPlaintextCredentialError();
   if (rawConfig.schemaVersion !== DESKTOP_CONFIG_SCHEMA_VERSION) throw new DesktopConfigUnsupportedVersionError();
@@ -506,11 +523,17 @@ async function commitDesktopConfig(config: DesktopConfig, storage: DesktopConfig
 
 function enqueueConfigMutation<T>(operation: () => Promise<T>): Promise<T> {
   const result = configMutationQueue.catch(() => {}).then(operation);
-  configMutationQueue = result.then(() => {}, () => {});
+  configMutationQueue = result.then(
+    () => {},
+    () => {},
+  );
   return result;
 }
 
-export function persistDesktopConfig(config: DesktopConfig, storage: DesktopConfigStorage | null = installedConfigStorage): Promise<void> {
+export function persistDesktopConfig(
+  config: DesktopConfig,
+  storage: DesktopConfigStorage | null = installedConfigStorage,
+): Promise<void> {
   if (!storage) throw new Error("Desktop config storage has not been installed");
   if (hasPlaintextCredentials(config)) throw new DesktopConfigPlaintextCredentialError();
   assertStoredConfigCanBeReplaced(storage);
@@ -547,22 +570,26 @@ export function modelCapabilityOverviewFor(input: {
   return {
     solving: hasConfiguredCredential(input.model) && agentPolicy.supportsTools,
     vision: agentCanRunImages || visionCanRunImages,
-    fileParsing: agentCanRunImages
+    fileParsing: agentCanRunImages,
   };
 }
 
-export function imageAttachmentModelConfig(config: DesktopConfig, schema?: AgentModelRegistrySchema): ModelConfig | null {
+export function imageAttachmentModelConfig(
+  config: DesktopConfig,
+  schema?: AgentModelRegistrySchema,
+): ModelConfig | null {
   if (modelCanRunImageAttachments(config.model, schema)) return config.model;
   if (modelCanRunImageAttachments(config.visionModel, schema)) return config.visionModel;
   return null;
 }
 
 export function modelConfigForRun(config: DesktopConfig, attachmentCount: number, schema?: AgentModelRegistrySchema) {
-  const selectedModel = attachmentCount > 0 ? imageAttachmentModelConfig(config, schema) ?? config.model : config.model;
+  const selectedModel =
+    attachmentCount > 0 ? (imageAttachmentModelConfig(config, schema) ?? config.model) : config.model;
   return {
     ...selectedModel,
     maxToolSteps: config.model.maxToolSteps ?? null,
-    modelStepTimeoutMs: config.debug.modelStepTimeoutMs
+    modelStepTimeoutMs: config.debug.modelStepTimeoutMs,
   };
 }
 
@@ -580,42 +607,43 @@ export function configSupportsImageAttachments(config: DesktopConfig, schema?: A
 export function promptWithSkillPolicy(content: string, config: DesktopConfig, locale: Locale) {
   const skills = normalizeSkillConfig(config.skills);
   const enabledSkillNames = skills.enabledSkillNames.map((name) => name.trim()).filter(Boolean);
-  const policy = locale === "en-US"
-    ? skills.enabled && enabledSkillNames.length
-      ? [
-          "[Agent Skill policy]",
-          "This per-run skill policy is authoritative.",
-          `Allowed skills: ${enabledSkillNames.join(", ")}.`,
-          `Automatic loading: ${skills.autoActivate ? "enabled" : "disabled"}.`,
-          `Visual profile: ${skills.visualProfile}.`,
-          skills.autoActivate
-            ? "Host skill selector: enabled. A temporary selector will evaluate listSkills, searchSkills, and loadSkill before the main agent runs, then inject a compressed skill packet. The main agent should use that packet and avoid calling skill tools again unless the packet is missing, failed, or clearly insufficient."
-            : "You may call listSkills or searchSkills to evaluate skills, but do not call loadSkill unless the user explicitly asks for a specific skill.",
-          "Treat recipes as task-type strategy and the visual profile as presentation guidance only; do not let visual style decide mathematical facts.",
-          "Never load or activate skills outside the allowed list."
-        ].join("\n")
-      : [
-          "[Agent Skill policy]",
-          "This per-run skill policy is authoritative.",
-          "Agent Skills are disabled for this run. Do not call listSkills, searchSkills, or loadSkill."
-        ].join("\n")
-    : skills.enabled && enabledSkillNames.length
-      ? [
-          "【Agent Skill 策略】",
-          "本轮技能策略优先于默认技能目录说明。",
-          `允许使用的技能：${enabledSkillNames.join("、")}。`,
-          `自动加载：${skills.autoActivate ? "开启" : "关闭"}。`,
-          `可视化表达策略：${skills.visualProfile}。`,
-          skills.autoActivate
-            ? "Host skill selector：开启。临时选择器会在主 agent 运行前评估 listSkills、searchSkills 和 loadSkill，并注入压缩后的 skill packet。主 agent 应优先使用该 packet；除非 packet 缺失、失败或明显不足，否则不要再次调用技能工具。"
-            : "可以调用 listSkills 或 searchSkills 评估技能，但除非用户明确要求某个技能，否则不要调用 loadSkill。",
-          "Recipe 只用于题型策略；可视化表达策略只决定呈现方式，不决定数学事实。",
-          "不要加载或激活允许列表之外的技能。"
-        ].join("\n")
-      : [
-          "【Agent Skill 策略】",
-          "本轮技能策略优先于默认技能目录说明。",
-          "本轮已关闭 Agent Skills，不要调用 listSkills、searchSkills 或 loadSkill。"
-        ].join("\n");
+  const policy =
+    locale === "en-US"
+      ? skills.enabled && enabledSkillNames.length
+        ? [
+            "[Agent Skill policy]",
+            "This per-run skill policy is authoritative.",
+            `Allowed skills: ${enabledSkillNames.join(", ")}.`,
+            `Automatic loading: ${skills.autoActivate ? "enabled" : "disabled"}.`,
+            `Visual profile: ${skills.visualProfile}.`,
+            skills.autoActivate
+              ? "Host skill selector: enabled. A temporary selector will evaluate listSkills, searchSkills, and loadSkill before the main agent runs, then inject a compressed skill packet. The main agent should use that packet and avoid calling skill tools again unless the packet is missing, failed, or clearly insufficient."
+              : "You may call listSkills or searchSkills to evaluate skills, but do not call loadSkill unless the user explicitly asks for a specific skill.",
+            "Treat recipes as task-type strategy and the visual profile as presentation guidance only; do not let visual style decide mathematical facts.",
+            "Never load or activate skills outside the allowed list.",
+          ].join("\n")
+        : [
+            "[Agent Skill policy]",
+            "This per-run skill policy is authoritative.",
+            "Agent Skills are disabled for this run. Do not call listSkills, searchSkills, or loadSkill.",
+          ].join("\n")
+      : skills.enabled && enabledSkillNames.length
+        ? [
+            "【Agent Skill 策略】",
+            "本轮技能策略优先于默认技能目录说明。",
+            `允许使用的技能：${enabledSkillNames.join("、")}。`,
+            `自动加载：${skills.autoActivate ? "开启" : "关闭"}。`,
+            `可视化表达策略：${skills.visualProfile}。`,
+            skills.autoActivate
+              ? "Host skill selector：开启。临时选择器会在主 agent 运行前评估 listSkills、searchSkills 和 loadSkill，并注入压缩后的 skill packet。主 agent 应优先使用该 packet；除非 packet 缺失、失败或明显不足，否则不要再次调用技能工具。"
+              : "可以调用 listSkills 或 searchSkills 评估技能，但除非用户明确要求某个技能，否则不要调用 loadSkill。",
+            "Recipe 只用于题型策略；可视化表达策略只决定呈现方式，不决定数学事实。",
+            "不要加载或激活允许列表之外的技能。",
+          ].join("\n")
+        : [
+            "【Agent Skill 策略】",
+            "本轮技能策略优先于默认技能目录说明。",
+            "本轮已关闭 Agent Skills，不要调用 listSkills、searchSkills 或 loadSkill。",
+          ].join("\n");
   return `${content}\n\n${policy}`;
 }

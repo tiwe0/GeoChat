@@ -22,25 +22,31 @@ export type NativeChatRequest = Readonly<{
 export function isNativeChatRequest(value: unknown): value is NativeChatRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const payload = value as Record<string, unknown>;
-  const model = payload.model && typeof payload.model === "object" && !Array.isArray(payload.model)
-    ? payload.model as Record<string, unknown>
-    : undefined;
+  const model =
+    payload.model && typeof payload.model === "object" && !Array.isArray(payload.model)
+      ? (payload.model as Record<string, unknown>)
+      : undefined;
   if (!model || hasForbiddenTransportFields(payload) || hasForbiddenTransportFields(model)) return false;
   return (
     Array.isArray(payload.messages) &&
     (payload.providerMessages === undefined || Array.isArray(payload.providerMessages)) &&
-    typeof payload.runId === "string" && Boolean(payload.runId.trim()) &&
-    typeof payload.conversationId === "string" && Boolean(payload.conversationId.trim()) &&
+    typeof payload.runId === "string" &&
+    Boolean(payload.runId.trim()) &&
+    typeof payload.conversationId === "string" &&
+    Boolean(payload.conversationId.trim()) &&
     isAgentModelConfig(payload.model) &&
     (payload.locale === "zh-CN" || payload.locale === "en-US") &&
     typeof payload.thinking === "boolean" &&
-    (payload.thinkingEffort === undefined || payload.thinkingEffort === null || normalizeAgentRunThinkingEffort(payload.thinkingEffort) !== null)
+    (payload.thinkingEffort === undefined ||
+      payload.thinkingEffort === null ||
+      normalizeAgentRunThinkingEffort(payload.thinkingEffort) !== null)
   );
 }
 
 export function validateNativeChatModelPolicy(input: NativeChatRequest) {
   const policy = getAgentModelPolicy(input.model);
-  if (!policy.supportsTools) return `The current model is not declared as tool-calling capable: ${input.model.provider}/${input.model.model}`;
+  if (!policy.supportsTools)
+    return `The current model is not declared as tool-calling capable: ${input.model.provider}/${input.model.model}`;
   if (input.thinking && !agentModelSupportsReasoning(input.model.provider, input.model.model)) {
     return `Reasoning mode is not supported by the configured model: ${input.model.provider}/${input.model.model}`;
   }
@@ -56,11 +62,14 @@ export function nativeMessageText(message: UIMessage) {
 }
 
 export function nativeUserMessageFingerprint(message: UIMessage) {
-  const serialized = JSON.stringify(message.parts.map((part) => {
-    if (part.type === "text") return { type: "text", text: part.text };
-    if (part.type === "file") return { type: "file", mediaType: part.mediaType, url: part.url, filename: part.filename ?? null };
-    return { type: part.type };
-  }));
+  const serialized = JSON.stringify(
+    message.parts.map((part) => {
+      if (part.type === "text") return { type: "text", text: part.text };
+      if (part.type === "file")
+        return { type: "file", mediaType: part.mediaType, url: part.url, filename: part.filename ?? null };
+      return { type: part.type };
+    }),
+  );
   let hash = 2166136261;
   for (let index = 0; index < serialized.length; index += 1) {
     hash ^= serialized.charCodeAt(index);

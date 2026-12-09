@@ -8,7 +8,7 @@ export const ADVANCED_DRAWING_TOOL_NAMES = Object.freeze([
   "drawUnitCircleTrigProjection",
   "drawParabolaFocusDirectrix",
   "drawQuadraticVertexDiagram",
-  "drawClassicalProbabilityGrid"
+  "drawClassicalProbabilityGrid",
 ] as const);
 
 export type AdvancedDrawingToolName = (typeof ADVANCED_DRAWING_TOOL_NAMES)[number];
@@ -45,7 +45,10 @@ export type AdvancedDrawingToolMetadata = {
 };
 
 export type AdvancedDrawingToolDefinition = AdvancedDrawingToolMetadata & {
-  compile: (input: Record<string, unknown> | null | undefined, locale?: FunctionCallLocale | null) => AdvancedDrawingCompilation;
+  compile: (
+    input: Record<string, unknown> | null | undefined,
+    locale?: FunctionCallLocale | null,
+  ) => AdvancedDrawingCompilation;
 };
 
 export type AdvancedDrawingParameterSpec = {

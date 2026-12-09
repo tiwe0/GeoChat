@@ -18,10 +18,7 @@ export async function submitGeoChatAssistantTurn(options: {
   }
 }
 
-export async function cancelGeoChatAssistantTurn(options: {
-  stop: () => Promise<void>;
-  completeTurn: () => void;
-}) {
+export async function cancelGeoChatAssistantTurn(options: { stop: () => Promise<void>; completeTurn: () => void }) {
   await options.stop();
   options.completeTurn();
 }

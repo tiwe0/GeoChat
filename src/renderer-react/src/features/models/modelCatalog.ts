@@ -1,4 +1,8 @@
-import { AGENT_MODEL_REGISTRY, type AgentModelCapability, type AgentModelDefinition } from "@geochat-ai/app/model-registry";
+import {
+  AGENT_MODEL_REGISTRY,
+  type AgentModelCapability,
+  type AgentModelDefinition,
+} from "@geochat-ai/app/model-registry";
 import { readDesktopConfig } from "../../../../shared/desktop/desktop-config";
 
 /**
@@ -12,7 +16,7 @@ import { readDesktopConfig } from "../../../../shared/desktop/desktop-config";
 export type RuntimeModelOption = Pick<
   AgentModelDefinition,
   "provider" | "id" | "label" | "capabilities" | "maxToolSteps" | "defaultTemperature"
-> & { providerLabel?: string };
+> & { providerLabel?: string; callName?: string };
 
 export const LOCAL_MODEL_OPTIONS: RuntimeModelOption[] = AGENT_MODEL_REGISTRY.map((model) => ({
   provider: model.provider,
@@ -20,28 +24,49 @@ export const LOCAL_MODEL_OPTIONS: RuntimeModelOption[] = AGENT_MODEL_REGISTRY.ma
   label: model.label,
   capabilities: [...model.capabilities],
   maxToolSteps: model.maxToolSteps,
-  defaultTemperature: model.defaultTemperature
+  defaultTemperature: model.defaultTemperature,
 }));
 
+export function customModelCatalogId(callName: string, _builtinIds?: ReadonlySet<string>): string {
+  return `custom:${callName.trim()}`;
+}
+
 export function loadModelCatalog(): RuntimeModelOption[] {
-  const customProvider = readDesktopConfig().customProvider;
-  const builtinIds = new Set(LOCAL_MODEL_OPTIONS.map((model) => model.id));
-  const customModels: RuntimeModelOption[] = customProvider.name.trim() && customProvider.baseUrl.trim()
-    ? customProvider.models
-      .filter((model) => !builtinIds.has(model.callName))
-      .map((model) => ({
-        provider: "custom",
-        providerLabel: customProvider.name.trim(),
-        id: model.callName,
-        label: model.name,
-        capabilities: model.supportsImages
-          ? ["text", "imageInput", "toolCalling"]
-          : ["text", "toolCalling"],
-        maxToolSteps: 8,
-        defaultTemperature: 0.2
-      }))
-    : [];
-  return [...LOCAL_MODEL_OPTIONS, ...customModels];
+  const config = readDesktopConfig();
+  const customProvider = config.customProvider;
+  const manualModelId = config.model.provider !== "custom" ? config.model.model.trim() : "";
+  const manualModels: RuntimeModelOption[] =
+    manualModelId &&
+    !LOCAL_MODEL_OPTIONS.some((model) => model.provider === config.model.provider && model.id === manualModelId)
+      ? [
+          {
+            provider: config.model.provider,
+            id: manualModelId,
+            label: manualModelId,
+            capabilities:
+              config.model.supportsImages === false ? ["text", "toolCalling"] : ["text", "imageInput", "toolCalling"],
+            maxToolSteps: 8,
+            defaultTemperature: 0.2,
+          },
+        ]
+      : [];
+  const customModels: RuntimeModelOption[] =
+    customProvider.name.trim() && customProvider.baseUrl.trim()
+      ? customProvider.models.map((model) => {
+          const callName = model.callName.trim();
+          return {
+            provider: "custom",
+            providerLabel: customProvider.name.trim(),
+            id: customModelCatalogId(callName),
+            callName,
+            label: model.name,
+            capabilities: model.supportsImages ? ["text", "imageInput", "toolCalling"] : ["text", "toolCalling"],
+            maxToolSteps: 8,
+            defaultTemperature: 0.2,
+          };
+        })
+      : [];
+  return [...LOCAL_MODEL_OPTIONS, ...manualModels, ...customModels];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -56,20 +81,28 @@ function parseModel(value: unknown): RuntimeModelOption | undefined {
   if (!isRecord(value)) return undefined;
   const capabilities = value.capabilities;
   if (
-    typeof value.provider !== "string" || !value.provider.trim() ||
-    typeof value.id !== "string" || !value.id.trim() ||
-    typeof value.label !== "string" || !value.label.trim() ||
-    !Array.isArray(capabilities) || capabilities.length === 0 || !capabilities.every(isCapability) ||
-    typeof value.maxToolSteps !== "number" || !Number.isFinite(value.maxToolSteps) ||
-    typeof value.defaultTemperature !== "number" || !Number.isFinite(value.defaultTemperature)
-  ) return undefined;
+    typeof value.provider !== "string" ||
+    !value.provider.trim() ||
+    typeof value.id !== "string" ||
+    !value.id.trim() ||
+    typeof value.label !== "string" ||
+    !value.label.trim() ||
+    !Array.isArray(capabilities) ||
+    capabilities.length === 0 ||
+    !capabilities.every(isCapability) ||
+    typeof value.maxToolSteps !== "number" ||
+    !Number.isFinite(value.maxToolSteps) ||
+    typeof value.defaultTemperature !== "number" ||
+    !Number.isFinite(value.defaultTemperature)
+  )
+    return undefined;
   return {
     provider: value.provider,
     id: value.id,
     label: value.label,
     capabilities: [...capabilities],
     maxToolSteps: value.maxToolSteps,
-    defaultTemperature: value.defaultTemperature
+    defaultTemperature: value.defaultTemperature,
   };
 }
 

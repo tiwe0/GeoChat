@@ -9,15 +9,7 @@ import {
   type TextMessagePartProps,
   type ToolCallMessagePartProps,
 } from "@assistant-ui/react";
-import {
-  Box,
-  ButtonBase,
-  CircularProgress,
-  Collapse,
-  Link,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Box, Button, ButtonBase, CircularProgress, Collapse, Link, Stack, Typography } from "@mui/material";
 import {
   BrainIcon,
   ChevronDownIcon,
@@ -27,7 +19,8 @@ import {
   FileTextIcon,
 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import type { PendingToolApproval } from "../../hooks/useAgentRunChat";
 import { useTranslation } from "react-i18next";
 import { Streamdown } from "streamdown";
 import { AgentDisplayToolResult } from "../chat/AgentDisplayToolResult";
@@ -41,6 +34,18 @@ import {
   isGeoChatDisplayToolName,
   summarizeToolInput,
 } from "./toolPresentation";
+
+export type GeoChatToolApprovalContextValue = {
+  pendingApprovals: ReadonlyMap<string, PendingToolApproval>;
+  respondToApproval: (request: {
+    toolCallId: string;
+    approvalId: string;
+    approved: boolean;
+    reason?: string;
+  }) => Promise<void> | void;
+};
+
+export const GeoChatToolApprovalContext = createContext<GeoChatToolApprovalContextValue | null>(null);
 
 export type GeoChatMessageSurface = "window" | "transcript" | "spatial";
 
@@ -80,10 +85,7 @@ function processLabels(t: ReturnType<typeof useTranslation>["t"]): ProcessLabels
     active: t("panel.process.active"),
     complete: t("panel.process.complete"),
     toolsOnly: t("panel.process.toolsOnly"),
-    toolCount: (count) => t(
-      count === 1 ? "panel.process.toolCountOne" : "panel.process.toolCountMany",
-      { count },
-    ),
+    toolCount: (count) => t(count === 1 ? "panel.process.toolCountOne" : "panel.process.toolCountMany", { count }),
     expand: t("panel.process.expand"),
     collapse: t("panel.process.collapse"),
     reasoning: t("panel.process.reasoning"),
@@ -218,16 +220,35 @@ function ToolStatusIcon({ status }: { status: "running" | "done" | "failed" }) {
 }
 
 function GeoChatToolPart(part: ToolCallMessagePartProps) {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
+  const [submittingApproval, setSubmittingApproval] = useState(false);
+  const toolApprovalContext = useContext(GeoChatToolApprovalContext);
+  const pendingApproval = toolApprovalContext?.pendingApprovals.get(part.toolCallId);
   const labels = processLabels(t);
   const status = assistantUiToolStatus(part.status, part.isError);
   const preview = summarizeToolInput(part.args);
-  const partError = part.isError || part.status.type === "incomplete"
-    ? errorText(part.result) ?? ("error" in part.status ? errorText(part.status.error) : undefined)
-    : undefined;
+  const partError =
+    part.isError || part.status.type === "incomplete"
+      ? (errorText(part.result) ?? ("error" in part.status ? errorText(part.status.error) : undefined))
+      : undefined;
   const hasDetails = part.args !== undefined || part.result !== undefined || partError !== undefined;
+  const isEnglish = i18n.language.startsWith("en");
+
+  const handleApproval = (approved: boolean) => {
+    if (!pendingApproval || !toolApprovalContext || submittingApproval) return;
+    setSubmittingApproval(true);
+    void Promise.resolve(
+      toolApprovalContext.respondToApproval({
+        toolCallId: pendingApproval.toolCallId,
+        approvalId: pendingApproval.approvalId,
+        approved,
+      }),
+    ).finally(() => {
+      setSubmittingApproval(false);
+    });
+  };
 
   return (
     <Box sx={{ py: 0.25 }}>
@@ -254,17 +275,31 @@ function GeoChatToolPart(part: ToolCallMessagePartProps) {
         <Box sx={{ width: 20, display: "grid", placeItems: "center", flex: "0 0 auto" }}>
           <ToolStatusIcon status={status} />
         </Box>
-        <Typography component="code" variant="caption" sx={{ ml: 0.35, flex: "0 0 auto", color: "inherit", fontWeight: 700 }}>
+        <Typography
+          component="code"
+          variant="caption"
+          sx={{ ml: 0.35, flex: "0 0 auto", color: "inherit", fontWeight: 700 }}
+        >
           {part.toolName}
         </Typography>
         {preview ? (
           <Typography
             variant="caption"
-            sx={{ ml: 0.75, minWidth: 0, flex: 1, color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            sx={{
+              ml: 0.75,
+              minWidth: 0,
+              flex: 1,
+              color: "text.secondary",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
           >
             {preview}
           </Typography>
-        ) : <Box sx={{ flex: 1 }} />}
+        ) : (
+          <Box sx={{ flex: 1 }} />
+        )}
         <Typography variant="caption" sx={{ ml: 0.75, flex: "0 0 auto", color: "inherit" }}>
           {labels.status(status)}
         </Typography>
@@ -280,6 +315,53 @@ function GeoChatToolPart(part: ToolCallMessagePartProps) {
           />
         )}
       </ButtonBase>
+      {pendingApproval && (
+        <Box
+          data-geochat-tool-approval={part.toolName}
+          sx={{
+            mt: 0.5,
+            ml: 3.1,
+            mr: 0.5,
+            p: 1,
+            borderRadius: 1,
+            border: 1,
+            borderColor: "warning.light",
+            bgcolor: "rgba(237, 108, 2, 0.06)",
+          }}
+        >
+          <Typography variant="caption" sx={{ display: "block", color: "text.primary", fontWeight: 600, mb: 0.75 }}>
+            {part.toolName === "resetCanvas"
+              ? isEnglish
+                ? "This will clear all current objects on the GeoGebra canvas. Allow?"
+                : "该操作会清空当前 GeoGebra 画布上的所有对象，确认执行吗？"
+              : isEnglish
+                ? `Confirm execution of ${part.toolName}?`
+                : `确认执行操作 ${part.toolName} 吗？`}
+          </Typography>
+          <Stack direction="row" spacing={0.75}>
+            <Button
+              size="small"
+              variant="contained"
+              color="warning"
+              disabled={submittingApproval}
+              onClick={() => handleApproval(true)}
+              sx={{ minHeight: 26, py: 0.25, px: 1.25, fontSize: "0.75rem", textTransform: "none" }}
+            >
+              {isEnglish ? "Approve" : "确认清空"}
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              disabled={submittingApproval}
+              onClick={() => handleApproval(false)}
+              sx={{ minHeight: 26, py: 0.25, px: 1.25, fontSize: "0.75rem", textTransform: "none" }}
+            >
+              {isEnglish ? "Deny" : "取消"}
+            </Button>
+          </Stack>
+        </Box>
+      )}
       <Collapse in={expanded} timeout={reduceMotion ? 0 : 180} unmountOnExit>
         <Stack spacing={0.75} sx={{ pl: 3.1, pr: 0.5, pt: 0.5, pb: 0.75 }}>
           <Payload label={labels.input} value={part.args} />
@@ -310,14 +392,29 @@ function GeoChatReasoningGroup({ children }: { children: ReactNode }) {
     <Box sx={{ pt: 0.8, pb: 0.5 }}>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", mb: 0.35, color: "text.secondary" }}>
         <BrainIcon size={15} />
-        <Typography variant="caption" sx={{ fontWeight: 700 }}>{t("panel.process.reasoning")}</Typography>
+        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+          {t("panel.process.reasoning")}
+        </Typography>
       </Stack>
       {children}
     </Box>
   );
 }
 
-function AssistantProcessGroup({ children, indices, status }: {
+export function shouldExpandAssistantProcessGroup(input: {
+  active: boolean;
+  hasFailure: boolean;
+  hasPendingApproval: boolean;
+  hasFinalContent: boolean;
+}): boolean {
+  return input.active || input.hasFailure || input.hasPendingApproval || !input.hasFinalContent;
+}
+
+function AssistantProcessGroup({
+  children,
+  indices,
+  status,
+}: {
   children: ReactNode;
   indices: readonly number[];
   status: { type: string };
@@ -325,12 +422,17 @@ function AssistantProcessGroup({ children, indices, status }: {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const parts = useAuiState((state) => state.message.parts);
+  const approvalContext = useContext(GeoChatToolApprovalContext);
   const labels = processLabels(t);
-  const groupedParts = indices.flatMap((index) => parts[index] ? [parts[index]] : []);
+  const groupedParts = indices.flatMap((index) => (parts[index] ? [parts[index]] : []));
   const reasoningCount = groupedParts.filter((part) => part.type === "reasoning").length;
   const toolCount = groupedParts.filter((part) => part.type === "tool-call").length;
   const lastIndex = indices.at(-1) ?? -1;
   const hasFailure = groupedParts.some((part) => part.status.type === "incomplete");
+  const hasPendingApproval = Boolean(
+    approvalContext &&
+      groupedParts.some((part) => part.type === "tool-call" && approvalContext.pendingApprovals.has(part.toolCallId)),
+  );
   const hasFinalContent = parts.some((part, index) => {
     if (index <= lastIndex) return false;
     if (part.type === "text" || part.type === "reasoning") return part.text.trim().length > 0;
@@ -338,19 +440,24 @@ function AssistantProcessGroup({ children, indices, status }: {
     return part.type === "tool-call" && isGeoChatDisplayToolName(part.toolName);
   });
   const active = status.type === "running" || status.type === "requires-action";
-  const [expanded, setExpanded] = useState(() => active || hasFailure || !hasFinalContent);
+  const [expanded, setExpanded] = useState(() =>
+    shouldExpandAssistantProcessGroup({ active, hasFailure, hasPendingApproval, hasFinalContent }),
+  );
   const wasActive = useRef(active);
 
   useEffect(() => {
-    if (hasFailure) setExpanded(true);
+    if (hasFailure || hasPendingApproval) setExpanded(true);
     else if (wasActive.current && !active) setExpanded(!hasFinalContent);
     else if (!wasActive.current && active) setExpanded(true);
     wasActive.current = active;
-  }, [active, hasFailure, hasFinalContent]);
+  }, [active, hasFailure, hasPendingApproval, hasFinalContent]);
 
-  const summary = toolCount > 0
-    ? `${reasoningCount > 0 ? (active ? labels.active : labels.complete) : labels.toolsOnly} · ${labels.toolCount(toolCount)}`
-    : active ? labels.active : labels.complete;
+  const summary =
+    toolCount > 0
+      ? `${reasoningCount > 0 ? (active ? labels.active : labels.complete) : labels.toolsOnly} · ${labels.toolCount(toolCount)}`
+      : active
+        ? labels.active
+        : labels.complete;
 
   return (
     <Box
@@ -383,7 +490,10 @@ function AssistantProcessGroup({ children, indices, status }: {
       >
         <Stack direction="row" spacing={0.65} sx={{ alignItems: "center", minWidth: 0 }}>
           {reasoningCount > 0 ? <BrainIcon size={16} /> : <ConstructionIcon size={16} />}
-          <Typography variant="caption" sx={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+          >
             {summary}
           </Typography>
         </Stack>
@@ -398,9 +508,7 @@ function AssistantProcessGroup({ children, indices, status }: {
         />
       </ButtonBase>
       <Collapse in={expanded} timeout={reduceMotion ? 0 : 190} unmountOnExit>
-        <Box sx={{ px: 1, pb: 0.75, borderTop: 1, borderColor: "divider" }}>
-          {children}
-        </Box>
+        <Box sx={{ px: 1, pb: 0.75, borderTop: 1, borderColor: "divider" }}>{children}</Box>
       </Collapse>
     </Box>
   );
@@ -435,15 +543,27 @@ function GeoChatGroupedMessageParts({ showDisplayTools }: { showDisplayTools: bo
     <MessagePrimitive.GroupedParts groupBy={GROUP_ASSISTANT_PROCESS_PARTS} indicator="empty">
       {({ part, children }) => {
         if (part.type === "group-process") {
-          return <AssistantProcessGroup indices={part.indices} status={part.status}>{children}</AssistantProcessGroup>;
+          return (
+            <AssistantProcessGroup indices={part.indices} status={part.status}>
+              {children}
+            </AssistantProcessGroup>
+          );
         }
         if (part.type === "group-reasoning") return <GeoChatReasoningGroup>{children}</GeoChatReasoningGroup>;
         if (part.type === "group-tools") return <>{children}</>;
         if (part.type === "indicator") {
           return (
-            <Stack direction="row" spacing={0.75} role="status" aria-live="polite" sx={{ alignItems: "center", py: 0.5 }}>
+            <Stack
+              direction="row"
+              spacing={0.75}
+              role="status"
+              aria-live="polite"
+              sx={{ alignItems: "center", py: 0.5 }}
+            >
               <CircularProgress size={13} />
-              <Typography variant="caption" color="text.secondary">{t("fusion.thinking")}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {t("fusion.thinking")}
+              </Typography>
             </Stack>
           );
         }
@@ -470,11 +590,9 @@ export function GeoChatMessageContent({
   surface = "window",
 }: GeoChatMessageContentProps) {
   const { t } = useTranslation();
-  const messageError = useAuiState((state) => (
-    state.message.status?.type === "incomplete"
-      ? errorText(state.message.status.error)
-      : undefined
-  ));
+  const messageError = useAuiState((state) =>
+    state.message.status?.type === "incomplete" ? errorText(state.message.status.error) : undefined,
+  );
   return (
     <Box
       className={className}

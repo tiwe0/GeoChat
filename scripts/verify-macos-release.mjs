@@ -6,7 +6,11 @@ import { spawnSync } from "node:child_process";
 
 export function runCommand(command, args, { cwd, environment = process.env, visible = false } = {}) {
   const result = spawnSync(command, args, {
-    cwd, env: environment, encoding: "utf8", stdio: visible ? "inherit" : "pipe", maxBuffer: 16 * 1024 * 1024,
+    cwd,
+    env: environment,
+    encoding: "utf8",
+    stdio: visible ? "inherit" : "pipe",
+    maxBuffer: 16 * 1024 * 1024,
   });
   // Never include full arguments or child stderr: security/notarytool take passwords.
   if (result.error || result.status !== 0) {
@@ -32,10 +36,13 @@ export function verifyMacosRelease({ cwd = process.cwd(), environment = process.
   const metadata = (path, runtimeRequired) => {
     const result = execute("codesign", ["--display", "--verbose=4", path]);
     const output = `${result.stdout}\n${result.stderr}`;
-    if (!output.split("\n").includes(`Authority=${identity}`) ||
+    if (
+      !output.split("\n").includes(`Authority=${identity}`) ||
       !output.split("\n").includes(`TeamIdentifier=${teamId}`) ||
-      !/^Timestamp=.+$/m.test(output) || output.includes("Signature=adhoc") ||
-      (runtimeRequired && !/flags=.*\(.*runtime.*\)/.test(output))) {
+      !/^Timestamp=.+$/m.test(output) ||
+      output.includes("Signature=adhoc") ||
+      (runtimeRequired && !/flags=.*\(.*runtime.*\)/.test(output))
+    ) {
       throw new Error(`Invalid Developer ID signature, timestamp or hardened runtime: ${relative(cwd, path)}`);
     }
   };
@@ -53,8 +60,13 @@ export function verifyMacosRelease({ cwd = process.cwd(), environment = process.
     }
     const entitlementResult = execute("codesign", ["--display", "--entitlements", "-", "--xml", paths.runtime]);
     const entitlements = `${entitlementResult.stdout}\n${entitlementResult.stderr}`;
-    for (const name of ["allow-jit", "allow-unsigned-executable-memory", "disable-executable-page-protection",
-      "allow-dyld-environment-variables", "disable-library-validation"]) {
+    for (const name of [
+      "allow-jit",
+      "allow-unsigned-executable-memory",
+      "disable-executable-page-protection",
+      "allow-dyld-environment-variables",
+      "disable-library-validation",
+    ]) {
       const key = `com.apple.security.cs.${name}`.replaceAll(".", "\\.");
       if (!new RegExp(`<key>${key}</key>\\s*<true\\s*/>`).test(entitlements)) {
         throw new Error(`Packaged Bun is missing its ${name} entitlement.`);
@@ -71,10 +83,26 @@ export function verifyMacosRelease({ cwd = process.cwd(), environment = process.
   for (const key of ["APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID"]) {
     if (!environment[key]?.trim()) throw new Error(`Missing notarization credential: ${key}`);
   }
-  const submit = execute("xcrun", ["notarytool", "submit", dmg, "--apple-id", environment.APPLE_ID,
-    "--password", environment.APPLE_PASSWORD, "--team-id", teamId, "--wait", "--output-format", "json"]);
+  const submit = execute("xcrun", [
+    "notarytool",
+    "submit",
+    dmg,
+    "--apple-id",
+    environment.APPLE_ID,
+    "--password",
+    environment.APPLE_PASSWORD,
+    "--team-id",
+    teamId,
+    "--wait",
+    "--output-format",
+    "json",
+  ]);
   let notarization;
-  try { notarization = JSON.parse(submit.stdout); } catch { throw new Error("Invalid DMG notarization response."); }
+  try {
+    notarization = JSON.parse(submit.stdout);
+  } catch {
+    throw new Error("Invalid DMG notarization response.");
+  }
   if (notarization.status !== "Accepted" || typeof notarization.id !== "string" || !notarization.id) {
     throw new Error("Apple did not accept DMG notarization. Inspect its submission in Apple's notarization history.");
   }
@@ -110,11 +138,25 @@ export function verifyMacosRelease({ cwd = process.cwd(), environment = process.
   }
   if (mountFailure) throw mountFailure;
   const evidence = {
-    kind: "geochat-macos-release-signing-evidence", status: "complete",
-    appPath: relative(cwd, app), dmgPath: relative(cwd, dmg),
-    teamId, signingIdentity: identity, notarizationId: notarization.id,
-    checks: ["app-and-bun-developer-id", "secure-timestamps", "hardened-runtime", "bun-entitlements",
-      "app-staple", "app-gatekeeper", "dmg-notarization", "dmg-staple", "dmg-gatekeeper", "embedded-app-and-bun"],
+    kind: "geochat-macos-release-signing-evidence",
+    status: "complete",
+    appPath: relative(cwd, app),
+    dmgPath: relative(cwd, dmg),
+    teamId,
+    signingIdentity: identity,
+    notarizationId: notarization.id,
+    checks: [
+      "app-and-bun-developer-id",
+      "secure-timestamps",
+      "hardened-runtime",
+      "bun-entitlements",
+      "app-staple",
+      "app-gatekeeper",
+      "dmg-notarization",
+      "dmg-staple",
+      "dmg-gatekeeper",
+      "embedded-app-and-bun",
+    ],
     dmgSha256: hash(dmg),
   };
   const evidencePath = resolve(cwd, ".artifacts/package-smoke/signing-macos.json");

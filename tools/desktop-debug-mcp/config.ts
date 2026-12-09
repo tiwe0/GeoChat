@@ -13,14 +13,16 @@ export type DesktopDebugMcpConfig = {
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): DesktopDebugMcpConfig {
   return {
-    databasePath: resolve(env.GEOCHAT_DESKTOP_MCP_DB_PATH ?? env.GEOCHAT_DESKTOP_DB_PATH ?? "./data/geochat-desktop.sqlite"),
+    databasePath: resolve(
+      env.GEOCHAT_DESKTOP_MCP_DB_PATH ?? env.GEOCHAT_DESKTOP_DB_PATH ?? "./data/geochat-desktop.sqlite",
+    ),
     backendBaseUrl: readBackendBaseUrl(env),
     backendAuthToken: env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN,
     mcpAuthToken: env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN,
     defaultLimit: readPositiveInt(env.GEOCHAT_DESKTOP_MCP_DEFAULT_LIMIT, 30),
     maxLimit: readPositiveInt(env.GEOCHAT_DESKTOP_MCP_MAX_LIMIT, 200),
     defaultContentLimit: readPositiveInt(env.GEOCHAT_DESKTOP_MCP_CONTENT_LIMIT, 4_000),
-    includeSensitiveByDefault: env.GEOCHAT_DESKTOP_MCP_ALLOW_SENSITIVE === "1"
+    includeSensitiveByDefault: env.GEOCHAT_DESKTOP_MCP_ALLOW_SENSITIVE === "1",
   };
 }
 

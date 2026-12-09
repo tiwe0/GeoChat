@@ -25,11 +25,15 @@ export function useLoggingState() {
       return;
     }
     setAvailable(true);
-    void api.getLoggingPreferences()
+    void api
+      .getLoggingPreferences()
       .then((next) => {
         if (!disposed) {
           setStatus(next);
-          logger.debug("preferences_loaded", "DESKTOP_LOGGING_PREFERENCES_LOADED", { enabled: next.enabled, level: next.level });
+          logger.debug("preferences_loaded", "DESKTOP_LOGGING_PREFERENCES_LOADED", {
+            enabled: next.enabled,
+            level: next.level,
+          });
         }
       })
       .catch((reason) => {

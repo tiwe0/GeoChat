@@ -47,7 +47,7 @@ export const en: Content = {
     copy: "Copy command",
     copied: "Copied",
     copyFailed: "Automatic copy failed. Select the command below and copy it manually.",
-    requirements: "Harness 0.2.0-rc.2 · Node.js 24+ · Web profile (not the Desktop carrier)",
+    requirements: "Harness 0.2.2-rc.5 · Node.js 24+ · Web profile (and Desktop profiles with dsh-web-app)",
     restart: "Restart the matching Harness profile after installation, then read the geochat skill. The plugin uses your configured Harness model; no separate plugin key is needed.",
     prompt: "Try: Draw an animated solar system on the GeoChat canvas, then capture it to check labels and layout.",
     memory: "Each session has its own in-memory canvas. Refreshing, closing the canvas or restarting loses the construction; save anything you need first. Bundled offline assets do not mean no network: Harness manages the native Remote connection.",

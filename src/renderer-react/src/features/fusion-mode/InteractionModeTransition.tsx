@@ -1,16 +1,14 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { InteractionModeTransitionState } from "./useInteractionModeTransition";
 
-export function InteractionModeTransition(props: {
-  transition: InteractionModeTransitionState | null;
-}) {
+export function InteractionModeTransition(props: { transition: InteractionModeTransitionState | null }) {
   const reduceMotion = useReducedMotion();
   const transition = props.transition;
   const maxRadius = transition
     ? Math.hypot(
-      Math.max(transition.origin.x, globalThis.innerWidth - transition.origin.x),
-      Math.max(transition.origin.y, globalThis.innerHeight - transition.origin.y),
-    )
+        Math.max(transition.origin.x, globalThis.innerWidth - transition.origin.x),
+        Math.max(transition.origin.y, globalThis.innerHeight - transition.origin.y),
+      )
     : 0;
 
   return (
@@ -38,9 +36,10 @@ export function InteractionModeTransition(props: {
             inset: 0,
             zIndex: 2400,
             pointerEvents: "none",
-            background: transition.to === "fusion"
-              ? "linear-gradient(145deg, rgba(238, 242, 255, .98), rgba(246, 243, 255, .98))"
-              : "linear-gradient(145deg, rgba(249, 251, 253, .98), rgba(242, 246, 251, .98))",
+            background:
+              transition.to === "fusion"
+                ? "linear-gradient(145deg, rgba(238, 242, 255, .98), rgba(246, 243, 255, .98))"
+                : "linear-gradient(145deg, rgba(249, 251, 253, .98), rgba(242, 246, 251, .98))",
           }}
         />
       )}

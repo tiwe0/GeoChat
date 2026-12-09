@@ -40,7 +40,7 @@ describe("model settings API key probe", () => {
         }
       }
     });
-    globalThis.fetch = (async () => Response.json({ ids: ["deepseek-chat"] })) as typeof fetch;
+    globalThis.fetch = (async () => Response.json({ ids: ["deepseek-chat"] })) as unknown as typeof fetch;
 
     const first = await discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",
@@ -51,7 +51,7 @@ describe("model settings API key probe", () => {
 
     globalThis.fetch = (async () => {
       throw new Error("cache miss");
-    }) as typeof fetch;
+    }) as unknown as typeof fetch;
     await expect(discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",
       credentialRef: "credential-ref"
@@ -64,7 +64,7 @@ describe("model settings API key probe", () => {
       expect(JSON.parse(String(init?.body))).toEqual({ credentialRef: "credential-ref" });
       expect(String(init?.body)).not.toContain("test-key");
       return Response.json({ ids: ["deepseek-chat"] });
-    }) as typeof fetch;
+    }) as unknown as typeof fetch;
 
     await expect(discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",
@@ -79,7 +79,7 @@ describe("model settings API key probe", () => {
       message: "Provider responded with HTTP 401.",
       status: 401,
       bodyBase64: ""
-    }, { status: 502 })) as typeof fetch;
+    }, { status: 502 })) as unknown as typeof fetch;
 
     await expect(discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",
@@ -92,7 +92,7 @@ describe("model settings API key probe", () => {
     globalThis.fetch = (async () => Response.json({
       error: "model_discovery_timeout",
       message: "Model discovery timed out."
-    }, { status: 504 })) as typeof fetch;
+    }, { status: 504 })) as unknown as typeof fetch;
 
     await expect(discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",
@@ -102,7 +102,7 @@ describe("model settings API key probe", () => {
   });
 
   test("reports malformed provider responses with a stable contract error code", async () => {
-    globalThis.fetch = (async () => new Response("not-json")) as typeof fetch;
+    globalThis.fetch = (async () => new Response("not-json")) as unknown as typeof fetch;
 
     await expect(discoverProviderModels({
       apiOrigin: "http://127.0.0.1:17382",

@@ -1,4 +1,5 @@
 ---
+
 name: interactive-controls-workflow
 description: 用输入框、复选框、按钮和下拉列表构建简洁可靠的 GeoGebra 交互控制面板。
 category: geogebra-workflow

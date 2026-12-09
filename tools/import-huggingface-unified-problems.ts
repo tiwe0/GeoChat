@@ -27,7 +27,7 @@ const args = [
   "--pyarrow-path",
   pyarrowPath,
   "--batch-size",
-  batchSize
+  batchSize,
 ];
 
 if (limitPerDataset) args.push("--limit-per-dataset", limitPerDataset);

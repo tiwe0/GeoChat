@@ -96,7 +96,7 @@ export const DEFAULT_MCP_STATUS: RendererMcpStatus = {
   healthUrl: null,
   port: 17369,
   pid: null,
-  error: null
+  error: null,
 };
 
 export const MCP_DEBUG_ACTION_POLL_INTERVAL_MS = 900;
@@ -111,25 +111,31 @@ export function desktopMcpHttpBase(endpoint: string | null | undefined) {
 
 export async function fetchNextDesktopDebugAction(endpoint: string, authToken?: string) {
   const response = await fetch(`${desktopMcpHttpBase(endpoint)}/debug-actions/next`, {
-    headers: authHeaders(authToken)
+    headers: authHeaders(authToken),
   });
   if (!response.ok) throw new Error(`MCP debug action poll failed: ${response.status}`);
-  const payload = await response.json() as { action?: DesktopDebugAction | null };
+  const payload = (await response.json()) as { action?: DesktopDebugAction | null };
   return payload.action ?? null;
 }
 
-export async function reportDesktopDebugAction(endpoint: string, id: string, payload: DesktopDebugActionReportPayload, authToken?: string) {
+export async function reportDesktopDebugAction(
+  endpoint: string,
+  id: string,
+  payload: DesktopDebugActionReportPayload,
+  authToken?: string,
+) {
   const response = await fetch(`${desktopMcpHttpBase(endpoint)}/debug-actions/${encodeURIComponent(id)}/result`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders(authToken) },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (response.ok) return;
   const detail = (await response.text().catch(() => "")).trim();
-  throw new Error([
-    `MCP debug action report failed: ${response.status} ${response.statusText}`.trim(),
-    detail
-  ].filter(Boolean).join(" - "));
+  throw new Error(
+    [`MCP debug action report failed: ${response.status} ${response.statusText}`.trim(), detail]
+      .filter(Boolean)
+      .join(" - "),
+  );
 }
 
 /**
@@ -165,12 +171,17 @@ export async function runMcpDebugActionPollOnce(input: {
     } catch (error) {
       logger.warn("action_execution_failed", "MCP_DEBUG_ACTION_FAILED", { error, requestId: action.id });
       const recovery = debugActionRecoveryFromError(error);
-      await input.reportDebugAction(input.endpoint, action.id, {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-        ...(recovery.operationId !== undefined ? { operationId: recovery.operationId } : {}),
-        ...(recovery.recovery ? { recovery: recovery.recovery } : {})
-      }, input.authToken);
+      await input.reportDebugAction(
+        input.endpoint,
+        action.id,
+        {
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+          ...(recovery.operationId !== undefined ? { operationId: recovery.operationId } : {}),
+          ...(recovery.recovery ? { recovery: recovery.recovery } : {}),
+        },
+        input.authToken,
+      );
       return;
     }
     await input.reportDebugAction(input.endpoint, action.id, { ok: true, result }, input.authToken);
@@ -185,17 +196,21 @@ function debugActionRecoveryFromError(error: unknown): {
 } {
   if (!error || typeof error !== "object") return {};
   const candidate = error as { operationId?: unknown; recovery?: unknown };
-  const operationId = candidate.operationId === null
-    || (typeof candidate.operationId === "string" && candidate.operationId.length > 0 && candidate.operationId.length <= 128)
-    ? candidate.operationId as string | null
-    : undefined;
+  const operationId =
+    candidate.operationId === null ||
+    (typeof candidate.operationId === "string" &&
+      candidate.operationId.length > 0 &&
+      candidate.operationId.length <= 128)
+      ? (candidate.operationId as string | null)
+      : undefined;
   const recovery = candidate.recovery;
-  const validRecovery = recovery
-    && typeof recovery === "object"
-    && (recovery as { kind?: unknown }).kind === "native-credential-journal"
-    && (recovery as { preserveUserDataDir?: unknown }).preserveUserDataDir === true
-    ? { kind: "native-credential-journal" as const, preserveUserDataDir: true as const }
-    : undefined;
+  const validRecovery =
+    recovery &&
+    typeof recovery === "object" &&
+    (recovery as { kind?: unknown }).kind === "native-credential-journal" &&
+    (recovery as { preserveUserDataDir?: unknown }).preserveUserDataDir === true
+      ? { kind: "native-credential-journal" as const, preserveUserDataDir: true as const }
+      : undefined;
   return { operationId, recovery: validRecovery };
 }
 
@@ -222,7 +237,7 @@ export function createMcpDebugActionPolling(input: {
       fetchNextDebugAction: input.fetchNextDebugAction,
       reportDebugAction: input.reportDebugAction,
       executeDebugAction: input.executeDebugAction,
-      isCancelled: () => cancelled
+      isCancelled: () => cancelled,
     }).catch((error) => {
       logger.warn("result_report_failed", "MCP_DEBUG_RESULT_REPORT_FAILED", { error });
     });

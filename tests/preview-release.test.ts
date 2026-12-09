@@ -3,6 +3,7 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseGithub, parseMirror } from "../website/src/lib/release";
+import { r2ManifestFilename, RELEASE_CHECK_COMMANDS } from "../scripts/release.mjs";
 
 const root = join(import.meta.dir, "..");
 
@@ -101,6 +102,44 @@ describe("release publication boundaries", () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+
+  test("hardens release workflow dependencies, target-platform tests, wrangler pinning, and release.mjs checks", () => {
+    const workflow = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/tauri-package.yml"), "utf8")) as {
+      jobs: {
+        package: { steps: Array<{ name: string; run?: string }> };
+        release: { needs: string[] | string };
+        mirror: { steps: Array<{ name: string; run?: string }> };
+      };
+    };
+    const websiteWorkflow = readFileSync(join(root, ".github/workflows/website.yml"), "utf8");
+
+    expect(workflow.jobs.release.needs).toEqual(["package", "verify-plugin"]);
+    const targetTestStep = workflow.jobs.package.steps.find((step) => step.run?.startsWith("cargo test "));
+    expect(targetTestStep?.run).toBe("cargo test --manifest-path src-tauri/Cargo.toml");
+
+    const mirrorUpload = workflow.jobs.mirror.steps.find((step) => step.name === "Upload installers and manifest to R2")?.run ?? "";
+    expect(mirrorUpload).toContain("wrangler@4.171.1");
+    expect(mirrorUpload).not.toMatch(/wrangler@4(?:\s|$)/);
+
+    expect(websiteWorkflow).toContain("wrangler@4.171.1");
+    expect(websiteWorkflow).toContain("wranglerVersion: '4.171.1'");
+    expect(websiteWorkflow).not.toContain("wrangler@3.");
+
+    expect(r2ManifestFilename("v0.8.0-rc.1")).toBe("preview.json");
+    expect(r2ManifestFilename("v0.8.0-preview")).toBe("preview.json");
+    expect(r2ManifestFilename("v0.8.0")).toBe("latest.json");
+
+    const serializedChecks = RELEASE_CHECK_COMMANDS.map(([cmd, args]) => `${cmd} ${(args as string[]).join(" ")}`);
+    expect(serializedChecks).toContain("bun run quality:check");
+    expect(serializedChecks).toContain("cargo fmt --manifest-path src-tauri/Cargo.toml --check");
+    expect(serializedChecks).toContain("bun run tauri:prepare");
+    expect(serializedChecks).toContain("cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings");
+    expect(serializedChecks).toContain("cargo test --manifest-path src-tauri/Cargo.toml");
+    expect(serializedChecks).toContain("bun test ./tests");
+    expect(serializedChecks.indexOf("bun run tauri:prepare")).toBeLessThan(
+      serializedChecks.indexOf("cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings")
+    );
   });
 
   test("rebuilding the same tag with different bytes produces a different immutable URL", () => {

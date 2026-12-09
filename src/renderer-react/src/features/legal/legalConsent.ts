@@ -20,11 +20,13 @@ export function hasAcceptedLegalAgreement(value: unknown): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record);
-  return keys.length === 2
-    && keys.includes("version")
-    && keys.includes("acceptedAt")
-    && record.version === LEGAL_AGREEMENT_VERSION
-    && isCanonicalUtcTimestamp(record.acceptedAt);
+  return (
+    keys.length === 2 &&
+    keys.includes("version") &&
+    keys.includes("acceptedAt") &&
+    record.version === LEGAL_AGREEMENT_VERSION &&
+    isCanonicalUtcTimestamp(record.acceptedAt)
+  );
 }
 
 export function readLegalConsent(

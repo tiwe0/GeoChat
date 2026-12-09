@@ -48,7 +48,7 @@ describe("benchmark contract", () => {
     const projected = projectBenchmarkSuiteForModel(suite);
     const encoded = JSON.stringify(projected);
     for (const forbidden of ["answer", "analysis", "rawPayload", "correct", "oracle"]) {
-      expect(encoded).not.toContain(`\"${forbidden}\"`);
+      expect(encoded).not.toContain(`"${forbidden}"`);
     }
     expect(projected.cases[0]).toEqual({
       id: "circle-radius",
@@ -121,32 +121,60 @@ describe("benchmark contract", () => {
     expect(benchmarkSuiteHash(equivalent)).toBe(benchmarkSuiteHash(suite));
   });
 
-  test("ships a valid, fingerprinted core suite with at least twelve original smoke cases", async () => {
-    const coreSuite = JSON.parse(await readFile("benchmarks/core-v1/suite.json", "utf8")) as BenchmarkSuite;
-    const validation = validateBenchmarkSuite(coreSuite);
-    expect(validation.issues).toEqual([]);
-    expect(coreSuite.cases.length).toBeGreaterThanOrEqual(12);
-    expect(new Set(coreSuite.cases.map((entry) => entry.id)).size).toBe(coreSuite.cases.length);
-    expect(coreSuite.contentHash).toBe(benchmarkSuiteHash(coreSuite));
+  test("ships valid, fingerprinted core-v1 and core-v2 suites with semantic canvas assertions", async () => {
+    const coreV1 = JSON.parse(await readFile("benchmarks/core-v1/suite.json", "utf8")) as BenchmarkSuite;
+    const validationV1 = validateBenchmarkSuite(coreV1);
+    expect(validationV1.issues).toEqual([]);
+    expect(coreV1.cases.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(coreV1.cases.map((entry) => entry.id)).size).toBe(coreV1.cases.length);
+    expect(coreV1.contentHash).toBe(benchmarkSuiteHash(coreV1));
+    expect(coreV1.cases.every((entry) => (entry.oracle.canvasObjects?.length ?? 0) > 0)).toBe(true);
+
+    const coreV2 = JSON.parse(await readFile("benchmarks/core-v2/suite.json", "utf8")) as BenchmarkSuite;
+    const validationV2 = validateBenchmarkSuite(coreV2);
+    expect(validationV2.issues).toEqual([]);
+    expect(coreV2.cases.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(coreV2.cases.map((entry) => entry.id)).size).toBe(coreV2.cases.length);
+    expect(coreV2.contentHash).toBe(benchmarkSuiteHash(coreV2));
+    expect(coreV2.cases.every((entry) => (entry.oracle.canvasObjects?.length ?? 0) > 0)).toBe(true);
+    expect(coreV2.cases.some((entry) => entry.publicTask.difficulty === "medium")).toBe(true);
+    expect(coreV2.cases.some((entry) => entry.publicTask.difficulty === "hard")).toBe(true);
   });
 
-  test("accepts a correct fixture and rejects an incorrect fixture for every core case", async () => {
-    const coreSuite = JSON.parse(await readFile("benchmarks/core-v1/suite.json", "utf8")) as BenchmarkSuite;
-    for (const benchmarkCase of coreSuite.cases) {
-      const matcher = benchmarkCase.oracle.answer;
-      const correctAnswer = matcher.expected;
-      const wrongAnswer = matcher.kind === "numeric" ? matcher.expected + 1000 : `${matcher.expected}__wrong`;
-      const tools = benchmarkCase.oracle.requiredTools ?? [];
-      expect(evaluateBenchmarkCase(benchmarkCase, {
-        status: "complete",
-        answer: correctAnswer,
-        tools
-      }).outcome).toBe("passed");
-      expect(evaluateBenchmarkCase(benchmarkCase, {
-        status: "complete",
-        answer: wrongAnswer,
-        tools
-      }).outcome).toBe("failed");
+  test("accepts a correct fixture and rejects missing canvas objects or incorrect answers for every core case", async () => {
+    for (const suitePath of ["benchmarks/core-v1/suite.json", "benchmarks/core-v2/suite.json"]) {
+      const suite = JSON.parse(await readFile(suitePath, "utf8")) as BenchmarkSuite;
+      for (const benchmarkCase of suite.cases) {
+        const matcher = benchmarkCase.oracle.answer;
+        const correctAnswer = matcher.expected;
+        const wrongAnswer = matcher.kind === "numeric" ? matcher.expected + 1000 : `${matcher.expected}__wrong`;
+        const tools = benchmarkCase.oracle.requiredTools ?? [];
+        const canvasObjects = (benchmarkCase.oracle.canvasObjects ?? []).map((obj, index) => ({
+          type: obj.type ?? "point",
+          label: obj.label ?? `obj_${index}`,
+          ...(obj.definitionIncludes ? { definition: obj.definitionIncludes } : {})
+        }));
+        expect(evaluateBenchmarkCase(benchmarkCase, {
+          status: "complete",
+          answer: correctAnswer,
+          tools,
+          canvasObjects
+        }).outcome).toBe("passed");
+        expect(evaluateBenchmarkCase(benchmarkCase, {
+          status: "complete",
+          answer: wrongAnswer,
+          tools,
+          canvasObjects
+        }).outcome).toBe("failed");
+        if ((benchmarkCase.oracle.canvasObjects?.length ?? 0) > 0) {
+          expect(evaluateBenchmarkCase(benchmarkCase, {
+            status: "complete",
+            answer: correctAnswer,
+            tools,
+            canvasObjects: []
+          }).outcome).toBe("failed");
+        }
+      }
     }
   });
 });

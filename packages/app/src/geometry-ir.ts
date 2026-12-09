@@ -1,6 +1,15 @@
 export type GeometryTaskType = "construct" | "solve" | "explain" | "animate" | "verify";
 
-export type GeometryObjectKind = "point" | "line" | "segment" | "circle" | "conic" | "function" | "slider" | "intersection" | "label";
+export type GeometryObjectKind =
+  | "point"
+  | "line"
+  | "segment"
+  | "circle"
+  | "conic"
+  | "function"
+  | "slider"
+  | "intersection"
+  | "label";
 export type GeometryConicSubtype = "ellipse" | "parabola" | "hyperbola" | "circle";
 
 export type GeometryObjectSpec = {
@@ -26,7 +35,15 @@ export type ConstructionStep =
   | { id: string; kind: "create_point"; output: string; coordinates: [number, number]; label?: string }
   | { id: string; kind: "create_function_graph"; output: string; expression: string; label?: string }
   | { id: string; kind: "create_intersection"; output: string; left: string; right: string; label?: string }
-  | { id: string; kind: "create_ellipse_from_foci_and_point"; output: string; focusA: string; focusB: string; point: string; label?: string }
+  | {
+      id: string;
+      kind: "create_ellipse_from_foci_and_point";
+      output: string;
+      focusA: string;
+      focusB: string;
+      point: string;
+      label?: string;
+    }
   | { id: string; kind: "mark_parabola_vertex"; output: string; parabola: string; label?: string }
   | { id: string; kind: "set_caption"; object: string; caption: string };
 
@@ -65,13 +82,16 @@ export function isGeometryPlan(value: unknown): value is GeometryPlan {
   if (!Array.isArray(payload.objects) || !payload.objects.every(isGeometryObjectSpec)) return false;
   if (!Array.isArray(payload.constraints) || !payload.constraints.every(isGeometryConstraint)) return false;
   if (!Array.isArray(payload.steps) || !payload.steps.every(isConstructionStep)) return false;
-  if (!Array.isArray(payload.verificationTargets) || !payload.verificationTargets.every(isVerificationTarget)) return false;
+  if (!Array.isArray(payload.verificationTargets) || !payload.verificationTargets.every(isVerificationTarget))
+    return false;
   if (!Array.isArray(payload.explanationGoals) || !payload.explanationGoals.every(isNonEmptyString)) return false;
   const objectIds = new Set(payload.objects.map((object) => object.id));
   if (objectIds.size !== payload.objects.length) return false;
   if (!payload.steps.every((step) => constructionStepReferencesKnownObjects(step, objectIds))) return false;
-  if (!payload.constraints.every((constraint) => geometryConstraintReferencesKnownObjects(constraint, objectIds))) return false;
-  if (!payload.verificationTargets.every((target) => verificationTargetReferencesKnownObjects(target, objectIds))) return false;
+  if (!payload.constraints.every((constraint) => geometryConstraintReferencesKnownObjects(constraint, objectIds)))
+    return false;
+  if (!payload.verificationTargets.every((target) => verificationTargetReferencesKnownObjects(target, objectIds)))
+    return false;
   return true;
 }
 
@@ -80,7 +100,10 @@ function isGeometryTaskType(value: unknown): value is GeometryTaskType {
 }
 
 function isGeometryObjectKind(value: unknown): value is GeometryObjectKind {
-  return typeof value === "string" && ["point", "line", "segment", "circle", "conic", "function", "slider", "intersection", "label"].includes(value);
+  return (
+    typeof value === "string" &&
+    ["point", "line", "segment", "circle", "conic", "function", "slider", "intersection", "label"].includes(value)
+  );
 }
 
 function isGeometryConicSubtype(value: unknown): value is GeometryConicSubtype {
@@ -97,7 +120,8 @@ function isGeometryObjectSpec(value: unknown): value is GeometryObjectSpec {
     isOptionalNonEmptyString(payload.role) &&
     (payload.subtype === undefined || isGeometryConicSubtype(payload.subtype)) &&
     isOptionalNonEmptyString(payload.expression) &&
-    (payload.dependsOn === undefined || (Array.isArray(payload.dependsOn) && payload.dependsOn.every(isGeometryIdentifier)))
+    (payload.dependsOn === undefined ||
+      (Array.isArray(payload.dependsOn) && payload.dependsOn.every(isGeometryIdentifier)))
   );
 }
 
@@ -105,10 +129,17 @@ function isGeometryConstraint(value: unknown): value is GeometryConstraint {
   if (!value || typeof value !== "object") return false;
   const payload = value as Record<string, unknown>;
   if (payload.kind === "object_exists") return isGeometryIdentifier(payload.object);
-  if (payload.kind === "object_type") return isGeometryIdentifier(payload.object) && (isGeometryObjectKind(payload.expected) || isGeometryConicSubtype(payload.expected));
+  if (payload.kind === "object_type")
+    return (
+      isGeometryIdentifier(payload.object) &&
+      (isGeometryObjectKind(payload.expected) || isGeometryConicSubtype(payload.expected))
+    );
   if (payload.kind === "point_on") return isGeometryIdentifier(payload.point) && isGeometryIdentifier(payload.object);
   if (payload.kind === "focus") return isGeometryIdentifier(payload.object) && isGeometryIdentifier(payload.focus);
-  if (payload.kind === "intersects") return isGeometryIdentifier(payload.output) && isGeometryIdentifier(payload.left) && isGeometryIdentifier(payload.right);
+  if (payload.kind === "intersects")
+    return (
+      isGeometryIdentifier(payload.output) && isGeometryIdentifier(payload.left) && isGeometryIdentifier(payload.right)
+    );
   if (payload.kind === "vertex_of") return isGeometryIdentifier(payload.point) && isGeometryIdentifier(payload.object);
   return false;
 }
@@ -117,13 +148,40 @@ function isConstructionStep(value: unknown): value is ConstructionStep {
   if (!value || typeof value !== "object") return false;
   const payload = value as Record<string, unknown>;
   if (!isNonEmptyString(payload.id)) return false;
-  if (payload.kind === "create_point") return isGeometryIdentifier(payload.output) && isCoordinatePair(payload.coordinates) && isOptionalNonEmptyString(payload.label);
-  if (payload.kind === "create_function_graph") return isGeometryIdentifier(payload.output) && isNonEmptyString(payload.expression) && isOptionalNonEmptyString(payload.label);
-  if (payload.kind === "create_intersection") return isGeometryIdentifier(payload.output) && isGeometryIdentifier(payload.left) && isGeometryIdentifier(payload.right) && isOptionalNonEmptyString(payload.label);
+  if (payload.kind === "create_point")
+    return (
+      isGeometryIdentifier(payload.output) &&
+      isCoordinatePair(payload.coordinates) &&
+      isOptionalNonEmptyString(payload.label)
+    );
+  if (payload.kind === "create_function_graph")
+    return (
+      isGeometryIdentifier(payload.output) &&
+      isNonEmptyString(payload.expression) &&
+      isOptionalNonEmptyString(payload.label)
+    );
+  if (payload.kind === "create_intersection")
+    return (
+      isGeometryIdentifier(payload.output) &&
+      isGeometryIdentifier(payload.left) &&
+      isGeometryIdentifier(payload.right) &&
+      isOptionalNonEmptyString(payload.label)
+    );
   if (payload.kind === "create_ellipse_from_foci_and_point") {
-    return isGeometryIdentifier(payload.output) && isGeometryIdentifier(payload.focusA) && isGeometryIdentifier(payload.focusB) && isGeometryIdentifier(payload.point) && isOptionalNonEmptyString(payload.label);
+    return (
+      isGeometryIdentifier(payload.output) &&
+      isGeometryIdentifier(payload.focusA) &&
+      isGeometryIdentifier(payload.focusB) &&
+      isGeometryIdentifier(payload.point) &&
+      isOptionalNonEmptyString(payload.label)
+    );
   }
-  if (payload.kind === "mark_parabola_vertex") return isGeometryIdentifier(payload.output) && isGeometryIdentifier(payload.parabola) && isOptionalNonEmptyString(payload.label);
+  if (payload.kind === "mark_parabola_vertex")
+    return (
+      isGeometryIdentifier(payload.output) &&
+      isGeometryIdentifier(payload.parabola) &&
+      isOptionalNonEmptyString(payload.label)
+    );
   if (payload.kind === "set_caption") return isGeometryIdentifier(payload.object) && isNonEmptyString(payload.caption);
   return false;
 }
@@ -132,17 +190,37 @@ function isVerificationTarget(value: unknown): value is VerificationTarget {
   if (!value || typeof value !== "object") return false;
   const payload = value as Record<string, unknown>;
   if (payload.kind === "object_exists") return isGeometryIdentifier(payload.object);
-  if (payload.kind === "object_type") return isGeometryIdentifier(payload.object) && (isGeometryObjectKind(payload.expected) || isGeometryConicSubtype(payload.expected));
-  if (payload.kind === "point_on") return isGeometryIdentifier(payload.point) && isGeometryIdentifier(payload.object) && isOptionalNonNegativeNumber(payload.tolerance);
-  if (payload.kind === "dependency") return isGeometryIdentifier(payload.object) && Array.isArray(payload.dependsOn) && payload.dependsOn.every(isGeometryIdentifier);
-  if (payload.kind === "relation") return isNonEmptyString(payload.description) && Array.isArray(payload.objects) && payload.objects.every(isGeometryIdentifier);
+  if (payload.kind === "object_type")
+    return (
+      isGeometryIdentifier(payload.object) &&
+      (isGeometryObjectKind(payload.expected) || isGeometryConicSubtype(payload.expected))
+    );
+  if (payload.kind === "point_on")
+    return (
+      isGeometryIdentifier(payload.point) &&
+      isGeometryIdentifier(payload.object) &&
+      isOptionalNonNegativeNumber(payload.tolerance)
+    );
+  if (payload.kind === "dependency")
+    return (
+      isGeometryIdentifier(payload.object) &&
+      Array.isArray(payload.dependsOn) &&
+      payload.dependsOn.every(isGeometryIdentifier)
+    );
+  if (payload.kind === "relation")
+    return (
+      isNonEmptyString(payload.description) &&
+      Array.isArray(payload.objects) &&
+      payload.objects.every(isGeometryIdentifier)
+    );
   return false;
 }
 
 function constructionStepReferencesKnownObjects(step: ConstructionStep, objectIds: Set<string>) {
   if (!objectIds.has("output" in step ? step.output : step.object)) return false;
   if (step.kind === "create_intersection") return objectIds.has(step.left) && objectIds.has(step.right);
-  if (step.kind === "create_ellipse_from_foci_and_point") return objectIds.has(step.focusA) && objectIds.has(step.focusB) && objectIds.has(step.point);
+  if (step.kind === "create_ellipse_from_foci_and_point")
+    return objectIds.has(step.focusA) && objectIds.has(step.focusB) && objectIds.has(step.point);
   if (step.kind === "mark_parabola_vertex") return objectIds.has(step.parabola);
   return true;
 }
@@ -151,7 +229,8 @@ function geometryConstraintReferencesKnownObjects(constraint: GeometryConstraint
   if (constraint.kind === "object_exists" || constraint.kind === "object_type") return objectIds.has(constraint.object);
   if (constraint.kind === "point_on") return objectIds.has(constraint.point) && objectIds.has(constraint.object);
   if (constraint.kind === "focus") return objectIds.has(constraint.object) && objectIds.has(constraint.focus);
-  if (constraint.kind === "intersects") return objectIds.has(constraint.output) && objectIds.has(constraint.left) && objectIds.has(constraint.right);
+  if (constraint.kind === "intersects")
+    return objectIds.has(constraint.output) && objectIds.has(constraint.left) && objectIds.has(constraint.right);
   if (constraint.kind === "vertex_of") return objectIds.has(constraint.point) && objectIds.has(constraint.object);
   return false;
 }
@@ -159,7 +238,8 @@ function geometryConstraintReferencesKnownObjects(constraint: GeometryConstraint
 function verificationTargetReferencesKnownObjects(target: VerificationTarget, objectIds: Set<string>) {
   if (target.kind === "object_exists" || target.kind === "object_type") return objectIds.has(target.object);
   if (target.kind === "point_on") return objectIds.has(target.point) && objectIds.has(target.object);
-  if (target.kind === "dependency") return objectIds.has(target.object) && target.dependsOn.every((item) => objectIds.has(item));
+  if (target.kind === "dependency")
+    return objectIds.has(target.object) && target.dependsOn.every((item) => objectIds.has(item));
   if (target.kind === "relation") return target.objects.every((item) => objectIds.has(item));
   return false;
 }
@@ -169,7 +249,11 @@ export function isGeometryIdentifier(value: unknown): value is string {
 }
 
 function isCoordinatePair(value: unknown): value is [number, number] {
-  return Array.isArray(value) && value.length === 2 && value.every((item) => typeof item === "number" && Number.isFinite(item));
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((item) => typeof item === "number" && Number.isFinite(item))
+  );
 }
 
 function isNonEmptyString(value: unknown): value is string {

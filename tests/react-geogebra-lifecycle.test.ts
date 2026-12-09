@@ -154,11 +154,10 @@ class FakeBrowserWindow {
   }
 }
 
-class FakeAppletConstructor {
+class FakeAppletConstructor extends FakeApplet {
   constructor(_version: number, parameters: { appletOnLoad: AppletOnLoad }) {
-    const applet = new FakeApplet(parameters);
-    applets.push(applet);
-    return applet;
+    super(parameters);
+    applets.push(this);
   }
 }
 

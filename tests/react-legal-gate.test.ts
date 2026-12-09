@@ -28,7 +28,7 @@ function workspaceMounts() {
     mounts += 1;
     return createElement("div", null, "workspace");
   }
-  renderToStaticMarkup(createElement(LegalAgreementGate, { onExit: async () => {} }, createElement(Workspace)));
+  renderToStaticMarkup(createElement(LegalAgreementGate, { onExit: async () => {}, children: createElement(Workspace) }));
   return mounts;
 }
 
@@ -77,7 +77,7 @@ describe("legal workspace gate", () => {
     const main = source("../src/renderer-react/src/main.tsx");
     const settings = source("../src/renderer-react/src/features/desktop/settings/GeneralSettings.tsx");
     const gate = source("../src/renderer-react/src/features/legal/LegalAgreementGate.tsx");
-    expect(main).toMatch(/<LegalAgreementGate[^\n]*>\s*<App\s*\/>\s*<\/LegalAgreementGate>/);
+    expect(main).toMatch(/<LegalAgreementGate[\s\S]*?>\s*<App\s*\/>\s*<\/LegalAgreementGate>/);
     expect(settings).toContain('mode="review"');
     expect(settings).not.toContain("acceptLegalAgreement");
     expect(gate.indexOf("await acceptLegalAgreement()")).toBeLessThan(gate.indexOf("setConsent({ accepted: true"));

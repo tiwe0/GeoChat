@@ -11,15 +11,13 @@
  * This build brings its own provider keys, so `model-registry` is the source
  * of truth for what can be selected.
  */
-export type {
-  AgentRunImageAttachment
-} from "./attachments";
+export type { AgentRunImageAttachment } from "./attachments";
 export {
   isAgentRunImageAttachment,
   isOptionalAgentRunImageAttachments,
   MAX_AGENT_ATTACHMENT_BYTES,
   MAX_AGENT_ATTACHMENT_COUNT,
-  MAX_AGENT_ATTACHMENTS_TOTAL_BYTES
+  MAX_AGENT_ATTACHMENTS_TOTAL_BYTES,
 } from "./attachments";
 export type { ChatMessageMetadata, ChatTokenUsage } from "./chat";
 export type { AgentModelCapability, AgentModelDefinition } from "./model-registry";

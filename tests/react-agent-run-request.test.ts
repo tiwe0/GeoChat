@@ -151,7 +151,7 @@ describe("native agent run request boundary", () => {
       "desktop-token",
       [{ name: "diagram.png", mediaType: "image/png", dataUrl: "data:image/png;base64,aW1hZ2U=" }],
       "run-upload-1",
-      request as typeof fetch,
+      request as unknown as typeof fetch,
       () => undefined,
     );
 
@@ -178,7 +178,7 @@ describe("native agent run request boundary", () => {
     const logs: string[] = [];
     const originalWarn = console.warn;
     console.warn = (...values) => logs.push(values.map(String).join(" "));
-    let uploaded;
+    let uploaded: Awaited<ReturnType<typeof uploadImageAttachments>>;
     try {
       uploaded = await uploadImageAttachments(
         "http://127.0.0.1:17369",
@@ -187,7 +187,7 @@ describe("native agent run request boundary", () => {
         "run-upload-failure",
         (async () => {
           throw new TypeError(`network unavailable for ${attachment.name} ${attachment.dataUrl}`);
-        }) as typeof fetch,
+        }) as unknown as typeof fetch,
         () => undefined,
       );
     } finally {

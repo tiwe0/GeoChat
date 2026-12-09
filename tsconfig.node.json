@@ -20,8 +20,7 @@
     "vite.react.config.ts",
     "src/shared/**/*.ts",
     "backend/**/*.ts",
-    "tools/**/*.ts",
-    "drizzle.config.ts"
+    "tools/**/*.ts"
   ],
   "exclude": [
     "src/shared/desktop/**"

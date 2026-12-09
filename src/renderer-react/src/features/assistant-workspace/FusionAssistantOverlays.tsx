@@ -4,13 +4,8 @@ import type { BlackboardEntry } from "@geochat-ai/app/blackboard";
 import { useTranslation } from "react-i18next";
 import { BlackboardPanel } from "../../components/BlackboardDrawer";
 import { ConversationHistoryContent, type ConversationSummary } from "../../components/ConversationDrawer";
-import { ProblemBankSidecar } from "../../components/ProblemBankSidecar";
-import {
-  FusionOnboardingTour,
-  FusionTranscript,
-  FusionViewportCard,
-  type FusionPanelId,
-} from "../fusion-mode";
+import { ProblemBankSidecar, type ProblemHandoffPayload } from "../../components/ProblemBankSidecar";
+import { FusionOnboardingTour, FusionTranscript, FusionViewportCard, type FusionPanelId } from "../fusion-mode";
 
 export function FusionAssistantOverlays(props: {
   activePanel: FusionPanelId | null;
@@ -34,6 +29,7 @@ export function FusionAssistantOverlays(props: {
   };
   onClose: (options?: { restoreFocus?: boolean }) => void;
   onUseProblem: (problem: string) => void;
+  onHandoffProblem?: (payload: ProblemHandoffPayload) => void;
   settings: ReactNode;
   onboardingReady: boolean;
   onCompleteOnboarding: () => void;
@@ -45,7 +41,13 @@ export function FusionAssistantOverlays(props: {
     <>
       <AnimatePresence initial={false}>
         {panel === "history" && (
-          <FusionViewportCard key="fusion-history" panelId="history" title={t("history.title")} closeLabel={t("history.close")} onClose={props.onClose}>
+          <FusionViewportCard
+            key="fusion-history"
+            panelId="history"
+            title={t("history.title")}
+            closeLabel={t("history.close")}
+            onClose={props.onClose}
+          >
             <ConversationHistoryContent
               interactionDisabled={props.isStreaming}
               loading={props.conversationHistory.loading}
@@ -62,7 +64,15 @@ export function FusionAssistantOverlays(props: {
           </FusionViewportCard>
         )}
         {panel === "blackboard" && (
-          <FusionViewportCard key="fusion-blackboard" panelId="blackboard" title={t("blackboard.title")} closeLabel={t("blackboard.close")} onClose={props.onClose} hideHeader className="geochat-blackboard geochat-blackboard--fusion">
+          <FusionViewportCard
+            key="fusion-blackboard"
+            panelId="blackboard"
+            title={t("blackboard.title")}
+            closeLabel={t("blackboard.close")}
+            onClose={props.onClose}
+            hideHeader
+            className="geochat-blackboard geochat-blackboard--fusion"
+          >
             <BlackboardPanel
               conversationId={props.currentConversationId}
               loading={props.blackboard.loading}
@@ -74,17 +84,40 @@ export function FusionAssistantOverlays(props: {
           </FusionViewportCard>
         )}
         {panel === "transcript" && (
-          <FusionViewportCard key="fusion-transcript" panelId="transcript" title={props.panelTitle} closeLabel={t("history.close")} onClose={props.onClose}>
+          <FusionViewportCard
+            key="fusion-transcript"
+            panelId="transcript"
+            title={props.panelTitle}
+            closeLabel={t("history.close")}
+            onClose={props.onClose}
+          >
             <FusionTranscript emptyLabel={t("history.empty")} ariaLabel={t("fusion.transcript")} />
           </FusionViewportCard>
         )}
         {panel === "problem-bank" && (
-          <FusionViewportCard key="fusion-problem-bank" panelId="problem-bank" title={t("problemBank.title")} closeLabel={t("problemBank.close")} onClose={props.onClose} hideHeader>
-            <ProblemBankSidecar onClose={props.onClose} onUseProblem={props.onUseProblem} />
+          <FusionViewportCard
+            key="fusion-problem-bank"
+            panelId="problem-bank"
+            title={t("problemBank.title")}
+            closeLabel={t("problemBank.close")}
+            onClose={props.onClose}
+            hideHeader
+          >
+            <ProblemBankSidecar
+              onClose={props.onClose}
+              onUseProblem={props.onUseProblem}
+              onHandoffProblem={props.onHandoffProblem}
+            />
           </FusionViewportCard>
         )}
         {panel === "settings" && (
-          <FusionViewportCard key="fusion-settings" panelId="settings" title={t("settings.title")} closeLabel={t("settings.back")} onClose={props.onClose}>
+          <FusionViewportCard
+            key="fusion-settings"
+            panelId="settings"
+            title={t("settings.title")}
+            closeLabel={t("settings.back")}
+            onClose={props.onClose}
+          >
             {props.settings}
           </FusionViewportCard>
         )}

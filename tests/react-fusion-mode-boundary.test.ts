@@ -60,7 +60,7 @@ describe("fusion-mode module boundary", () => {
     const styles = readFileSync(join(import.meta.dir, "../src/renderer-react/src/styles.css"), "utf8");
     expect(styles).toContain("@keyframes interaction-mode-circle-reveal");
     expect(styles).toContain("html.interaction-mode-view-transition::view-transition-new(root)");
-    expect(styles).toContain("clip-path: circle(var(--interaction-transition-radius)");
+    expect(styles).toMatch(/clip-path:\s*circle\(\s*var\(--interaction-transition-radius\)/);
     expect(styles).toContain("interaction-mode-circle-reveal 900ms");
   });
 
@@ -79,7 +79,7 @@ describe("fusion-mode module boundary", () => {
     expect(toolbar).toContain('placement="left"');
     expect(tour).not.toContain('placement: "bottom-end"');
     expect(viewportCard).toContain("...FUSION_PANEL_FRAME_SX");
-    expect(overlays).toContain('<FusionViewportCard key="fusion-history" panelId="history"');
+    expect(overlays.replace(/\s+/g, " ")).toContain('<FusionViewportCard key="fusion-history" panelId="history"');
     expect(overlays).not.toContain("<ConversationDrawer");
   });
 
@@ -235,15 +235,14 @@ describe("fusion-mode module boundary", () => {
     }
   });
 
-  test("keeps keyboard focus inside viewport cards without trapping portaled menus", () => {
+  test("keeps non-modal viewport cards free of focus traps while restoring trigger focus on close", () => {
     const viewportCard = readFileSync(join(moduleRoot, "FusionViewportCard.tsx"), "utf8");
-    expect(viewportCard).toContain('FocusTrap from "@mui/material/Unstable_TrapFocus"');
-    expect(viewportCard).toContain("<FocusTrap open={isPresent} disableRestoreFocus isEnabled={isViewportFocusTrapEnabled}>");
-    expect(viewportCard).toContain("!document.querySelector('[role=\"menu\"], [role=\"listbox\"]')");
+    expect(viewportCard).not.toContain("FocusTrap");
+    expect(viewportCard).not.toContain("keepViewportTabFocusInside");
+    expect(viewportCard).toContain('aria-modal="false"');
     expect(viewportCard).toContain("tabIndex={-1}");
-    expect(viewportCard).toContain("keepViewportTabFocusInside(event)");
-    expect(viewportCard).toContain("event.target instanceof HTMLElement");
-    expect(viewportCard).toContain("last.focus({ preventScroll: true })");
+    expect(viewportCard).toContain("event.defaultPrevented");
+    expect(viewportCard).toContain('document.querySelector(\'[role="menu"], [role="listbox"]\')');
     expect(fusionPanelState).toContain("restoreTrigger");
     expect(fusionPanelState).toContain("focusRestoreTimerRef.current = globalThis.setTimeout");
     expect(fusionPanelState).toContain("input.reduceMotion ? 0 : 400");

@@ -23,19 +23,26 @@ export function normalizeConstructionRecipeInputs(input: {
   const parsedInputs = parseConstructionRecipeInputs(input.recipeId, input.sourceText ?? "");
   const inputs = {
     ...parsedInputs,
-    ...explicitInputs
+    ...explicitInputs,
   };
-  const extractedFields = Object.keys(parsedInputs).filter((field) => !(field in explicitInputs) && inputs[field] !== undefined);
-  const missingRequiredInputs = recipe.inputSpecs.filter((spec) => spec.required && inputs[spec.name] === undefined).map((spec) => spec.name);
+  const extractedFields = Object.keys(parsedInputs).filter(
+    (field) => !(field in explicitInputs) && inputs[field] !== undefined,
+  );
+  const missingRequiredInputs = recipe.inputSpecs
+    .filter((spec) => spec.required && inputs[spec.name] === undefined)
+    .map((spec) => spec.name);
   return {
     recipeId: input.recipeId,
     inputs,
     extractedFields,
-    missingRequiredInputs
+    missingRequiredInputs,
   };
 }
 
-export function parseConstructionRecipeInputs(recipeId: ConstructionRecipeId, sourceText: string): Record<string, unknown> {
+export function parseConstructionRecipeInputs(
+  recipeId: ConstructionRecipeId,
+  sourceText: string,
+): Record<string, unknown> {
   if (!sourceText.trim()) return {};
   if (recipeId === "function.parabola.vertex") {
     const expression = firstFunctionExpression(sourceText);
@@ -46,7 +53,7 @@ export function parseConstructionRecipeInputs(recipeId: ConstructionRecipeId, so
     if (expressions.length >= 2) {
       return {
         leftExpression: expressions[0],
-        rightExpression: expressions[1]
+        rightExpression: expressions[1],
       };
     }
     return {};
@@ -57,7 +64,7 @@ export function parseConstructionRecipeInputs(recipeId: ConstructionRecipeId, so
       return {
         focusA: points[0],
         focusB: points[1],
-        point: points[2]
+        point: points[2],
       };
     }
     return {};
@@ -67,7 +74,9 @@ export function parseConstructionRecipeInputs(recipeId: ConstructionRecipeId, so
 
 function cleanInputRecord(value: Record<string, unknown> | null | undefined) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== ""));
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== ""),
+  );
 }
 
 function firstFunctionExpression(sourceText: string) {
@@ -78,7 +87,7 @@ function functionExpressions(sourceText: string) {
   const expressions: string[] = [];
   const patterns = [
     /(?:y|[a-zA-Z]\s*\(\s*x\s*\))\s*=\s*(.+?)(?=(?:\s*(?:和|与|及)\s*(?:y|[a-zA-Z]\s*\(\s*x\s*\))\s*=)|[,，。；;\n]|$)/g,
-    /(?:函数|曲线)\s*([^,，。；;\n]*?x[^,，。；;\n]*)/g
+    /(?:函数|曲线)\s*([^,，。；;\n]*?x[^,，。；;\n]*)/g,
   ];
   for (const pattern of patterns) {
     for (const match of sourceText.matchAll(pattern)) {
@@ -93,7 +102,7 @@ function coordinatePairs(sourceText: string): Array<[number, number]> {
   const points: Array<[number, number]> = [];
   const patterns = [
     /\(\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*\)/g,
-    /（\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*）/g
+    /（\s*([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)\s*）/g,
   ];
   for (const pattern of patterns) {
     for (const match of sourceText.matchAll(pattern)) {

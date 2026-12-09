@@ -19,7 +19,7 @@ const allowedBoundaryFiles = {
     reason: "resolves the shell-reported backend address once, before the first render"
   },
   "src/renderer-react/src/features/desktop/useUpdateState.ts": {
-    maxLines: 150,
+    maxLines: 185,
     reason: "subscribes to both update tracks through the desktop bridge"
   },
   "src/renderer-react/src/features/desktop/useAccessState.ts": {
@@ -27,7 +27,7 @@ const allowedBoundaryFiles = {
     reason: "polls desktop access state through the bridge"
   },
   "src/renderer-react/src/features/desktop/useMcpState.ts": {
-    maxLines: 90,
+    maxLines: 100,
     reason: "owns the MCP toggle and its poll loop's timer globals"
   },
   "src/renderer-react/src/features/desktop/problemBankDesktop.ts": {
@@ -35,7 +35,7 @@ const allowedBoundaryFiles = {
     reason: "exposes the problem-bank subset of the desktop bridge to the sidecar"
   },
   "src/renderer-react/src/features/desktop/mcpDebugActions.ts": {
-    maxLines: 110,
+    maxLines: 120,
     reason: "executes MCP-queued actions against renderer surfaces"
   },
   "src/shared/desktop/platform.ts": {

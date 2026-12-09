@@ -165,13 +165,47 @@ pub(crate) fn is_shell_version_compatible(
         }
     }
     if let Some(maximum) = manifest.max_shell_version.as_ref() {
-        if maximum.ends_with(".x") {
-            return shell_version.starts_with(&format!("{}.", maximum.trim_end_matches(".x")));
-        }
-        if compare_versions(shell_version, maximum) > 0 {
+        let normalized_max = normalize_version_tag(maximum);
+        if let Some(prefix) = normalized_max
+            .strip_suffix(".x")
+            .or_else(|| normalized_max.strip_suffix(".X"))
+        {
+            if !version_within_wildcard_maximum(shell_version, prefix) {
+                return false;
+            }
+        } else if compare_versions(shell_version, maximum) > 0 {
             return false;
         }
     }
+    true
+}
+
+fn version_within_wildcard_maximum(shell_version: &str, max_prefix: &str) -> bool {
+    let prefix = max_prefix.trim();
+    if prefix.is_empty() {
+        return false;
+    }
+    let Some(max_parts) = prefix
+        .split('.')
+        .map(|part| part.parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()
+    else {
+        return false;
+    };
+    let shell_parts = normalize_version_tag(shell_version)
+        .split('.')
+        .map(|part| part.parse::<u64>().unwrap_or(0))
+        .collect::<Vec<_>>();
+    for (index, max_part) in max_parts.iter().enumerate() {
+        let shell_part = *shell_parts.get(index).unwrap_or(&0);
+        if shell_part < *max_part {
+            return true;
+        }
+        if shell_part > *max_part {
+            return false;
+        }
+    }
+    // All prefix components matched; trailing `.x` allows any patch/sub-version.
     true
 }
 
@@ -421,4 +455,56 @@ fn normalize_version_tag(version: &str) -> &str {
         }
     }
     trimmed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manifest_with_range(min: Option<&str>, max: Option<&str>) -> AppBundleManifest {
+        AppBundleManifest {
+            kind: "geochat-app-bundle".to_string(),
+            bundle_version: "0.7.1".to_string(),
+            shell_version: "0.7.0".to_string(),
+            min_shell_version: min.map(str::to_string),
+            max_shell_version: max.map(str::to_string),
+            requires_shell_update: None,
+            assets: Vec::new(),
+            backend: AppBundleEntry {
+                entry: "backend/backend.bundle.js".to_string(),
+            },
+            renderer: AppBundleEntry {
+                entry: "renderer/index.html".to_string(),
+            },
+        }
+    }
+
+    #[test]
+    fn wildcard_max_shell_version_accepts_lower_minor_within_range() {
+        let manifest = manifest_with_range(Some("0.5.0"), Some("0.7.x"));
+        assert!(!is_shell_version_compatible(&manifest, "0.4.9"));
+        assert!(is_shell_version_compatible(&manifest, "0.5.0"));
+        assert!(is_shell_version_compatible(&manifest, "0.6.0"));
+        assert!(is_shell_version_compatible(&manifest, "0.6.9"));
+        assert!(is_shell_version_compatible(&manifest, "0.7.0"));
+        assert!(is_shell_version_compatible(&manifest, "0.7.99"));
+        assert!(!is_shell_version_compatible(&manifest, "0.8.0"));
+        assert!(!is_shell_version_compatible(&manifest, "1.0.0"));
+    }
+
+    #[test]
+    fn wildcard_max_shell_version_normalizes_v_prefixes_and_rejects_malformed() {
+        let manifest = manifest_with_range(Some("v0.5.0"), Some("v0.7.x"));
+        assert!(is_shell_version_compatible(&manifest, "v0.6.2"));
+        assert!(is_shell_version_compatible(&manifest, "0.7.4"));
+        assert!(!is_shell_version_compatible(&manifest, "v0.8.0"));
+
+        let max_only = manifest_with_range(None, Some("0.7.X"));
+        assert!(is_shell_version_compatible(&max_only, "0.6.0"));
+        assert!(is_shell_version_compatible(&max_only, "0.7.12"));
+        assert!(!is_shell_version_compatible(&max_only, "0.8.0"));
+
+        let malformed = manifest_with_range(None, Some(".x"));
+        assert!(!is_shell_version_compatible(&malformed, "0.7.0"));
+    }
 }

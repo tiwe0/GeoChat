@@ -18,11 +18,13 @@ export function isSupportedAgentFile(file: Pick<File, "type">) {
 }
 
 export function areSupportedAgentAttachments(files: FileUIPart[]) {
-  return isOptionalAgentRunImageAttachments(files.map((file) => ({
-    name: file.filename ?? "image",
-    mediaType: file.mediaType,
-    dataUrl: file.url,
-  })));
+  return isOptionalAgentRunImageAttachments(
+    files.map((file) => ({
+      name: file.filename ?? "image",
+      mediaType: file.mediaType,
+      dataUrl: file.url,
+    })),
+  );
 }
 
 export function validateAgentFiles(

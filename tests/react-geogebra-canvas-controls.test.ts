@@ -73,7 +73,7 @@ describe("GeoGebra canvas controls bridge", () => {
 
     mode = 2;
     expect(registered).not.toBeNull();
-    const oldListener = registered as (event: unknown) => void;
+    const oldListener = registered as unknown as (event: unknown) => void;
     oldListener(["setMode", "2"]);
     expect(controller.canvasControls.getSnapshot().mode).toBe(2);
 
@@ -135,8 +135,8 @@ describe("GeoGebra canvas controls bridge", () => {
       getGraphicsOptions: () => JSON.stringify({ axes: { x: { visible: true }, y: { visible: false } } }),
       setAxesVisible: () => undefined,
     }));
-    expect(mixedAxesController.canvasControls.getSnapshot().axesVisible).toBeNull();
-    expect(mixedAxesController.canvasControls.getSnapshot().supportedActions).not.toContain("toggleAxes");
+    expect(mixedAxesController.canvasControls.getSnapshot().axesVisible).toBe(true);
+    expect(mixedAxesController.canvasControls.getSnapshot().supportedActions).toContain("toggleAxes");
   });
 
   test("maps view actions to documented perspective codes and restores shell chrome", async () => {

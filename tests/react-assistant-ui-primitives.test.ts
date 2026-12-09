@@ -48,7 +48,7 @@ describe("assistant-ui shared primitives", () => {
     expect(source).toContain("GEOCHAT_DISPLAY_TOOL_NAMES.map");
     expect(source).toContain("[`tool-call:${name}`, [] as const]");
     expect(source).toContain("return showDisplayTools ? <GeoChatDisplayToolPart {...part} /> : <></>");
-    expect(source).toContain("<AssistantProcessGroup indices={part.indices} status={part.status}>{children}</AssistantProcessGroup>");
+    expect(source.replace(/\s+/g, " ")).toMatch(/<AssistantProcessGroup indices=\{part\.indices\} status=\{part\.status\}>\s*\{children\}\s*<\/AssistantProcessGroup>/);
   });
 
   test("provides the shared thread with injectable styling and message filtering", () => {

@@ -56,7 +56,7 @@ describe("assistant workspace boundaries", () => {
   test("uses the shared non-modal viewport card for fusion history", () => {
     const history = readFileSync(join(rendererRoot, "components/ConversationDrawer.tsx"), "utf8");
     const overlays = readFileSync(join(workspaceRoot, "FusionAssistantOverlays.tsx"), "utf8");
-    expect(overlays).toContain('<FusionViewportCard key="fusion-history" panelId="history"');
+    expect(overlays.replace(/\s+/g, " ")).toContain('<FusionViewportCard key="fusion-history" panelId="history"');
     expect(overlays).toContain("<ConversationHistoryContent");
     expect(overlays).not.toContain("<ConversationDrawer");
     expect(history).not.toContain("viewport");

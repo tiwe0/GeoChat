@@ -3,7 +3,7 @@ import { collectGeoGebraCommandUsageStats } from "@geochat-ai/app/geometry";
 import {
   agentRunConversationVisibleInScope,
   filterAgentErrorEventsForScope,
-  filterAgentRunsForScope
+  filterAgentRunsForScope,
 } from "../agent-run-scope";
 import type { BackendHttpContext } from "../context";
 import { agentRunCancelPath } from "../paths";
@@ -17,7 +17,7 @@ export async function handleAgentRunObservabilityRoute(
   request: Request,
   url: URL,
   context: BackendHttpContext,
-  authenticatedDataScope: DataScopeResolver
+  authenticatedDataScope: DataScopeResolver,
 ) {
   const agentRunRepository = context.repositories.agentRuns;
 
@@ -27,7 +27,10 @@ export async function handleAgentRunObservabilityRoute(
     if ("response" in dataScope) return dataScope.response;
     const clientSessionId = resolveClientSessionId(request);
     if (!clientSessionId) {
-      return json({ error: "invalid_client_session", message: "A valid client installation id is required." }, { status: 400 });
+      return json(
+        { error: "invalid_client_session", message: "A valid client installation id is required." },
+        { status: 400 },
+      );
     }
     const recoveryCancellation = url.searchParams.get("source") === "recovery";
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -35,14 +38,20 @@ export async function handleAgentRunObservabilityRoute(
       if (
         !run ||
         run.clientSessionId !== clientSessionId ||
-        !await agentRunConversationVisibleInScope(run, dataScope.scope, context)
+        !(await agentRunConversationVisibleInScope(run, dataScope.scope, context))
       ) {
         return json({ error: "not_found", message: "Agent run was not found." }, { status: 404 });
       }
       if (recoveryCancellation && nativeRunLeaseIsActive(run)) {
-        return json({ error: "agent_run_active", message: "Agent run has an active continuation lease." }, { status: 409 });
+        return json(
+          { error: "agent_run_active", message: "Agent run has an active continuation lease." },
+          { status: 409 },
+        );
       }
-      if (run.status !== "running") return json({ run });
+      if (run.status !== "running") {
+        context.activeRuns.abort(cancelRunId);
+        return json({ run });
+      }
 
       const hasFinished = run.tools.some((tool) => tool.toolName === "setFinished" && tool.status === "succeeded");
       const cancelled = finishAgentRunLedger(
@@ -52,7 +61,9 @@ export async function handleAgentRunObservabilityRoute(
           : { status: "cancelled", error: "Stopped by user." },
       );
       try {
-        return json({ run: await agentRunRepository.compareAndSwapLedger(cancelled, run.revision) });
+        const updated = await agentRunRepository.compareAndSwapLedger(cancelled, run.revision);
+        context.activeRuns.abort(cancelRunId);
+        return json({ run: updated });
       } catch (error) {
         if (!(error instanceof AgentRunLedgerConflictError)) throw error;
       }
@@ -68,7 +79,10 @@ export async function handleAgentRunObservabilityRoute(
     if ("response" in dataScope) return dataScope.response;
     const clientSessionId = resolveClientSessionId(request);
     if (!clientSessionId) {
-      return json({ error: "invalid_client_session", message: "A valid client installation id is required." }, { status: 400 });
+      return json(
+        { error: "invalid_client_session", message: "A valid client installation id is required." },
+        { status: 400 },
+      );
     }
     const now = new Date();
     const ownedRuns = await agentRunRepository.listRunningLedgersForClient(clientSessionId);
@@ -83,7 +97,7 @@ export async function handleAgentRunObservabilityRoute(
     const scopedRuns = await filterAgentRunsForScope(runs, dataScope.scope, context);
     return json({
       runs: scopedRuns,
-      reviews: Object.fromEntries(scopedRuns.map((run) => [run.runId, reviewAgentRunLedger(run)]))
+      reviews: Object.fromEntries(scopedRuns.map((run) => [run.runId, reviewAgentRunLedger(run)])),
     });
   }
 
@@ -93,7 +107,7 @@ export async function handleAgentRunObservabilityRoute(
     const limit = Math.min(5000, Math.max(1, Number(url.searchParams.get("limit") ?? 500) || 500));
     const runs = await agentRunRepository.listLedgers(limit);
     return json({
-      stats: collectGeoGebraCommandUsageStats(await filterAgentRunsForScope(runs, dataScope.scope, context))
+      stats: collectGeoGebraCommandUsageStats(await filterAgentRunsForScope(runs, dataScope.scope, context)),
     });
   }
 
@@ -105,7 +119,7 @@ export async function handleAgentRunObservabilityRoute(
     const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") ?? 100) || 100));
     const rows = await agentRunRepository.listErrorEvents({ runId, conversationId, limit });
     return json({
-      events: await filterAgentErrorEventsForScope(rows, dataScope.scope, context)
+      events: await filterAgentErrorEventsForScope(rows, dataScope.scope, context),
     });
   }
 

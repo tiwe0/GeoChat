@@ -9,7 +9,7 @@ export function createGeoChatDesktopDebugServer(options: { actions?: DesktopDebu
   const actions = options.actions ?? createDesktopDebugActionQueue();
   const server = new McpServer({
     name: "geochat-desktop-debug-mcp",
-    version: "0.1.0"
+    version: "0.1.0",
   });
 
   registerDesktopDebugTools(server, { config, actions });

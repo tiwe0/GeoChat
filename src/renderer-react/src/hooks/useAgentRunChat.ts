@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import {
-  DefaultChatTransport,
-  getToolName,
-  isToolUIPart,
-  type FileUIPart,
-  type UIMessage,
-} from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import {
   isFunctionCallRendererExecutable,
   isFunctionCallToolName,
+  requiresFunctionCallApproval,
 } from "@geochat-ai/app/functioncalls";
 import type { ChatMessageMetadata } from "@geochat-ai/app/contracts";
 import type { BackendRuntimeSnapshot } from "@geochat-ai/app/desktop-contracts";
@@ -74,6 +69,13 @@ type NativeRunRequestContext = {
   thinkingEffort: AgentRunThinkingEffort | null;
 };
 
+export type PendingToolApproval = {
+  toolCallId: string;
+  approvalId: string;
+  toolName: string;
+  input: unknown;
+};
+
 export type AddToolOutput = (input: {
   tool: string;
   toolCallId: string;
@@ -96,7 +98,14 @@ export function useAgentRunChat(input: {
   locale: "zh-CN" | "en-US";
   onFinish?: () => void;
   onRendererToolSettled?: (toolName: string) => void;
-  onRestore?: (run: { conversationId: string; modelProvider: string; modelId: string; prompt: string; thinking: boolean; thinkingEffort: AgentRunThinkingEffort | null }) => void;
+  onRestore?: (run: {
+    conversationId: string;
+    modelProvider: string;
+    modelId: string;
+    prompt: string;
+    thinking: boolean;
+    thinkingEffort: AgentRunThinkingEffort | null;
+  }) => void;
   getThinking: () => boolean;
   getThinkingEffort: () => AgentRunThinkingEffort;
 }) {
@@ -230,6 +239,7 @@ export function useAgentRunChat(input: {
         rendererTool,
       });
       if (!active || toolCall.dynamic || !knownTool || !rendererTool) return;
+      if (requiresFunctionCallApproval(toolName)) return;
       const runId = active.runId;
       const generation = runGenerationRef.current;
       const isCurrentRun = () => activeRunRef.current?.runId === runId && runGenerationRef.current === generation;
@@ -237,18 +247,26 @@ export function useAgentRunChat(input: {
         const result = await executeRendererTool(inputRef.current.geogebraRuntime, toolName, toolCall.input);
         if (!isCurrentRun()) return;
         if (result.ok) {
-          queueToolOutput(addToolOutputRef.current, {
-            tool: toolName,
-            toolCallId: toolCall.toolCallId,
-            output: result,
-          }, isCurrentRun);
+          queueToolOutput(
+            addToolOutputRef.current,
+            {
+              tool: toolName,
+              toolCallId: toolCall.toolCallId,
+              output: result,
+            },
+            isCurrentRun,
+          );
         } else {
-          queueToolOutput(addToolOutputRef.current, {
-            tool: toolName,
-            toolCallId: toolCall.toolCallId,
-            state: "output-error",
-            errorText: result.error ?? "Renderer tool failed.",
-          }, isCurrentRun);
+          queueToolOutput(
+            addToolOutputRef.current,
+            {
+              tool: toolName,
+              toolCallId: toolCall.toolCallId,
+              state: "output-error",
+              errorText: result.error ?? "Renderer tool failed.",
+            },
+            isCurrentRun,
+          );
         }
       } catch (error) {
         logger.error("renderer_tool_failed", "AGENT_RENDERER_TOOL_FAILED", {
@@ -258,12 +276,16 @@ export function useAgentRunChat(input: {
           toolName,
           toolCallId: toolCall.toolCallId,
         });
-        queueToolOutput(addToolOutputRef.current, {
-          tool: toolName,
-          toolCallId: toolCall.toolCallId,
-          state: "output-error",
-          errorText: error instanceof Error ? error.message : "Renderer tool failed.",
-        }, isCurrentRun);
+        queueToolOutput(
+          addToolOutputRef.current,
+          {
+            tool: toolName,
+            toolCallId: toolCall.toolCallId,
+            state: "output-error",
+            errorText: error instanceof Error ? error.message : "Renderer tool failed.",
+          },
+          isCurrentRun,
+        );
       } finally {
         if (isCurrentRun()) inputRef.current.onRendererToolSettled?.(toolName);
       }
@@ -271,7 +293,8 @@ export function useAgentRunChat(input: {
     onFinish: ({ message, finishReason, isAbort, isDisconnect, isError }) => {
       if (isDisconnect) {
         const disconnectedRun = activeRunRef.current;
-        if (disconnectedRun && scheduleNetworkRetry(disconnectedRun, new TypeError("Network stream disconnected."))) return;
+        if (disconnectedRun && scheduleNetworkRetry(disconnectedRun, new TypeError("Network stream disconnected.")))
+          return;
       }
       // onError owns error classification and retry. Clearing the run here
       // would turn a recoverable transport failure into a user cancellation.
@@ -379,11 +402,13 @@ export function useAgentRunChat(input: {
     clearNetworkRetry();
 
     userStopInProgressRef.current = true;
-    void Promise.resolve(stopChatRef.current()).catch((error) => {
-      logger.warn("backend_loss_stop_failed", "AGENT_BACKEND_LOSS_STOP_FAILED", { error });
-    }).finally(() => {
-      userStopInProgressRef.current = false;
-    });
+    void Promise.resolve(stopChatRef.current())
+      .catch((error) => {
+        logger.warn("backend_loss_stop_failed", "AGENT_BACKEND_LOSS_STOP_FAILED", { error });
+      })
+      .finally(() => {
+        userStopInProgressRef.current = false;
+      });
     if (interruptedRun) {
       logger.warn("backend_loss_run_interrupted", "AGENT_BACKEND_LOSS_RUN_INTERRUPTED", {
         runId: interruptedRun.runId,
@@ -399,13 +424,16 @@ export function useAgentRunChat(input: {
     if (!api) return;
     let disposed = false;
     const listener = backendRuntimeListenerRef.current;
-    void listener.start((handler) => api.onBackendRuntimeState(handler)).then(async () => {
-      if (disposed) return;
-      const current = await api.getRuntimeInfo();
-      if (!disposed && current.backendRuntime) listener.notify(current.backendRuntime);
-    }).catch((error) => {
-      logger.warn("backend_runtime_listener_failed", "AGENT_BACKEND_RUNTIME_LISTENER_FAILED", { error });
-    });
+    void listener
+      .start((handler) => api.onBackendRuntimeState(handler))
+      .then(async () => {
+        if (disposed) return;
+        const current = await api.getRuntimeInfo();
+        if (!disposed && current.backendRuntime) listener.notify(current.backendRuntime);
+      })
+      .catch((error) => {
+        logger.warn("backend_runtime_listener_failed", "AGENT_BACKEND_RUNTIME_LISTENER_FAILED", { error });
+      });
     return () => {
       disposed = true;
       listener.stop();
@@ -421,119 +449,120 @@ export function useAgentRunChat(input: {
     };
   }, []);
 
-  const sendMessage = useCallback(async (message: SendMessageInput, options?: SendMessageOptions) => {
-    if (backendRuntimeUnavailable(backendRuntimeRef.current)) {
-      throw new Error(backendRuntimeRef.current?.error ?? "The desktop backend is unavailable.");
-    }
-    const submissionOwner = submissionLeaseRef.current.tryAcquire();
-    if (!submissionOwner) return;
-    const conversationId = options?.body?.conversationId;
-    try {
-      if (!conversationId) throw new Error("A conversation id is required for an agent run.");
-      const current = inputRef.current;
-      const draft = prepareNativeRunSubmission(message, current);
-      if (!draft) return;
-      const { files, localAttachments, prompt: currentPrompt, snapshot, text } = draft;
-      const submissionGeneration = runGenerationRef.current;
-
-      await recoveryPromiseRef.current;
-      if (runGenerationRef.current !== submissionGeneration) {
-        throw new AgentRunSubmissionError(
-          new Error(
-            backendRuntimeRef.current?.error
-              ?? "The agent run submission was interrupted by a backend lifecycle change.",
-          ),
-          false,
-        );
+  const sendMessage = useCallback(
+    async (message: SendMessageInput, options?: SendMessageOptions) => {
+      if (backendRuntimeUnavailable(backendRuntimeRef.current)) {
+        throw new Error(backendRuntimeRef.current?.error ?? "The desktop backend is unavailable.");
       }
-      if (
-        chat.status === "submitted"
-        || chat.status === "streaming"
-        || activeRunRef.current
-      ) return;
-
-      const runId = `run_${crypto.randomUUID().replaceAll("-", "")}`;
-      const attachments = await uploadImageAttachments(
-        current.apiOrigin,
-        current.getAuthToken(),
-        localAttachments,
-        runId,
-      );
-      if (runGenerationRef.current !== submissionGeneration) {
-        throw new AgentRunSubmissionError(
-          new Error(
-            backendRuntimeRef.current?.error
-              ?? "The agent run submission was interrupted by a backend lifecycle change.",
-          ),
-          false,
-        );
-      }
-      if (activeRunRef.current) return;
-      const uploadedFiles = files.map((file, index) => attachments[index]
-        ? { ...file, url: attachments[index]!.dataUrl }
-        : file);
-      clearNetworkRetry();
-      const activeGeneration = runGenerationRef.current + 1;
-      runGenerationRef.current = activeGeneration;
-      const requestContext: NativeRunRequestContext = {
-        conversationId,
-        modelProvider: snapshot.model.provider,
-        modelId: snapshot.model.model,
-        prompt: currentPrompt,
-        thinking: snapshot.thinking,
-        thinkingEffort: snapshot.thinkingEffort,
-      };
-      let messageAccepted = false;
-      let requestActivated = false;
+      const submissionOwner = submissionLeaseRef.current.tryAcquire();
+      if (!submissionOwner) return;
+      const conversationId = options?.body?.conversationId;
       try {
-        await activateNativeRun(activeRunRef, {
+        if (!conversationId) throw new Error("A conversation id is required for an agent run.");
+        const current = inputRef.current;
+        const draft = prepareNativeRunSubmission(message, current);
+        if (!draft) return;
+        const { files, localAttachments, prompt: currentPrompt, snapshot, text } = draft;
+        const submissionGeneration = runGenerationRef.current;
+
+        await recoveryPromiseRef.current;
+        if (runGenerationRef.current !== submissionGeneration) {
+          throw new AgentRunSubmissionError(
+            new Error(
+              backendRuntimeRef.current?.error ??
+                "The agent run submission was interrupted by a backend lifecycle change.",
+            ),
+            false,
+          );
+        }
+        if (chat.status === "submitted" || chat.status === "streaming" || activeRunRef.current) return;
+
+        const runId = `run_${crypto.randomUUID().replaceAll("-", "")}`;
+        const attachments = await uploadImageAttachments(
+          current.apiOrigin,
+          current.getAuthToken(),
+          localAttachments,
           runId,
-          ...requestContext,
-        });
-        requestActivated = true;
-        if (
-          runGenerationRef.current !== activeGeneration
-          || !isActiveNativeRun(activeRunRef, runId)
-          || backendRuntimeUnavailable(backendRuntimeRef.current)
-        ) {
-          throw new Error(backendRuntimeRef.current?.error ?? "Agent run submission was superseded before transport started.");
+        );
+        if (runGenerationRef.current !== submissionGeneration) {
+          throw new AgentRunSubmissionError(
+            new Error(
+              backendRuntimeRef.current?.error ??
+                "The agent run submission was interrupted by a backend lifecycle change.",
+            ),
+            false,
+          );
         }
-        messageAccepted = true;
-        activeRequestContextRef.current = requestContext;
-        activeRequestSnapshotRef.current = snapshot;
-        rememberFailedRequest(null);
-        failedRequestSnapshotRef.current = null;
-        if (text) await chat.sendMessage({ text, ...(uploadedFiles.length ? { files: uploadedFiles } : {}) });
-        else await chat.sendMessage({ files: uploadedFiles });
-      } catch (error) {
-        const ownsRun = runGenerationRef.current === activeGeneration && isActiveNativeRun(activeRunRef, runId);
-        if (messageAccepted && ownsRun) {
-          rememberFailedRequest(requestContext);
-          failedRequestSnapshotRef.current = snapshot;
-        }
-        if (ownsRun) {
-          activeRequestContextRef.current = null;
-          activeRequestSnapshotRef.current = null;
-          activeRunRef.current = null;
-          runGenerationRef.current += 1;
-        }
-        let submissionError: unknown = error;
-        if (requestActivated) {
-          try {
-            await terminalizeInterruptedNativeRun({ runId, conversationId }, current, installationIdRef);
-          } catch (cancelError) {
-            submissionError = new AggregateError(
-              [error, cancelError],
-              `Native AI SDK submission failed and run ${runId} could not be terminalized.`,
+        if (activeRunRef.current) return;
+        const uploadedFiles = files.map((file, index) =>
+          attachments[index] ? { ...file, url: attachments[index]!.dataUrl } : file,
+        );
+        clearNetworkRetry();
+        const activeGeneration = runGenerationRef.current + 1;
+        runGenerationRef.current = activeGeneration;
+        const requestContext: NativeRunRequestContext = {
+          conversationId,
+          modelProvider: snapshot.model.provider,
+          modelId: snapshot.model.model,
+          prompt: currentPrompt,
+          thinking: snapshot.thinking,
+          thinkingEffort: snapshot.thinkingEffort,
+        };
+        let messageAccepted = false;
+        let requestActivated = false;
+        try {
+          await activateNativeRun(activeRunRef, {
+            runId,
+            ...requestContext,
+          });
+          requestActivated = true;
+          if (
+            runGenerationRef.current !== activeGeneration ||
+            !isActiveNativeRun(activeRunRef, runId) ||
+            backendRuntimeUnavailable(backendRuntimeRef.current)
+          ) {
+            throw new Error(
+              backendRuntimeRef.current?.error ?? "Agent run submission was superseded before transport started.",
             );
           }
+          messageAccepted = true;
+          activeRequestContextRef.current = requestContext;
+          activeRequestSnapshotRef.current = snapshot;
+          rememberFailedRequest(null);
+          failedRequestSnapshotRef.current = null;
+          if (text) await chat.sendMessage({ text, ...(uploadedFiles.length ? { files: uploadedFiles } : {}) });
+          else await chat.sendMessage({ files: uploadedFiles });
+        } catch (error) {
+          const ownsRun = runGenerationRef.current === activeGeneration && isActiveNativeRun(activeRunRef, runId);
+          if (messageAccepted && ownsRun) {
+            rememberFailedRequest(requestContext);
+            failedRequestSnapshotRef.current = snapshot;
+          }
+          if (ownsRun) {
+            activeRequestContextRef.current = null;
+            activeRequestSnapshotRef.current = null;
+            activeRunRef.current = null;
+            runGenerationRef.current += 1;
+          }
+          let submissionError: unknown = error;
+          if (requestActivated) {
+            try {
+              await terminalizeInterruptedNativeRun({ runId, conversationId }, current, installationIdRef);
+            } catch (cancelError) {
+              submissionError = new AggregateError(
+                [error, cancelError],
+                `Native AI SDK submission failed and run ${runId} could not be terminalized.`,
+              );
+            }
+          }
+          throw new AgentRunSubmissionError(submissionError, messageAccepted);
         }
-        throw new AgentRunSubmissionError(submissionError, messageAccepted);
+      } finally {
+        submissionLeaseRef.current.release(submissionOwner);
       }
-    } finally {
-      submissionLeaseRef.current.release(submissionOwner);
-    }
-  }, [chat]);
+    },
+    [chat],
+  );
 
   const retry = useCallback(async () => {
     if (backendRuntimeUnavailable(backendRuntimeRef.current)) return false;
@@ -554,11 +583,13 @@ export function useAgentRunChat(input: {
         await activateNativeRun(activeRunRef, { runId, ...requestContext });
         requestActivated = true;
         if (
-          runGenerationRef.current !== activeGeneration
-          || !isActiveNativeRun(activeRunRef, runId)
-          || backendRuntimeUnavailable(backendRuntimeRef.current)
+          runGenerationRef.current !== activeGeneration ||
+          !isActiveNativeRun(activeRunRef, runId) ||
+          backendRuntimeUnavailable(backendRuntimeRef.current)
         ) {
-          throw new Error(backendRuntimeRef.current?.error ?? "Agent run retry was superseded before transport started.");
+          throw new Error(
+            backendRuntimeRef.current?.error ?? "Agent run retry was superseded before transport started.",
+          );
         }
         activeRequestContextRef.current = requestContext;
         activeRequestSnapshotRef.current = requestSnapshot;
@@ -583,7 +614,11 @@ export function useAgentRunChat(input: {
         if (requestActivated) {
           let retryError: unknown = error;
           try {
-            await terminalizeInterruptedNativeRun({ runId, conversationId: requestContext.conversationId }, inputRef.current, installationIdRef);
+            await terminalizeInterruptedNativeRun(
+              { runId, conversationId: requestContext.conversationId },
+              inputRef.current,
+              installationIdRef,
+            );
           } catch (cancelError) {
             retryError = new AggregateError(
               [error, cancelError],
@@ -620,6 +655,99 @@ export function useAgentRunChat(input: {
     }
   }, [chat]);
 
+  const messagesRef = useRef(chat.messages);
+  messagesRef.current = chat.messages;
+  const pendingApprovalsCacheRef = useRef<{
+    messages: typeof chat.messages;
+    approvals: Map<string, PendingToolApproval>;
+  } | null>(null);
+  if (!pendingApprovalsCacheRef.current || pendingApprovalsCacheRef.current.messages !== chat.messages) {
+    pendingApprovalsCacheRef.current = {
+      messages: chat.messages,
+      approvals: collectPendingToolApprovals(chat.messages),
+    };
+  }
+  const pendingToolApprovals = pendingApprovalsCacheRef.current.approvals;
+
+  const respondToToolApproval = useCallback(
+    async (request: { toolCallId: string; approvalId: string; approved: boolean; reason?: string }) => {
+      const pending = collectPendingToolApprovals(messagesRef.current).get(request.toolCallId);
+      if (!pending || pending.approvalId !== request.approvalId) return;
+      if (!request.approved) {
+        await chat.addToolApprovalResponse({
+          id: request.approvalId,
+          approved: false,
+          reason:
+            request.reason ??
+            (inputRef.current.locale === "en-US" ? "User declined this action." : "用户拒绝了该操作。"),
+        });
+        return;
+      }
+      const toolName = pending.toolName;
+      if (isFunctionCallToolName(toolName) && isFunctionCallRendererExecutable(toolName)) {
+        const active = activeRunRef.current;
+        const runId = active?.runId;
+        const generation = runGenerationRef.current;
+        const isCurrentRun = () =>
+          (!runId || activeRunRef.current?.runId === runId) && runGenerationRef.current === generation;
+        try {
+          const result = await executeRendererTool(inputRef.current.geogebraRuntime, toolName, pending.input);
+          if (!isCurrentRun()) return;
+          await chat.addToolApprovalResponse({
+            id: request.approvalId,
+            approved: true,
+          });
+          if (result.ok) {
+            queueToolOutput(
+              addToolOutputRef.current,
+              {
+                tool: toolName,
+                toolCallId: request.toolCallId,
+                output: result,
+              },
+              isCurrentRun,
+            );
+          } else {
+            queueToolOutput(
+              addToolOutputRef.current,
+              {
+                tool: toolName,
+                toolCallId: request.toolCallId,
+                state: "output-error",
+                errorText: result.error ?? "Renderer tool failed.",
+              },
+              isCurrentRun,
+            );
+          }
+        } catch (error) {
+          if (!isCurrentRun()) return;
+          await chat.addToolApprovalResponse({
+            id: request.approvalId,
+            approved: true,
+          });
+          queueToolOutput(
+            addToolOutputRef.current,
+            {
+              tool: toolName,
+              toolCallId: request.toolCallId,
+              state: "output-error",
+              errorText: error instanceof Error ? error.message : "Renderer tool failed.",
+            },
+            isCurrentRun,
+          );
+        } finally {
+          if (isCurrentRun()) inputRef.current.onRendererToolSettled?.(toolName);
+        }
+        return;
+      }
+      await chat.addToolApprovalResponse({
+        id: request.approvalId,
+        approved: true,
+      });
+    },
+    [chat],
+  );
+
   return {
     messages: chat.messages,
     setMessages: chat.setMessages,
@@ -630,20 +758,62 @@ export function useAgentRunChat(input: {
     stop,
     status: chat.status,
     error: chat.error,
+    pendingToolApprovals,
+    respondToToolApproval,
   };
+}
+
+export function collectPendingToolApprovals(messages: readonly UIMessage[]): Map<string, PendingToolApproval> {
+  const map = new Map<string, PendingToolApproval>();
+  for (const message of messages) {
+    if (message.role !== "assistant") continue;
+    for (const part of message.parts) {
+      if (!isToolUIPart(part) || part.state !== "approval-requested") continue;
+      const approval =
+        "approval" in part && part.approval && typeof part.approval === "object"
+          ? (part.approval as { id?: unknown })
+          : undefined;
+      if (typeof approval?.id !== "string" || !approval.id.trim()) continue;
+      map.set(part.toolCallId, {
+        toolCallId: part.toolCallId,
+        approvalId: approval.id,
+        toolName: getToolName(part),
+        input: "input" in part ? part.input : undefined,
+      });
+    }
+  }
+  return map;
 }
 
 export function shouldAutomaticallyContinueNativeRun({ messages }: { messages: UIMessage[] }) {
   const message = messages.at(-1);
   if (!message || message.role !== "assistant") return false;
-  const lastStepStart = message.parts.reduce((index, part, current) => part.type === "step-start" ? current : index, -1);
+  const lastStepStart = message.parts.reduce(
+    (index, part, current) => (part.type === "step-start" ? current : index),
+    -1,
+  );
   const tools = message.parts.slice(lastStepStart + 1).filter(isToolUIPart);
-  if (!tools.length || tools.some((part) => !isCompletedToolPart(part))) return false;
+  if (!tools.length || tools.some((part) => !isReadyToolPartForContinuation(part))) return false;
   if (tools.some((part) => getToolName(part) === "setFinished")) return false;
   return tools.some((part) => {
     const name = getToolName(part);
+    if (part.state === "approval-responded") return true;
     return isFunctionCallToolName(name) && isFunctionCallRendererExecutable(name);
   });
+}
+
+function isReadyToolPartForContinuation(
+  part: Extract<UIMessage["parts"][number], { type: `tool-${string}` | "dynamic-tool" }>,
+) {
+  if (isCompletedToolPart(part)) return true;
+  if (part.state !== "approval-responded") return false;
+  const approved =
+    "approval" in part && part.approval && typeof part.approval === "object"
+      ? (part.approval as { approved?: unknown }).approved
+      : undefined;
+  if (approved === false) return true;
+  const name = getToolName(part);
+  return !(isFunctionCallToolName(name) && isFunctionCallRendererExecutable(name));
 }
 
 export function shouldCompleteNativeRun(message: UIMessage, finishReason?: string) {
@@ -652,16 +822,21 @@ export function shouldCompleteNativeRun(message: UIMessage, finishReason?: strin
 }
 
 function hasCompletedSetFinished(message: UIMessage) {
-  return message.parts.some((part) => isToolUIPart(part)
-    && getToolName(part) === "setFinished"
-    && part.state === "output-available"
-    && toolOutputSucceeded(part));
+  return message.parts.some(
+    (part) =>
+      isToolUIPart(part) &&
+      getToolName(part) === "setFinished" &&
+      part.state === "output-available" &&
+      toolOutputSucceeded(part),
+  );
 }
 
 function toolOutputSucceeded(part: unknown) {
   if (!part || typeof part !== "object") return false;
   const output = (part as Record<string, unknown>).output;
-  return !output || typeof output !== "object" || Array.isArray(output) || (output as Record<string, unknown>).ok !== false;
+  return (
+    !output || typeof output !== "object" || Array.isArray(output) || (output as Record<string, unknown>).ok !== false
+  );
 }
 
 function isCompletedToolPart(part: { state: string }) {
@@ -698,7 +873,9 @@ export function queueToolOutput(
 }
 
 function hasPendingToolParts(message: UIMessage) {
-  return message.parts.some((part) => isToolUIPart(part) && (
-    part.state === "input-streaming" || part.state === "input-available" || part.state === "approval-requested"
-  ));
+  return message.parts.some(
+    (part) =>
+      isToolUIPart(part) &&
+      (part.state === "input-streaming" || part.state === "input-available" || part.state === "approval-requested"),
+  );
 }

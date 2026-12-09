@@ -73,7 +73,7 @@ describe("conversation transcript persistence", () => {
   });
 
   test("rejects malformed restore responses with a stable contract error code", async () => {
-    const request = (async () => Response.json({ conversation: { messages: [] } })) as typeof fetch;
+    const request = (async () => Response.json({ conversation: { messages: [] } })) as unknown as typeof fetch;
     try {
       await fetchConversationMessages("http://127.0.0.1:17382", null, "conversation-1", request);
       throw new Error("expected restore contract rejection");
@@ -124,7 +124,7 @@ describe("conversation transcript persistence", () => {
           message("valid-after", "after"),
         ],
       },
-    })) as typeof fetch;
+    })) as unknown as typeof fetch;
 
     const restored = await fetchConversationMessages(
       "http://127.0.0.1:17382",

@@ -4,14 +4,14 @@ use crate::{
         app_bundle_updates_root, install_configured_app_bundle, resolve_active_app_bundle,
         sha256_hex, AppBundleInstallResult,
     },
-    check_app_bundle_update, configured_string, desktop_database_path,
-    initial_app_bundle_update_state, initial_graphics_state, initial_shell_update_state,
-    install_app_bundle_update, load_settings, local_runtime_auth_token, now_iso,
+    configured_string, desktop_database_path, initial_app_bundle_update_state,
+    initial_graphics_state, initial_shell_update_state, load_settings, local_runtime_auth_token,
+    now_iso,
     problem_bank_cache::ProblemBankCacheRuntime,
     project_root,
     renderer_storage::RendererStorage,
-    stable_device_id, AppBundleUpdateRuntime, AppInstanceLock, BackendRuntime, DesktopState,
-    McpRuntime, ShellUpdateRuntime,
+    stable_device_id, update_flow, AppBundleUpdateRuntime, AppInstanceLock, BackendRuntime,
+    DesktopState, McpRuntime, ShellUpdateRuntime,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -74,8 +74,21 @@ struct PendingInstalledClientResultEvidence {
 }
 
 pub(crate) fn installed_client_update_smoke_enabled() -> bool {
-    !cfg!(debug_assertions)
-        && env::var("GEOCHAT_APP_BUNDLE_INSTALLED_CLIENT_SMOKE").as_deref() == Ok("1")
+    installed_client_update_smoke_enabled_for(
+        cfg!(debug_assertions),
+        cfg!(feature = "installed-client-smoke"),
+        env::var("GEOCHAT_APP_BUNDLE_INSTALLED_CLIENT_SMOKE")
+            .ok()
+            .as_deref(),
+    )
+}
+
+fn installed_client_update_smoke_enabled_for(
+    debug_assertions: bool,
+    installed_client_smoke_feature: bool,
+    env_value: Option<&str>,
+) -> bool {
+    (debug_assertions || installed_client_smoke_feature) && env_value.map(str::trim) == Some("1")
 }
 
 pub(crate) fn installed_client_update_smoke_cli_enabled() -> bool {
@@ -103,7 +116,7 @@ pub(crate) fn run_installed_client_update_smoke_cli() -> Result<(), String> {
     let active_app_bundle =
         resolve_active_app_bundle(&app_data_dir, &resource_dir, env!("CARGO_PKG_VERSION"));
     let state = DesktopState {
-        _instance_lock: instance_lock,
+        instance_lock: Mutex::new(Some(instance_lock)),
         backend: Mutex::new(BackendRuntime::detached("http://127.0.0.1:0".to_string())),
         mcp: Mutex::new(McpRuntime::new()),
         shell_update: Mutex::new(ShellUpdateRuntime::new(initial_shell_update_state(
@@ -301,20 +314,16 @@ pub(crate) fn maybe_run_installed_client_update_smoke(app: tauri::AppHandle) {
     if INSTALLED_CLIENT_UPDATE_SMOKE_STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
-    thread::spawn(move || {
-        let checked = {
-            let state = app.state::<DesktopState>();
-            check_app_bundle_update(app.clone(), state)
-        };
+    tauri::async_runtime::spawn(async move {
+        let checked = update_flow::check_app_bundle_update(app.clone()).await;
         match checked {
             Ok(state) if state.update_available => {
-                let install_result = {
-                    let state = app.state::<DesktopState>();
-                    install_app_bundle_update(app.clone(), state)
-                };
+                let install_result = update_flow::install_app_bundle_update(app.clone()).await;
                 if install_result.is_err() {
-                    thread::sleep(Duration::from_millis(250));
-                    app.exit(1);
+                    thread::spawn(move || {
+                        thread::sleep(Duration::from_millis(250));
+                        app.exit(1);
+                    });
                 }
             }
             Ok(state) => {
@@ -322,13 +331,17 @@ pub(crate) fn maybe_run_installed_client_update_smoke(app: tauri::AppHandle) {
                     "No app-bundle update available for installed-client smoke. status={}",
                     state.status
                 );
-                thread::sleep(Duration::from_millis(250));
-                app.exit(1);
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(250));
+                    app.exit(1);
+                });
             }
             Err(error) => {
                 eprintln!("Installed-client app-bundle update smoke failed: {error}");
-                thread::sleep(Duration::from_millis(250));
-                app.exit(1);
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_millis(250));
+                    app.exit(1);
+                });
             }
         }
     });
@@ -392,5 +405,37 @@ fn installed_client_evidence_arch() -> &'static str {
         "x64"
     } else {
         env::consts::ARCH
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::installed_client_update_smoke_enabled_for;
+
+    #[test]
+    fn installed_client_smoke_is_disabled_in_default_release_builds() {
+        assert!(!installed_client_update_smoke_enabled_for(
+            false,
+            false,
+            Some("1")
+        ));
+        assert!(!installed_client_update_smoke_enabled_for(
+            false, false, None
+        ));
+        assert!(installed_client_update_smoke_enabled_for(
+            true,
+            false,
+            Some("1")
+        ));
+        assert!(installed_client_update_smoke_enabled_for(
+            false,
+            true,
+            Some("1")
+        ));
+        assert!(!installed_client_update_smoke_enabled_for(
+            false,
+            true,
+            Some("0")
+        ));
     }
 }

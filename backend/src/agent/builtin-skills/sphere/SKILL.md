@@ -1,10 +1,12 @@
 ---
+
 name: sphere
 description: 球、球面截线、内切外接、空间距离与球心定位技能。
 category: high-school-solid-geometry
 maturity: default
 tags: [球, 球心, 半径, 截面圆, 外接球, 内切球]
 tools: [searchGeoGebraCommands, executeGeoGebraCommands, showSolutionSteps, showTeachingHint, setPerspective]
+advancedTools: [drawTetrahedronCircumsphere, drawTetrahedronInsphere]
 ---
 
 # 球

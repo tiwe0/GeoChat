@@ -73,23 +73,37 @@ describe("macOS release signing", () => {
   });
 
   test("CI exposes signing secrets only after trusted-source validation, never to PRs", () => {
-    const workflow = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/tauri-package.yml"), "utf8"));
+    const workflow = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/tauri-package.yml"), "utf8")) as {
+      jobs: {
+        package: {
+          env: { MACOS_RELEASE_SIGNING: string };
+          steps: Array<{ name?: string; uses?: string; with?: Record<string, unknown>; run?: string; if?: string; env?: Record<string, unknown> }>;
+        };
+      };
+    };
     const job = workflow.jobs.package;
     const guard = job.env.MACOS_RELEASE_SIGNING;
     expect(guard).toContain("matrix.platform == 'macos'");
     expect(guard).toContain("github.repository == 'tiwe0/GeoChat'");
-    expect(guard).toContain("github.event_name == 'push' || github.event_name == 'workflow_dispatch'");
+    expect(guard).toContain("github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')");
+    expect(guard).toContain("github.event_name == 'workflow_dispatch'");
     expect(guard).toContain("github.ref == 'refs/heads/master'");
     expect(guard).not.toContain("pull_request");
-    for (const workflowJob of Object.values(workflow.jobs) as Array<{ steps: Array<{ uses?: string }> }>) {
-      for (const step of workflowJob.steps) {
-        if (step.uses) expect(step.uses).toMatch(/^[\w-]+\/[\w-]+@[a-f0-9]{40}$/);
+    expect(guard).not.toContain("(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master'");
+    for (const workflowFile of ["../.github/workflows/tauri-package.yml", "../.github/workflows/website.yml"]) {
+      const parsed = Bun.YAML.parse(readFileSync(join(import.meta.dir, workflowFile), "utf8")) as {
+        jobs: Record<string, { steps: Array<{ uses?: string }> }>;
+      };
+      for (const workflowJob of Object.values(parsed.jobs)) {
+        for (const step of workflowJob.steps) {
+          if (step.uses) expect(step.uses).toMatch(/^[\w-]+\/[\w-]+@[a-f0-9]{40}$/);
+        }
       }
     }
-    const checkout = job.steps.find((step: { uses?: string }) => step.uses?.startsWith("actions/checkout@"));
-    expect(checkout.with["fetch-depth"]).toBe(0);
-    const validation = job.steps.findIndex((step: { name: string }) => step.name === "Validate trusted macOS signing source");
-    const signedBuild = job.steps.findIndex((step: { name: string }) => step.name === "Build and verify Developer ID macOS bundles");
+    const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    const validation = job.steps.findIndex((step) => step.name === "Validate trusted macOS signing source");
+    const signedBuild = job.steps.findIndex((step) => step.name === "Build and verify Developer ID macOS bundles");
     expect(validation).toBeGreaterThan(-1);
     expect(signedBuild).toBeGreaterThan(validation);
     expect(job.steps[validation].run).toContain("git merge-base --is-ancestor HEAD origin/master");
@@ -127,7 +141,7 @@ describe("macOS release signing", () => {
     const f = fixture();
     const { run, calls } = commandFixture(f);
     try {
-      buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run, verify: () => {} });
+      buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run: run as never, verify: (() => {}) as never });
       expect(calls.filter((call) => call.command === "security" && call.args[0] === "import")).toHaveLength(1);
       const prepare = calls.findIndex((call) => call.command === "bun" && call.args.join(" ") === "run tauri:prepare");
       const runtimeSign = calls.findIndex((call) => call.command === "codesign" && call.args.at(-1) === join(f.root, "dist/runtime/bun"));
@@ -167,7 +181,7 @@ describe("macOS release signing", () => {
     const f = fixture();
     const { run, calls } = commandFixture(f, "bunx tauri");
     try {
-      expect(() => buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run, verify: () => {} })).toThrow("fixture command failed");
+      expect(() => buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run: run as never, verify: (() => {}) as never })).toThrow("fixture command failed");
       expect(calls.some((call) => call.command === "security")).toBe(false);
       expect(calls.every((call) => !Object.keys(call.environment ?? {}).some((key) => key.startsWith("APPLE_")))).toBe(true);
     } finally {
@@ -186,7 +200,7 @@ describe("macOS release signing", () => {
         return result;
       };
       try {
-        expect(() => buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run, verify: () => {} })).toThrow("fixture command failed");
+        expect(() => buildSignedMacos({ cwd: f.root, environment: credentials, platform: "darwin", run: run as never, verify: (() => {}) as never })).toThrow("fixture command failed");
         expect(calls.some((call) => call.command === "security" && call.args[0] === "delete-keychain")).toBe(true);
       } finally {
         rmSync(f.root, { recursive: true, force: true });
@@ -198,7 +212,7 @@ describe("macOS release signing", () => {
     const f = fixture();
     const { run, calls } = commandFixture(f);
     try {
-      const evidence = verifyMacosRelease({ cwd: f.root, environment: credentials, run });
+      const evidence = verifyMacosRelease({ cwd: f.root, environment: credentials, run: run as never });
       expect(evidence.status).toBe("complete");
       expect(JSON.stringify(evidence)).not.toContain(credentials.APPLE_PASSWORD);
       expect(evidence.notarizationId).toBe("fixture-id");
@@ -218,7 +232,7 @@ describe("macOS release signing", () => {
     try {
       for (const failure of ["codesign --verify", "xcrun stapler"]) {
         const { run } = commandFixture(f, failure);
-        expect(() => verifyMacosRelease({ cwd: f.root, environment: credentials, run })).toThrow("fixture command failed");
+        expect(() => verifyMacosRelease({ cwd: f.root, environment: credentials, run: run as never })).toThrow("fixture command failed");
       }
       for (const invalid of ["adhoc", "Rejected", "tamper", "no-runtime", "no-timestamp", "wrong-team", "missing-entitlements"]) {
         const base = commandFixture(f);

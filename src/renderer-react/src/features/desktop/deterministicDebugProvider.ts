@@ -33,7 +33,7 @@ function debugProviderRecoveryError(
   reconcileError: unknown,
   operationId?: string,
 ) {
-  const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
+  const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
   return Object.assign(
     new AggregateError(
       [primaryError, reconcileError],
@@ -85,7 +85,12 @@ export async function configureDeterministicDebugProviderWithPorts(
   ports: {
     readConfig(): DesktopConfig;
     normalizeConfigJson(rawJson: string): DesktopConfig;
-    begin(request: { provider: string; protocol: "openai-compatible"; baseUrl: string; secret: string }): Promise<DesktopBeginProviderCredentialResult>;
+    begin(request: {
+      provider: string;
+      protocol: "openai-compatible";
+      baseUrl: string;
+      secret: string;
+    }): Promise<DesktopBeginProviderCredentialResult>;
     commit(operationId: string, nextConfigJson: string): Promise<DesktopCredentialLifecycleStatus>;
     abort(operationId: string): Promise<DesktopCredentialLifecycleStatus>;
     reconcile(): Promise<DesktopCredentialLifecycleStatus>;
@@ -100,7 +105,7 @@ export async function configureDeterministicDebugProviderWithPorts(
   if (ports.readConfig().customProvider.credentialRef) {
     throw new Error("The deterministic provider requires a profile without a configured custom provider.");
   }
-  let begun;
+  let begun: Awaited<ReturnType<typeof ports.begin>>;
   try {
     begun = await ports.begin({
       provider: "custom",
@@ -121,7 +126,7 @@ export async function configureDeterministicDebugProviderWithPorts(
   const metadata = begun.metadata;
   const originalConfig = ports.normalizeConfigJson(begun.configJson);
   if (originalConfig.customProvider.credentialRef) {
-    let aborted;
+    let aborted: Awaited<ReturnType<typeof ports.abort>>;
     try {
       aborted = await ports.abort(begun.operationId);
     } catch (abortError) {
@@ -136,23 +141,23 @@ export async function configureDeterministicDebugProviderWithPorts(
     throw new Error("The deterministic provider requires a profile without a configured custom provider.");
   }
   const nextConfig = {
-      ...originalConfig,
-      model: {
-        provider: "custom",
-        model,
-        credentialRef: metadata.credentialRef,
-        protocol: "openai-compatible",
-      },
-      customProvider: {
-        name: `${TEST_PROVIDER_NAME}:${nonce}`,
-        baseUrl: metadata.canonicalBaseUrl,
-        credentialRef: metadata.credentialRef,
-        protocol: "openai-compatible",
-        models: [{ name: model, callName: model, supportsImages: false }],
-      },
-    };
+    ...originalConfig,
+    model: {
+      provider: "custom",
+      model,
+      credentialRef: metadata.credentialRef,
+      protocol: "openai-compatible",
+    },
+    customProvider: {
+      name: `${TEST_PROVIDER_NAME}:${nonce}`,
+      baseUrl: metadata.canonicalBaseUrl,
+      credentialRef: metadata.credentialRef,
+      protocol: "openai-compatible",
+      models: [{ name: model, callName: model, supportsImages: false }],
+    },
+  };
   const nextConfigJson = JSON.stringify(nextConfig);
-  let lifecycle;
+  let lifecycle: Awaited<ReturnType<typeof ports.commit>>;
   try {
     lifecycle = await ports.commit(begun.operationId, nextConfigJson);
     ports.acceptCommittedConfig(lifecycle.configJson);
@@ -210,7 +215,10 @@ export async function clearDeterministicDebugProviderWithPorts<Config extends De
   ports: {
     readConfig(): Config;
     normalizeConfigJson(rawJson: string): Config;
-    commitRetirement(ref: string, nextConfigJson: string): Promise<{ status: "ready" | "pending"; operationId?: string; configJson: string }>;
+    commitRetirement(
+      ref: string,
+      nextConfigJson: string,
+    ): Promise<{ status: "ready" | "pending"; operationId?: string; configJson: string }>;
     reconcile(): Promise<{ status: "ready" | "pending"; operationId?: string; configJson: string }>;
     acceptCommittedConfig(rawJson: string): void;
   },
@@ -223,14 +231,17 @@ export async function clearDeterministicDebugProviderWithPorts<Config extends De
   }
   const restoreConfig = ports.normalizeConfigJson(restoreConfigJson);
   const nextConfigJson = JSON.stringify(restoreConfig);
-  let lifecycle;
+  let lifecycle: Awaited<ReturnType<typeof ports.commitRetirement>>;
   try {
     lifecycle = await ports.commitRetirement(credentialRef, nextConfigJson);
   } catch (commitError) {
     try {
       lifecycle = await ports.reconcile();
     } catch (reconcileError) {
-      throw new AggregateError([commitError, reconcileError], "The debug credential retirement outcome could not be reconciled.");
+      throw new AggregateError(
+        [commitError, reconcileError],
+        "The debug credential retirement outcome could not be reconciled.",
+      );
     }
     const reconciled = ports.normalizeConfigJson(lifecycle.configJson);
     if (reconciled.customProvider.credentialRef === credentialRef) throw commitError;

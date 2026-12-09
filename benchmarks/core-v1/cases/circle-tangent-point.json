@@ -15,10 +15,28 @@
     "answer": {
       "kind": "numeric",
       "expected": 5,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "circle-object",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      },
+      {
+        "id": "tangent-point-t",
+        "type": "point",
+        "label": "T",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "tangent-line",
+        "type": "line",
+        "cardinality": "at-least-one"
+      }
     ]
   },
   "limits": {

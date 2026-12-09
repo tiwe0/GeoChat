@@ -5,6 +5,7 @@ import {
   createImprovementPlanUploader,
   type ImprovementPlanUploaderRuntime
 } from "../src/shared/desktop/improvement-plan";
+import { createDefaultDesktopConfig } from "../src/shared/desktop/desktop-config";
 import type { DesktopChatMessage, DesktopConfig } from "../src/shared/desktop/workbench-types";
 
 const runtime: RuntimeInfo = {
@@ -15,17 +16,16 @@ const runtime: RuntimeInfo = {
 };
 
 const config: DesktopConfig = {
+  ...createDefaultDesktopConfig("zh-CN"),
   model: {
     provider: "deepseek",
     model: "deepseek-chat",
-    apiKey: "",
-    customBaseUrl: ""
+    credentialRef: "cred-deepseek",
   },
   visionModel: {
     provider: "openai",
     model: "gpt-4o-mini",
-    apiKey: "",
-    customBaseUrl: ""
+    credentialRef: "cred-openai",
   },
   providerCredentials: {},
   skills: {
@@ -65,7 +65,7 @@ describe("improvement plan uploader", () => {
     const desktopApi = partialDesktopApi({
       uploadImprovementPlanSamples: async (samples) => {
         uploadedBatches.push(samples);
-        return { ok: true };
+        return { ok: true, accepted: samples.length, uploadedCount: samples.length, failedCount: 0 };
       }
     });
     const storage = createMemoryStorage();
@@ -82,17 +82,17 @@ describe("improvement plan uploader", () => {
       setInterval: (() => {
         intervalId = 101;
         return intervalId;
-      }) as typeof window.setInterval,
-      clearInterval: ((id) => {
-        clearedIntervalId = id;
-      }) as typeof window.clearInterval,
+      }) as unknown as typeof window.setInterval,
+      clearInterval: ((id: unknown) => {
+        clearedIntervalId = Number(id);
+      }) as unknown as typeof window.clearInterval,
       setTimeout: (() => {
         timeoutId = 202;
         return timeoutId;
-      }) as typeof window.setTimeout,
-      clearTimeout: ((id) => {
-        clearedTimeoutId = id;
-      }) as typeof window.clearTimeout,
+      }) as unknown as typeof window.setTimeout,
+      clearTimeout: ((id: unknown) => {
+        clearedTimeoutId = Number(id);
+      }) as unknown as typeof window.clearTimeout,
       addOnlineListener: (handler) => {
         onlineListener = handler;
       },

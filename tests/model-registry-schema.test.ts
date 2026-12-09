@@ -135,7 +135,7 @@ describe("agent model registry schema", () => {
     expect(normalized?.models.map((model) => model.id)).toEqual(["gpt-future"]);
     expect(normalized?.models[0]).toMatchObject({
       capabilities: ["text", "toolCalling"],
-      maxToolSteps: 8,
+      maxToolSteps: 20,
       defaultTemperature: 0.2
     });
   });

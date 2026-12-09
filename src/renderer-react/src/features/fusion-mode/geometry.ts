@@ -34,10 +34,14 @@ export function defaultFusionPoint(
   viewport: FusionViewport,
   surface: FusionSurfaceSize = { width: FUSION_COMPOSER_WIDTH, height: FUSION_COMPOSER_HEIGHT },
 ): FusionPoint {
-  return clampFusionPoint({
-    x: viewport.width / 2,
-    y: viewport.height - FUSION_VIEWPORT_GUTTER - surface.height,
-  }, viewport, surface);
+  return clampFusionPoint(
+    {
+      x: viewport.width / 2,
+      y: viewport.height - FUSION_VIEWPORT_GUTTER - surface.height,
+    },
+    viewport,
+    surface,
+  );
 }
 
 /** Reserve the default composer slot, without moving messages during manual dragging. */
@@ -51,9 +55,19 @@ export function fusionConversationLayout(
   const defaultPoint = clampFusionPoint(defaultFusionPoint(viewport, composer), viewport, composer, insets);
   const besideWidth = defaultPoint.x - composer.width / 2 - FUSION_VIEWPORT_GUTTER - FUSION_CONVERSATION_GAP;
   const stacked = composerVisible && besideWidth < FUSION_CONVERSATION_MIN_WIDTH;
-  const width = Math.min(FUSION_BUBBLE_MAX_WIDTH, viewportWidth, composerVisible && !stacked ? besideWidth : viewportWidth);
+  const width = Math.min(
+    FUSION_BUBBLE_MAX_WIDTH,
+    viewportWidth,
+    composerVisible && !stacked ? besideWidth : viewportWidth,
+  );
   const bottom = stacked
-    ? Math.max(FUSION_VIEWPORT_GUTTER, Math.min(viewport.height - FUSION_VIEWPORT_GUTTER, composer.height + FUSION_VIEWPORT_GUTTER + FUSION_CONVERSATION_GAP))
+    ? Math.max(
+        FUSION_VIEWPORT_GUTTER,
+        Math.min(
+          viewport.height - FUSION_VIEWPORT_GUTTER,
+          composer.height + FUSION_VIEWPORT_GUTTER + FUSION_CONVERSATION_GAP,
+        ),
+      )
     : FUSION_VIEWPORT_GUTTER;
   // Preserve the existing 100px clearance above the message container.
   return { width, bottom, maxHeight: Math.max(0, viewport.height - bottom - 100) };

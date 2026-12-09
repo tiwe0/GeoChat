@@ -12,6 +12,6 @@ export function readDatabaseRuntimeConfig(): GeoChatDatabaseRuntimeConfig {
   return {
     requestedDriver: "sqlite",
     sqlitePath: resolve(Bun.env.GEOCHAT_DESKTOP_DB_PATH ?? "./data/geochat-desktop.sqlite"),
-    migrationsSchema: "sqlite"
+    migrationsSchema: "sqlite",
   };
 }

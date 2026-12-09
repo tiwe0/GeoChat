@@ -34,10 +34,7 @@ export interface BenchmarkNumericMatcher {
   extraction?: "whole" | "single-number";
 }
 
-export type BenchmarkAnswerMatcher =
-  | BenchmarkExactMatcher
-  | BenchmarkNormalizedMatcher
-  | BenchmarkNumericMatcher;
+export type BenchmarkAnswerMatcher = BenchmarkExactMatcher | BenchmarkNormalizedMatcher | BenchmarkNumericMatcher;
 
 export interface BenchmarkOracle {
   answer: BenchmarkAnswerMatcher;
@@ -130,12 +127,7 @@ const VERSION_PATTERN = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9
 const SAFE_RELATIVE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))(?!.*\\)[A-Za-z0-9._/-]+\.json$/;
 const NUMBER_PATTERN = /[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/g;
 
-function issue(
-  issues: BenchmarkValidationIssue[],
-  path: string,
-  code: BenchmarkValidationIssueCode,
-  message: string
-) {
+function issue(issues: BenchmarkValidationIssue[], path: string, code: BenchmarkValidationIssueCode, message: string) {
   issues.push({ path, code, message });
 }
 
@@ -143,11 +135,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validateRequiredString(
-  value: unknown,
-  path: string,
-  issues: BenchmarkValidationIssue[]
-): value is string {
+function validateRequiredString(value: unknown, path: string, issues: BenchmarkValidationIssue[]): value is string {
   if (typeof value !== "string") {
     issue(issues, path, "invalid_type", "Expected a string.");
     return false;
@@ -159,13 +147,11 @@ function validateRequiredString(
   return true;
 }
 
-function findForbiddenPrivateFields(
-  value: unknown,
-  path: string,
-  issues: BenchmarkValidationIssue[]
-) {
+function findForbiddenPrivateFields(value: unknown, path: string, issues: BenchmarkValidationIssue[]) {
   if (Array.isArray(value)) {
-    value.forEach((entry, index) => findForbiddenPrivateFields(entry, `${path}[${index}]`, issues));
+    value.forEach((entry, index) => {
+      findForbiddenPrivateFields(entry, `${path}[${index}]`, issues);
+    });
     return;
   }
   if (!isRecord(value)) return;
@@ -183,7 +169,9 @@ function validateStringList(value: unknown, path: string, issues: BenchmarkValid
     issue(issues, path, "invalid_type", "Expected an array of strings.");
     return;
   }
-  value.forEach((entry, index) => validateRequiredString(entry, `${path}[${index}]`, issues));
+  value.forEach((entry, index) => {
+    validateRequiredString(entry, `${path}[${index}]`, issues);
+  });
 }
 
 function validateFiniteNonNegative(value: unknown, path: string, issues: BenchmarkValidationIssue[]) {
@@ -203,7 +191,7 @@ function validateMatcher(value: unknown, path: string, issues: BenchmarkValidati
   const keysByKind: Record<string, ReadonlySet<string>> = {
     exact: new Set(["kind", "expected"]),
     normalized: new Set(["kind", "expected", "caseSensitive"]),
-    numeric: new Set(["kind", "expected", "absoluteTolerance", "relativeTolerance", "extraction"])
+    numeric: new Set(["kind", "expected", "absoluteTolerance", "relativeTolerance", "extraction"]),
   };
   if (typeof kind !== "string" || !keysByKind[kind]) {
     issue(issues, `${path}.kind`, "ambiguous_matcher", "Matcher must select exactly one supported kind.");
@@ -269,7 +257,8 @@ export function validateBenchmarkSuite(value: unknown): BenchmarkValidationResul
       if (!SAFE_RELATIVE_PATH.test(entry.path)) {
         issue(issues, `${base}.path`, "invalid_path", "Path must be a safe relative JSON path.");
       }
-      if (paths.has(entry.path)) issue(issues, `${base}.path`, "duplicate_path", `Duplicate case path '${entry.path}'.`);
+      if (paths.has(entry.path))
+        issue(issues, `${base}.path`, "duplicate_path", `Duplicate case path '${entry.path}'.`);
       paths.add(entry.path);
     }
     if (!isRecord(entry.publicTask)) {
@@ -336,11 +325,18 @@ export function validateBenchmarkSuite(value: unknown): BenchmarkValidationResul
               if (matcher[key] !== undefined) validateRequiredString(matcher[key], `${matcherPath}.${key}`, issues);
             }
             if (matcher.type === undefined && matcher.label === undefined && matcher.definitionIncludes === undefined) {
-              issue(issues, matcherPath, "ambiguous_matcher", "Canvas matcher must contain at least one semantic condition.");
+              issue(
+                issues,
+                matcherPath,
+                "ambiguous_matcher",
+                "Canvas matcher must contain at least one semantic condition.",
+              );
             }
-            if (matcher.cardinality !== undefined
-              && matcher.cardinality !== "exactly-one"
-              && matcher.cardinality !== "at-least-one") {
+            if (
+              matcher.cardinality !== undefined &&
+              matcher.cardinality !== "exactly-one" &&
+              matcher.cardinality !== "at-least-one"
+            ) {
               issue(issues, `${matcherPath}.cardinality`, "invalid_type", "Unsupported canvas matcher cardinality.");
             }
           });
@@ -396,9 +392,9 @@ export function projectBenchmarkSuiteForModel(suite: BenchmarkSuite): PublicBenc
         id: asset.id,
         path: asset.path,
         mimeType: asset.mimeType,
-        ...(asset.alt === undefined ? {} : { alt: asset.alt })
-      }))
-    }))
+        ...(asset.alt === undefined ? {} : { alt: asset.alt }),
+      })),
+    })),
   };
 }
 
@@ -487,17 +483,22 @@ function numericCandidate(answer: string | number, extraction: "whole" | "single
 
 function matchAnswer(
   matcher: BenchmarkAnswerMatcher,
-  answer: string | number | null | undefined
+  answer: string | number | null | undefined,
 ): { valid: boolean; passed: boolean; message: string } {
   if (answer === null || answer === undefined) return { valid: false, passed: false, message: "Answer is missing." };
   if (matcher.kind === "exact") {
     if (typeof answer !== "string") return { valid: false, passed: false, message: "Expected a text answer." };
-    return { valid: true, passed: answer === matcher.expected, message: answer === matcher.expected ? "Exact answer matched." : "Exact answer did not match." };
+    return {
+      valid: true,
+      passed: answer === matcher.expected,
+      message: answer === matcher.expected ? "Exact answer matched." : "Exact answer did not match.",
+    };
   }
   if (matcher.kind === "normalized") {
     if (typeof answer !== "string") return { valid: false, passed: false, message: "Expected a text answer." };
-    const passed = normalizeAnswer(answer, matcher.caseSensitive ?? false)
-      === normalizeAnswer(matcher.expected, matcher.caseSensitive ?? false);
+    const passed =
+      normalizeAnswer(answer, matcher.caseSensitive ?? false) ===
+      normalizeAnswer(matcher.expected, matcher.caseSensitive ?? false);
     return { valid: true, passed, message: passed ? "Normalized answer matched." : "Normalized answer did not match." };
   }
   if (matcher.kind !== "numeric" || !Number.isFinite(matcher.expected)) {
@@ -507,22 +508,31 @@ function matchAnswer(
   if (actual === null) return { valid: false, passed: false, message: "Expected exactly one finite numeric answer." };
   const absoluteTolerance = matcher.absoluteTolerance ?? 0;
   const relativeTolerance = matcher.relativeTolerance ?? 0;
-  if (!Number.isFinite(absoluteTolerance) || absoluteTolerance < 0
-    || !Number.isFinite(relativeTolerance) || relativeTolerance < 0) {
+  if (
+    !Number.isFinite(absoluteTolerance) ||
+    absoluteTolerance < 0 ||
+    !Number.isFinite(relativeTolerance) ||
+    relativeTolerance < 0
+  ) {
     throw new Error("Invalid numeric tolerance.");
   }
   const tolerance = absoluteTolerance + relativeTolerance * Math.abs(matcher.expected);
   const passed = Math.abs(actual - matcher.expected) <= tolerance;
-  return { valid: true, passed, message: passed ? "Numeric answer is within tolerance." : "Numeric answer is outside tolerance." };
+  return {
+    valid: true,
+    passed,
+    message: passed ? "Numeric answer is within tolerance." : "Numeric answer is outside tolerance.",
+  };
 }
 
 export function evaluateBenchmarkCase(
   benchmarkCase: BenchmarkCase,
-  evidence: BenchmarkExecutionEvidence
+  evidence: BenchmarkExecutionEvidence,
 ): BenchmarkCaseResult {
-  const durationMs = typeof evidence.durationMs === "number" && Number.isFinite(evidence.durationMs) && evidence.durationMs >= 0
-    ? evidence.durationMs
-    : 0;
+  const durationMs =
+    typeof evidence.durationMs === "number" && Number.isFinite(evidence.durationMs) && evidence.durationMs >= 0
+      ? evidence.durationMs
+      : 0;
   const base = { caseId: benchmarkCase.id, caseVersion: benchmarkCase.version, assertions: [], durationMs };
   if (evidence.status === "incomplete") return { ...base, outcome: "incomplete" };
   if (evidence.status === "unsupported") return { ...base, outcome: "unsupported", error: evidence.error };
@@ -543,7 +553,8 @@ export function evaluateBenchmarkCase(
       assertions.push({
         id: "required-tools",
         passed: missing.length === 0,
-        message: missing.length === 0 ? "All required tools were used." : `Missing required tools: ${missing.join(", ")}.`
+        message:
+          missing.length === 0 ? "All required tools were used." : `Missing required tools: ${missing.join(", ")}.`,
       });
     }
     const forbidden = benchmarkCase.oracle.forbiddenTools ?? [];
@@ -552,21 +563,20 @@ export function evaluateBenchmarkCase(
       assertions.push({
         id: "forbidden-tools",
         passed: used.length === 0,
-        message: used.length === 0 ? "No forbidden tools were used." : `Forbidden tools used: ${used.join(", ")}.`
+        message: used.length === 0 ? "No forbidden tools were used." : `Forbidden tools used: ${used.join(", ")}.`,
       });
     }
     for (const matcher of benchmarkCase.oracle.canvasObjects ?? []) {
       const matches = (evidence.canvasObjects ?? []).filter((object) => {
         if (matcher.type !== undefined && object.type !== matcher.type) return false;
         if (matcher.label !== undefined && object.label !== matcher.label) return false;
-        if (matcher.definitionIncludes !== undefined
-          && !(object.definition ?? "").includes(matcher.definitionIncludes)) return false;
+        if (matcher.definitionIncludes !== undefined && !(object.definition ?? "").includes(matcher.definitionIncludes))
+          return false;
         return true;
       });
       const ambiguous = (matcher.cardinality ?? "exactly-one") === "exactly-one" && matches.length > 1;
-      const passed = (matcher.cardinality ?? "exactly-one") === "at-least-one"
-        ? matches.length >= 1
-        : matches.length === 1;
+      const passed =
+        (matcher.cardinality ?? "exactly-one") === "at-least-one" ? matches.length >= 1 : matches.length === 1;
       assertions.push({
         id: `canvas-object:${matcher.id}`,
         passed,
@@ -575,20 +585,20 @@ export function evaluateBenchmarkCase(
           ? "Canvas object matched."
           : ambiguous
             ? `Canvas object matcher is ambiguous (${matches.length} matches).`
-            : "Canvas object was not found."
+            : "Canvas object was not found.",
       });
     }
     const hasAmbiguity = assertions.some((entry) => entry.ambiguous);
     return {
       ...base,
       outcome: assertions.every((entry) => entry.passed) ? "passed" : hasAmbiguity ? "pending-review" : "failed",
-      assertions
+      assertions,
     };
   } catch (error) {
     return {
       ...base,
       outcome: "evaluator-error",
-      error: error instanceof Error ? error.message : String(error)
+      error: error instanceof Error ? error.message : String(error),
     };
   }
 }
@@ -609,13 +619,12 @@ export interface BenchmarkSummary {
   score: number;
 }
 
-export function summarizeBenchmarkResults(
-  results: BenchmarkCaseResult[],
-  totalCases: number
-): BenchmarkSummary {
+export function summarizeBenchmarkResults(results: BenchmarkCaseResult[], totalCases: number): BenchmarkSummary {
   const safeTotal = Number.isInteger(totalCases) && totalCases >= 0 ? totalCases : 0;
   const passedCases = results.filter((entry) => entry.outcome === "passed").length;
-  const failedCases = results.filter((entry) => entry.outcome === "failed" || entry.outcome === "invalid-output").length;
+  const failedCases = results.filter(
+    (entry) => entry.outcome === "failed" || entry.outcome === "invalid-output",
+  ).length;
   const incompleteCases = results.filter((entry) => entry.outcome === "incomplete").length;
   const unsupportedCases = results.filter((entry) => entry.outcome === "unsupported").length;
   const pendingReviewCases = results.filter((entry) => entry.outcome === "pending-review").length;
@@ -636,6 +645,6 @@ export function summarizeBenchmarkResults(
     evaluatorErrorCases,
     coverage: safeTotal === 0 ? 0 : evaluatedCases / safeTotal,
     attemptCoverage: safeTotal === 0 ? 0 : attemptedCases / safeTotal,
-    score: evaluatedCases === 0 ? 0 : passedCases / evaluatedCases
+    score: evaluatedCases === 0 ? 0 : passedCases / evaluatedCases,
   };
 }

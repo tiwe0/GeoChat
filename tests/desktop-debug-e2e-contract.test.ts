@@ -132,6 +132,7 @@ describe("deterministic desktop E2E evidence", () => {
     );
 
     expect(result).toMatchObject({ credentialRef: debugCredentialRef, cleanupPending: false });
+    if (!("cleanup" in result)) throw new Error("Expected cleanup handle");
     expect(result.cleanup.restoreConfigJson).toBe(JSON.stringify(original));
     expect(accepted).toEqual([committedConfigJson]);
   });
@@ -387,6 +388,7 @@ describe("deterministic desktop E2E evidence", () => {
     );
 
     expect(result.cleanupPending).toBe(true);
+    if (!("cleanup" in result)) throw new Error("Expected cleanup handle");
     expect(result.cleanup.credentialRef).toBe(debugCredentialRef);
   });
 

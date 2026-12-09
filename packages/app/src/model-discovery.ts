@@ -2,13 +2,13 @@ import {
   AGENT_PROVIDER_REGISTRY,
   getAgentProviderDefinition,
   type AgentModelProtocol,
-  type AgentModelProvider
+  type AgentModelProvider,
 } from "./model-registry";
 import {
   isRuntimeRecord,
   runtimeDecodeFailure,
   runtimeDecodeSuccess,
-  type RuntimeDecodeResult
+  type RuntimeDecodeResult,
 } from "./runtime-decode";
 
 export type ModelDiscoveryRequest = {
@@ -28,13 +28,13 @@ export type ModelDiscoveryFailureResponse = {
 export type ModelDiscoveryResponse = ModelDiscoverySuccessResponse | ModelDiscoveryFailureResponse;
 
 export function decodeModelDiscoveryRequest(
-  value: unknown
+  value: unknown,
 ): RuntimeDecodeResult<ModelDiscoveryRequest, "model_discovery_request_invalid"> {
   if (
-    !isRuntimeRecord(value)
-    || Object.keys(value).length !== 1
-    || typeof value.credentialRef !== "string"
-    || !value.credentialRef.trim()
+    !isRuntimeRecord(value) ||
+    Object.keys(value).length !== 1 ||
+    typeof value.credentialRef !== "string" ||
+    !value.credentialRef.trim()
   ) {
     return runtimeDecodeFailure("model_discovery_request_invalid");
   }
@@ -42,22 +42,26 @@ export function decodeModelDiscoveryRequest(
 }
 
 export function decodeModelDiscoveryResponse(
-  value: unknown
+  value: unknown,
 ): RuntimeDecodeResult<ModelDiscoveryResponse, "model_discovery_response_invalid"> {
   if (!isRuntimeRecord(value)) return runtimeDecodeFailure("model_discovery_response_invalid");
-  if (Array.isArray(value.ids) && value.ids.length > 0 && value.ids.every((id) => typeof id === "string" && Boolean(id.trim()))) {
+  if (
+    Array.isArray(value.ids) &&
+    value.ids.length > 0 &&
+    value.ids.every((id) => typeof id === "string" && Boolean(id.trim()))
+  ) {
     return runtimeDecodeSuccess({ ids: [...value.ids] });
   }
   if (
-    typeof value.error === "string"
-    && Boolean(value.error.trim())
-    && typeof value.message === "string"
-    && (value.status === undefined || (typeof value.status === "number" && Number.isInteger(value.status)))
+    typeof value.error === "string" &&
+    Boolean(value.error.trim()) &&
+    typeof value.message === "string" &&
+    (value.status === undefined || (typeof value.status === "number" && Number.isInteger(value.status)))
   ) {
     return runtimeDecodeSuccess({
       error: value.error,
       message: value.message,
-      ...(typeof value.status === "number" ? { status: value.status } : {})
+      ...(typeof value.status === "number" ? { status: value.status } : {}),
     });
   }
   return runtimeDecodeFailure("model_discovery_response_invalid");
@@ -94,7 +98,7 @@ type ProviderDiscovery = {
 
 const OPENAI_COMPATIBLE: Pick<ProviderDiscovery, "auth" | "parse"> = {
   auth: (apiKey) => ({ headers: { authorization: `Bearer ${apiKey}` } }),
-  parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id"))
+  parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id")),
 };
 
 const PROVIDER_DISCOVERY: Record<AgentModelProvider, ProviderDiscovery> = {
@@ -108,17 +112,18 @@ const PROVIDER_DISCOVERY: Record<AgentModelProvider, ProviderDiscovery> = {
   anthropic: {
     path: "/v1/models",
     auth: (apiKey) => ({ headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" } }),
-    parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id"))
+    parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id")),
   },
   google: {
     path: "/v1beta/models",
-    auth: (apiKey) => ({ query: { key: apiKey } }),
+    auth: (apiKey) => ({ headers: { "x-goog-api-key": apiKey } }),
     // Gemini returns fully-qualified resource names; the model id is the leaf.
-    parse: (payload) => readIds(payload, "models", (entry) => {
-      const name = stringField(entry, "name");
-      return name ? name.replace(/^models\//, "") : null;
-    })
-  }
+    parse: (payload) =>
+      readIds(payload, "models", (entry) => {
+        const name = stringField(entry, "name");
+        return name ? name.replace(/^models\//, "") : null;
+      }),
+  },
 };
 
 const CUSTOM_PROVIDER_DISCOVERY: Record<AgentModelProtocol, ProviderDiscovery> = {
@@ -126,16 +131,17 @@ const CUSTOM_PROVIDER_DISCOVERY: Record<AgentModelProtocol, ProviderDiscovery> =
   anthropic: {
     path: "/v1/models",
     auth: (apiKey) => ({ headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" } }),
-    parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id"))
+    parse: (payload) => readIds(payload, "data", (entry) => stringField(entry, "id")),
   },
   google: {
     path: "/v1beta/models",
-    auth: (apiKey) => ({ query: { key: apiKey } }),
-    parse: (payload) => readIds(payload, "models", (entry) => {
-      const name = stringField(entry, "name");
-      return name ? name.replace(/^models\//, "") : null;
-    })
-  }
+    auth: (apiKey) => ({ headers: { "x-goog-api-key": apiKey } }),
+    parse: (payload) =>
+      readIds(payload, "models", (entry) => {
+        const name = stringField(entry, "name");
+        return name ? name.replace(/^models\//, "") : null;
+      }),
+  },
 };
 
 export function agentModelListRequest(input: {
@@ -145,9 +151,10 @@ export function agentModelListRequest(input: {
   protocol?: AgentModelProtocol;
 }): AgentModelListRequest | null {
   const definition = getAgentProviderDefinition(input.provider);
-  const discovery = input.provider === "custom" && input.protocol
-    ? CUSTOM_PROVIDER_DISCOVERY[input.protocol]
-    : PROVIDER_DISCOVERY[input.provider as AgentModelProvider];
+  const discovery =
+    input.provider === "custom" && input.protocol
+      ? CUSTOM_PROVIDER_DISCOVERY[input.protocol]
+      : PROVIDER_DISCOVERY[input.provider as AgentModelProvider];
   if (!discovery || (!definition && input.provider !== "custom")) return null;
   const secret = input.secret.trim();
   if (!secret) return null;
@@ -179,10 +186,15 @@ function appendProviderPath(base: string, path: string) {
   return baseUrl;
 }
 
-export function parseAgentModelListResponse(provider: string, payload: unknown, protocol?: AgentModelProtocol): string[] {
-  const discovery = provider === "custom" && protocol
-    ? CUSTOM_PROVIDER_DISCOVERY[protocol]
-    : PROVIDER_DISCOVERY[provider as AgentModelProvider];
+export function parseAgentModelListResponse(
+  provider: string,
+  payload: unknown,
+  protocol?: AgentModelProtocol,
+): string[] {
+  const discovery =
+    provider === "custom" && protocol
+      ? CUSTOM_PROVIDER_DISCOVERY[protocol]
+      : PROVIDER_DISCOVERY[provider as AgentModelProvider];
   if (!discovery) return [];
   return discovery.parse(payload);
 }
@@ -225,7 +237,7 @@ export function mergeDiscoveredAgentModels(input: {
   const entries: AgentModelCatalogEntry[] = registered.map((model) => ({
     ...model,
     provider,
-    availability: discovered.has(model.id) ? ("registered" as const) : ("retired" as const)
+    availability: discovered.has(model.id) ? ("registered" as const) : ("retired" as const),
   }));
   for (const id of input.discoveredIds) {
     if (known.has(id)) continue;
@@ -239,9 +251,7 @@ export function isDiscoverableAgentProvider(provider: string) {
 }
 
 export const DISCOVERABLE_AGENT_PROVIDERS: readonly string[] = Object.freeze(
-  AGENT_PROVIDER_REGISTRY
-    .map((provider) => provider.id)
-    .filter((id) => id in PROVIDER_DISCOVERY)
+  AGENT_PROVIDER_REGISTRY.map((provider) => provider.id).filter((id) => id in PROVIDER_DISCOVERY),
 );
 
 function readIds(payload: unknown, key: string, pick: (entry: Record<string, unknown>) => string | null) {

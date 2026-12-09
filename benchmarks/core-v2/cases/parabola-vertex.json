@@ -1,0 +1,36 @@
+{
+  "id": "parabola-vertex",
+  "version": "1.0.0",
+  "path": "cases/parabola-vertex.json",
+  "publicTask": {
+    "title": "Parabola vertex",
+    "prompt": "Graph y=(x-2)^2-5 and mark its vertex V. Return only the y-coordinate of V.",
+    "tags": [
+      "function",
+      "parabola"
+    ],
+    "difficulty": "smoke"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": -5,
+      "absoluteTolerance": 1e-9
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "parabola-vertex-v",
+        "type": "point",
+        "label": "V",
+        "cardinality": "exactly-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 120000,
+    "maxToolCalls": 12
+  }
+}

@@ -31,9 +31,10 @@ export function deriveFusionRunAnnouncement(input: {
   for (let index = input.messages.length - 1; index >= 0; index -= 1) {
     const message = input.messages[index]!;
     if (
-      message.role !== "assistant"
-      || (activeIds.size > 0 ? !activeIds.has(message.id) && baselineIds.has(message.id) : baselineIds.has(message.id))
-    ) continue;
+      message.role !== "assistant" ||
+      (activeIds.size > 0 ? !activeIds.has(message.id) && baselineIds.has(message.id) : baselineIds.has(message.id))
+    )
+      continue;
     const text = assistantText(message);
     if (text) return text;
   }

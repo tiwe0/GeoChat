@@ -19,9 +19,7 @@ export type GeoChatAssistantSubmission = {
   files?: FileUIPart[];
 };
 
-export type GeoChatAssistantOnNew = (
-  submission: GeoChatAssistantSubmission,
-) => void | Promise<void>;
+export type GeoChatAssistantOnNew = (submission: GeoChatAssistantSubmission) => void | Promise<void>;
 
 export type GeoChatAssistantOnCancel = () => void | Promise<void>;
 
@@ -76,9 +74,7 @@ export function createGeoChatExternalStoreAdapter<Message extends UIMessage>(
   return adapter as ExternalStoreAdapter<Message>;
 }
 
-export function toGeoChatAssistantSubmission(
-  message: AppendMessage,
-): GeoChatAssistantSubmission {
+export function toGeoChatAssistantSubmission(message: AppendMessage): GeoChatAssistantSubmission {
   if (message.role !== "user") {
     throw new Error(`GeoChat only accepts user submissions, received ${message.role}.`);
   }
@@ -151,11 +147,7 @@ function collectFiles(message: AppendMessage) {
   return files;
 }
 
-function normalizeFileData(
-  data: string,
-  mediaType: string,
-  sourceType: "url" | "id" | undefined,
-) {
+function normalizeFileData(data: string, mediaType: string, sourceType: "url" | "id" | undefined) {
   if (sourceType === "url" || /^(?:data:|https?:|blob:)/i.test(data)) return data;
   return `data:${mediaType};base64,${data}`;
 }

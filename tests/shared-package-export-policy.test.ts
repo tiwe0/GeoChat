@@ -15,6 +15,7 @@ const REQUIRED_DOMAIN_EXPORTS = [
   "./contracts",
   "./agent-run",
   "./functioncalls",
+  "./geogebra-commands",
   "./geometry",
   "./models",
   "./problem-bank"
@@ -50,7 +51,7 @@ describe("@geochat-ai/app export policy", () => {
     const index = readFileSync("packages/app/src/index.ts", "utf8");
     const exports = [...index.matchAll(/^export \* from "\.\/([^"]+)";$/gm)].map((match) => match[1]);
 
-    expect(exports).toEqual(ROOT_EXPORTS);
+    expect(exports).toEqual([...ROOT_EXPORTS]);
     expect(index).not.toMatch(/agent-prompts|workflow-policy|geogebra-command-reference/);
     expect(index).not.toContain("advanced-drawing-tools");
     expect(index).not.toMatch(/migration|legacy-conversation-import|credential-migration/);
@@ -157,6 +158,24 @@ describe("@geochat-ai/app export policy", () => {
       "*.tsx"
     ]);
     expect(broadRootImport.exitCode).toBe(1);
+  });
+
+  test("forbids plugins from reaching directly into renderer geogebra runtime internals", () => {
+    const rendererGeoGebraImport = Bun.spawnSync([
+      "rg",
+      "-n",
+      "src/renderer-react/src/geogebra",
+      "plugins",
+      "--glob",
+      "*.ts",
+      "--glob",
+      "*.tsx",
+      "--glob",
+      "*.js",
+      "--glob",
+      "*.mjs"
+    ]);
+    expect(rendererGeoGebraImport.exitCode).toBe(1);
   });
 });
 

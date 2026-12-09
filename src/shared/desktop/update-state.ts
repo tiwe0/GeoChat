@@ -7,11 +7,7 @@
  * an app bundle that needs a newer shell and it is rejected — so the decision
  * lives here and both renderers read the same answer.
  */
-import type {
-  RendererAppBundleUpdateState,
-  RendererUnifiedUpdateState,
-  RendererUpdateState
-} from "./workbench-types";
+import type { RendererAppBundleUpdateState, RendererUnifiedUpdateState, RendererUpdateState } from "./workbench-types";
 
 export type DesktopPrimaryUpdateAction = "install_shell" | "download_shell" | "install_app_bundle" | "check";
 
@@ -30,8 +26,8 @@ export const DEFAULT_UPDATE_STATE: RendererUpdateState = {
   preferences: {
     autoCheck: true,
     autoDownload: true,
-    installOnQuit: false
-  }
+    installOnQuit: false,
+  },
 };
 
 export const DEFAULT_APP_BUNDLE_UPDATE_STATE: RendererAppBundleUpdateState = {
@@ -47,7 +43,7 @@ export const DEFAULT_APP_BUNDLE_UPDATE_STATE: RendererAppBundleUpdateState = {
   installedAt: null,
   requiresRestart: false,
   error: null,
-  errorCode: null
+  errorCode: null,
 };
 
 export const DEFAULT_UNIFIED_UPDATE_STATE: RendererUnifiedUpdateState = {
@@ -57,7 +53,7 @@ export const DEFAULT_UNIFIED_UPDATE_STATE: RendererUnifiedUpdateState = {
   appBundle: DEFAULT_APP_BUNDLE_UPDATE_STATE,
   message: null,
   error: null,
-  errorCode: null
+  errorCode: null,
 };
 
 export function normalizeAppBundleUpdateState(state: RendererAppBundleUpdateState): RendererAppBundleUpdateState {
@@ -66,13 +62,13 @@ export function normalizeAppBundleUpdateState(state: RendererAppBundleUpdateStat
     ...state,
     available: state.available,
     configured,
-    updateAvailable: state.updateAvailable ?? state.status === "available"
+    updateAvailable: state.updateAvailable ?? state.status === "available",
   };
 }
 
 export function unifiedUpdateFromParts(
   shell: RendererUpdateState,
-  appBundle: RendererAppBundleUpdateState
+  appBundle: RendererAppBundleUpdateState,
 ): RendererUnifiedUpdateState {
   if (appBundle.status === "blocked" || appBundle.errorCode === "shell_update_required") {
     return {
@@ -82,7 +78,7 @@ export function unifiedUpdateFromParts(
       appBundle,
       message: appBundle.error,
       error: appBundle.error,
-      errorCode: appBundle.errorCode
+      errorCode: appBundle.errorCode,
     };
   }
   if (shell.available && shell.status === "available" && appBundle.updateAvailable) {
@@ -95,7 +91,7 @@ export function unifiedUpdateFromParts(
         ? `Application shell update ${shell.updateVersion} is available. Install it before the workspace logic update.`
         : null,
       error: null,
-      errorCode: null
+      errorCode: null,
     };
   }
   if (appBundle.updateAvailable) {
@@ -106,7 +102,7 @@ export function unifiedUpdateFromParts(
       appBundle,
       message: appBundle.bundleVersion ? `Workspace logic update ${appBundle.bundleVersion} is available.` : null,
       error: null,
-      errorCode: null
+      errorCode: null,
     };
   }
   if (shell.available && shell.status === "available") {
@@ -117,7 +113,7 @@ export function unifiedUpdateFromParts(
       appBundle,
       message: shell.updateVersion ? `Application shell update ${shell.updateVersion} is available.` : null,
       error: null,
-      errorCode: null
+      errorCode: null,
     };
   }
   if (appBundle.status === "error") {
@@ -128,7 +124,7 @@ export function unifiedUpdateFromParts(
       appBundle,
       message: appBundle.error,
       error: appBundle.error,
-      errorCode: appBundle.errorCode
+      errorCode: appBundle.errorCode,
     };
   }
   if (shell.status === "error") {
@@ -139,7 +135,7 @@ export function unifiedUpdateFromParts(
       appBundle,
       message: shell.error,
       error: shell.error,
-      errorCode: shell.errorCode
+      errorCode: shell.errorCode,
     };
   }
   return {
@@ -149,7 +145,7 @@ export function unifiedUpdateFromParts(
     appBundle,
     message: null,
     error: null,
-    errorCode: null
+    errorCode: null,
   };
 }
 
@@ -157,7 +153,7 @@ export function normalizeUnifiedUpdateState(state: RendererUnifiedUpdateState): 
   return {
     ...state,
     shell: { ...state.shell, available: state.shell.available },
-    appBundle: normalizeAppBundleUpdateState(state.appBundle)
+    appBundle: normalizeAppBundleUpdateState(state.appBundle),
   };
 }
 

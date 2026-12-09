@@ -28,7 +28,8 @@ export type StructuredLoggerOptions = {
 const REDACTED = "[REDACTED]";
 const MAX_SANITIZE_DEPTH = 6;
 const MAX_TEXT_LENGTH = 600;
-const SENSITIVE_KEY = /(?:authorization|cookie|credential|api[-_]?key|access[-_]?token|refresh[-_]?token|secret|password|private[-_]?key|^(?:token|session[-_]?token|auth[-_]?token)$)/i;
+const SENSITIVE_KEY =
+  /(?:authorization|cookie|credential|api[-_]?key|access[-_]?token|refresh[-_]?token|secret|password|private[-_]?key|^(?:token|session[-_]?token|auth[-_]?token)$)/i;
 const SIGNED_QUERY_KEY = `(?:${[
   "key",
   "api[-_]?key",
@@ -48,15 +49,24 @@ const SIGNED_QUERY_KEY = `(?:${[
   "q-(?:ak|signature|key-time)",
 ].join("|")})`;
 
-function sanitizeText(value: string): string {
+export function redactSensitiveText(value: string): string {
   return value
     .replace(/\bBasic\s+[A-Za-z0-9+/=_-]+/gi, `Basic ${REDACTED}`)
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`)
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)([^/\s@]+)@/gi, `$1${REDACTED}@`)
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)([^/\s?#@]+)@/gi, `$1${REDACTED}@`)
     .replace(new RegExp(`([?&]${SIGNED_QUERY_KEY}=)[^&#\\s]+`, "gi"), `$1${REDACTED}`)
-    .replace(/\b(api[-_]?key|x-api-key|authorization|access[-_]?token|refresh[-_]?token|token|secret|password)\s*["']?\s*[:=]\s*["']?([^\s,;}&"']+)/gi, `$1=${REDACTED}`)
-    .replace(/\b(?:sk-(?:ant-|proj-|or-)?[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AKID[A-Za-z0-9]{13,}|LTAI[A-Za-z0-9]{12,})\b/g, REDACTED)
-    .slice(0, MAX_TEXT_LENGTH);
+    .replace(
+      /\b(api[-_]?key|x-api-key|authorization|access[-_]?token|refresh[-_]?token|token|secret|password)\s*["']?\s*[:=]\s*["']?([^\s,;}&"']+)/gi,
+      `$1=${REDACTED}`,
+    )
+    .replace(
+      /(?:sk-(?:ant|proj)-[A-Za-z0-9._-]{8,}|\b(?:sk-(?:or-)?[A-Za-z0-9._-]{8,}|AIza[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AKID[A-Za-z0-9]{13,}|LTAI[A-Za-z0-9]{12,})\b)/g,
+      REDACTED,
+    );
+}
+
+function sanitizeText(value: string): string {
+  return redactSensitiveText(value).slice(0, MAX_TEXT_LENGTH);
 }
 
 function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
@@ -74,7 +84,8 @@ function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): un
       name: sanitizeText(error.name),
       message: sanitizeText(error.message),
     };
-    if (typeof error.code === "string" || typeof error.code === "number") sanitized.code = sanitizeValue(error.code, depth + 1, seen);
+    if (typeof error.code === "string" || typeof error.code === "number")
+      sanitized.code = sanitizeValue(error.code, depth + 1, seen);
     if (error.cause !== undefined) sanitized.cause = sanitizeValue(error.cause, depth + 1, seen);
     return sanitized;
   }

@@ -1,7 +1,5 @@
 function record(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
 export function parseRawDesktopConfig(rawJson: string): Record<string, unknown> {
@@ -19,9 +17,7 @@ export function hasPlaintextCredentials(value: unknown): boolean {
     if (visited.has(candidate)) return false;
     visited.add(candidate);
     if (Array.isArray(candidate)) return candidate.some(containsSecret);
-    return Object.entries(candidate).some(([key, nested]) => (
-      isSensitiveCredentialKey(key) || containsSecret(nested)
-    ));
+    return Object.entries(candidate).some(([key, nested]) => isSensitiveCredentialKey(key) || containsSecret(nested));
   };
   return containsSecret(value);
 }

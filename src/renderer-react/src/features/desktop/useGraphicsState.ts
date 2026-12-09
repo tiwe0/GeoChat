@@ -24,7 +24,8 @@ export function useGraphicsState() {
       return;
     }
     setAvailable(true);
-    void api.getGraphicsPreferences()
+    void api
+      .getGraphicsPreferences()
       .then((next) => {
         if (!disposed) setStatus(next);
       })

@@ -31,9 +31,11 @@ function externalMessageIds(message: ThreadMessage) {
 }
 
 function stableSourceId(message: ThreadMessage, sourceMessageIds: ReadonlySet<string>) {
-  return externalMessageIds(message).find((id) => sourceMessageIds.has(id))
-    ?? (sourceMessageIds.has(message.id) ? message.id : undefined)
-    ?? message.id;
+  return (
+    externalMessageIds(message).find((id) => sourceMessageIds.has(id)) ??
+    (sourceMessageIds.has(message.id) ? message.id : undefined) ??
+    message.id
+  );
 }
 
 function belongsToTurn(message: ThreadMessage, sourceMessageIds: ReadonlySet<string>) {
@@ -42,9 +44,9 @@ function belongsToTurn(message: ThreadMessage, sourceMessageIds: ReadonlySet<str
 }
 
 function hasUserAttachment(message: ThreadMessage) {
-  return message.role === "user" && (
-    message.attachments.length > 0
-    || message.content.some((part) => part.type === "file" || part.type === "image")
+  return (
+    message.role === "user" &&
+    (message.attachments.length > 0 || message.content.some((part) => part.type === "file" || part.type === "image"))
   );
 }
 
@@ -55,8 +57,7 @@ function isDisplayToolPart(
 }
 
 function shouldRenderAssistantShell(message: Extract<ThreadMessage, { role: "assistant" }>) {
-  return message.status.type !== "complete"
-    || message.content.some((part) => !isDisplayToolPart(part));
+  return message.status.type !== "complete" || message.content.some((part) => !isDisplayToolPart(part));
 }
 
 export function deriveFusionBubbles(input: {
@@ -68,14 +69,15 @@ export function deriveFusionBubbles(input: {
   labels: FusionBubbleLabels;
 }): FusionBubble[] {
   const sourceMessageIds = new Set(input.sourceMessageIds);
-  const matchedIndices = input.runtimeMessages.flatMap((message, index) => (
-    belongsToTurn(message, sourceMessageIds) ? [index] : []
-  ));
+  const matchedIndices = input.runtimeMessages.flatMap((message, index) =>
+    belongsToTurn(message, sourceMessageIds) ? [index] : [],
+  );
   const lastMatchedIndex = matchedIndices.at(-1) ?? -1;
-  const selectedMessages = input.runtimeMessages.filter((message, index) => (
-    belongsToTurn(message, sourceMessageIds)
-    || (sourceMessageIds.size > 0 && input.active && index > lastMatchedIndex && message.role === "assistant")
-  ));
+  const selectedMessages = input.runtimeMessages.filter(
+    (message, index) =>
+      belongsToTurn(message, sourceMessageIds) ||
+      (sourceMessageIds.size > 0 && input.active && index > lastMatchedIndex && message.role === "assistant"),
+  );
   const bubbles: FusionBubble[] = [];
   let hasAssistantShell = false;
   let currentUserSeed: string | undefined;
@@ -119,10 +121,11 @@ export function deriveFusionBubbles(input: {
   }
 
   const firstAssistant = selectedMessages.find((message) => message.role === "assistant");
-  const responseSeed = currentUserSeed
-    ?? (firstAssistant ? stableSourceId(firstAssistant, sourceMessageIds) : undefined)
-    ?? input.sourceMessageIds[0]
-    ?? "pending";
+  const responseSeed =
+    currentUserSeed ??
+    (firstAssistant ? stableSourceId(firstAssistant, sourceMessageIds) : undefined) ??
+    input.sourceMessageIds[0] ??
+    "pending";
   const responseShellId = `fusion-response:${responseSeed}`;
 
   if (input.active && !hasAssistantShell && (input.status === "submitted" || input.status === "streaming")) {

@@ -27,10 +27,7 @@ export type FunctionCallCard = {
   nextActionHint?: string | null;
 };
 
-import type {
-  AgentModelConfig,
-  AgentModelProtocol
-} from "@geochat-ai/app/model-registry";
+import type { AgentModelConfig, AgentModelProtocol } from "@geochat-ai/app/model-registry";
 import type { DesktopConversationSummary } from "@geochat-ai/app/desktop-contracts";
 import type { DesktopFunctionCall, FunctionCallToolName } from "@geochat-ai/app/functioncalls";
 import type {
@@ -39,7 +36,7 @@ import type {
   DesktopAccessState,
   DesktopMcpStatus,
   DesktopUnifiedUpdateState,
-  DesktopUpdateState
+  DesktopUpdateState,
 } from "../../shared/desktop-api";
 import type { Locale } from "./locale";
 

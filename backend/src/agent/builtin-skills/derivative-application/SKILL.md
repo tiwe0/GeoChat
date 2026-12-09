@@ -1,4 +1,5 @@
 ---
+
 name: derivative-application
 description: 高中导数、切线、单调性、极值、最值、零点和参数讨论技能。
 category: high-school-calculus

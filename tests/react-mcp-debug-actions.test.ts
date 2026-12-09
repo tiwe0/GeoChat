@@ -224,7 +224,7 @@ describe("react MCP debug action executor", () => {
     const result = await execute({ id: "1", type: "export_png", exportScale: 2 }) as Record<string, unknown>;
     expect(result.ok).toBe(true);
     expect(calls[0]?.[0]).toBe("getPNGBase64");
-    expect((calls[0]?.[1] as Record<string, unknown>).exportScale).toBe(2);
+    expect((calls[0]?.[1] as Record<string, unknown> | undefined)?.exportScale).toBe(2);
   });
 
   test("fails the export when the canvas is not mounted", async () => {

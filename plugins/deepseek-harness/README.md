@@ -4,7 +4,7 @@ Harness 原生插件：Harness 模型直接控制插件右侧页签内的 GeoGeb
 
 ## 当前支持范围
 
-- **目标版本：DeepSeek Harness `0.2.0-rc.2`，Node.js 24+。** SDK 使用明确版本；部分 SDK 的 npm `latest` 仍指向旧版本，不要省略版本安装。
+- **目标版本：DeepSeek Harness `0.2.2-rc.5`，Node.js 24+。** SDK 使用明确版本；部分 SDK 的 npm `latest` 仍指向旧版本，不要省略版本安装。
 - 20 个工具：17 个画布工具、主动打开画布、Applet 状态和离线命令搜索。没有异步动作队列或 `wait_action`。
 - 55 个内置数学技能投射为 Harness 原生 `geochat-*` 技能，另有入口技能 `geochat`。命令参考直接复用仓库实现，构建时打包，不依赖源码路径。
 - Harness Web 原生右侧“GeoChat 画布”页签直接挂载一个 Applet；不添加聊天框、工具栏、设置或第二块画布。
@@ -15,25 +15,25 @@ Harness 原生插件：Harness 模型直接控制插件右侧页签内的 GeoGeb
 
 - 显示名称：中文 **GeoChat 画布** / English **GeoChat Canvas**。
 - 作者： [tiwe0](https://github.com/tiwe0)；[官方网站](https://chat-with-geogebra.com)；[问题反馈](https://github.com/tiwe0/GeoChat/issues)。
-- `package.json` 声明作者、项目仓库及子目录、简介、关键词、`icon` 和 `dsh.manifestVersion: 1`；仅声明已验证的 Harness `0.2.0-rc.2` 兼容版本，不承诺所有未来版本。
+- `package.json` 声明作者、项目仓库及子目录、简介、关键词、`icon` 和 `dsh.manifestVersion: 1`；仅声明已验证的 Harness `0.2.2-rc.5` 兼容版本，不承诺所有未来版本。
 - 中英文介绍通过官方 `locale/en.json`、`locale/zh.json` 资源导出，供 Harness 插件管理页读取。图标从 GeoChat 的既有 128px 产品图标构建到 `dist/icon.png`，不依赖外网图片。
 - 遵循 [Awesome DSH Plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md) 的发现与安装约定；目录的分类/投稿 YAML 与插件自身元信息不同。通过 GitHub Release 分发预构建包，不依赖 npm 发布。
 
 ## 下载已构建版本
 
-[下载 dsh-geochat-plugin 0.1.5](https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.5/dsh-geochat-plugin-0.1.5.tgz)，并在 Release 中核对 SHA-256 校验文件。该版本只更新 Harness 插件，不替换 GeoChat 桌面版。
+[下载 dsh-geochat-plugin 0.1.6](https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.6/dsh-geochat-plugin-0.1.6.tgz)，并在 Release 中核对 SHA-256 校验文件。该版本只更新 Harness 插件，不替换 GeoChat 桌面版。
 
 ```sh
-dsh plugin --profile web add https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.5/dsh-geochat-plugin-0.1.5.tgz
+dsh plugin --profile web add https://github.com/tiwe0/GeoChat/releases/download/dsh-plugin-v0.1.6/dsh-geochat-plugin-0.1.6.tgz
 ```
 
 安装后重新启动对应 Harness profile。重启会清空当前内存画布，请先保存需要保留的构造。适用版本和载体限制见上文。
 
-![GeoChat 在 DeepSeek Harness 中展示太阳系画布](https://raw.githubusercontent.com/tiwe0/GeoChat/dsh-plugin-v0.1.5/docs/media/geochat-dsh-plugin.png)
+![GeoChat 在 DeepSeek Harness 中展示太阳系画布](https://raw.githubusercontent.com/tiwe0/GeoChat/dsh-plugin-v0.1.6/docs/media/geochat-dsh-plugin.png)
 
 ## 构建与安装
 
-需要 Node.js 24 或更高版本。以下命令以 Harness `0.2.0-rc.2` 的公开 CLI 语法为准，并安装到 Web profile：
+需要 Node.js 24 或更高版本。以下命令以 Harness `0.2.2-rc.5` 的公开 CLI 语法为准，并安装到 Web profile：
 
 ```sh
 cd /absolute/path/to/GeoChat/plugins/deepseek-harness
@@ -41,7 +41,7 @@ node --version
 npm ci
 npm run build
 npm pack
-dsh plugin --profile web add /absolute/path/to/GeoChat/plugins/deepseek-harness/dsh-geochat-plugin-0.1.5.tgz
+dsh plugin --profile web add /absolute/path/to/GeoChat/plugins/deepseek-harness/dsh-geochat-plugin-0.1.6.tgz
 ```
 
 `node --version` 应显示 `v24` 或更高版本。`npm pack` 会执行 `prepack`，因此会再次运行完整 `npm run check`。若使用自定义 Web profile，将命令中的 `web` 替换为对应 profile 名称。当前插件只支持 Harness Web 载体；不要把该安装说明用于 Desktop carrier。

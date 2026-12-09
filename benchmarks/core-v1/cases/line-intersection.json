@@ -15,10 +15,18 @@
     "answer": {
       "kind": "numeric",
       "expected": 2,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "intersection-p",
+        "type": "point",
+        "label": "P",
+        "cardinality": "exactly-one"
+      }
     ]
   },
   "limits": {

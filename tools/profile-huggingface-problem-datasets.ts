@@ -56,7 +56,13 @@ function profileFile(path: string, datasetRoot: string) {
   if (path.endsWith(".jsonl")) return profileJsonl(path, relativePath);
   if (path.endsWith(".json")) return profileJson(path, relativePath);
   if (path.endsWith(".parquet")) return profileParquet(path, relativePath);
-  return { path: relativePath, format: "metadata", rows: null, fields: [], sample: readFileSync(path, "utf8").slice(0, 800) };
+  return {
+    path: relativePath,
+    format: "metadata",
+    rows: null,
+    fields: [],
+    sample: readFileSync(path, "utf8").slice(0, 800),
+  };
 }
 
 function profileJsonl(path: string, relativePath: string) {
@@ -67,7 +73,7 @@ function profileJsonl(path: string, relativePath: string) {
     format: "jsonl",
     rows: lines.length,
     fields: objectFields(sample),
-    sample
+    sample,
   };
 }
 
@@ -84,7 +90,7 @@ function profileJson(path: string, relativePath: string) {
       format: "jsonl-as-json",
       rows: lines.length,
       fields: objectFields(sample),
-      sample
+      sample,
     };
   }
   const sample = Array.isArray(data) ? data[0] : data;
@@ -93,7 +99,7 @@ function profileJson(path: string, relativePath: string) {
     format: "json",
     rows: Array.isArray(data) ? data.length : null,
     fields: objectFields(sample),
-    sample
+    sample,
   };
 }
 
@@ -112,7 +118,7 @@ function profileParquet(path: string, relativePath: string) {
     "    if isinstance(v, list): return [safe(x) for x in v[:5]]",
     "    return v",
     "sample = safe(sample)",
-    "print(json.dumps({'rows': pf.metadata.num_rows, 'fields': fields, 'sample': sample}, ensure_ascii=False))"
+    "print(json.dumps({'rows': pf.metadata.num_rows, 'fields': fields, 'sample': sample}, ensure_ascii=False))",
   ].join("\n");
   const result = spawnSync("python3", ["-c", script, path], { encoding: "utf8" });
   if (result.status !== 0) {
@@ -121,7 +127,7 @@ function profileParquet(path: string, relativePath: string) {
       format: "parquet",
       rows: null,
       fields: [],
-      sample: { error: result.stderr.trim() }
+      sample: { error: result.stderr.trim() },
     };
   }
   const profile = JSON.parse(result.stdout) as { rows: number; fields: string[]; sample: unknown };
@@ -139,7 +145,7 @@ function renderMarkdown(profiles: DatasetProfile[]) {
     `Generated at: ${new Date().toISOString()}`,
     "",
     "This is a raw field profile for designing GeoChat's unified problem-bank abstraction. It intentionally describes source fields before any conversion into `ProblemCase`.",
-    ""
+    "",
   ];
   for (const profile of profiles) {
     lines.push(`## ${profile.group}: ${profile.requestedId}`);
@@ -167,7 +173,9 @@ function renderMarkdown(profiles: DatasetProfile[]) {
   lines.push("- Reasoning corpora: solution traces and source tags without grade/subject metadata.");
   lines.push("- Evaluation corpora: fixed split/config semantics and smaller metadata surface.");
   lines.push("");
-  lines.push("A unified source record should preserve raw payload and expose normalized `prompt`, `answer`, `solution`, `choices`, `images`, `grade`, `subject`, `knowledge`, `difficulty`, `split`, `license`, and `source` metadata.");
+  lines.push(
+    "A unified source record should preserve raw payload and expose normalized `prompt`, `answer`, `solution`, `choices`, `images`, `grade`, `subject`, `knowledge`, `difficulty`, `split`, `license`, and `source` metadata.",
+  );
   lines.push("");
   return `${lines.join("\n")}\n`;
 }

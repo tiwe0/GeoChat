@@ -1,3 +1,4 @@
+import { redactSensitiveText, sanitizeLogContext } from "@geochat-ai/app/structured-logger";
 import type { DesktopDebugMcpConfig } from "./config";
 
 export type RedactionOptions = {
@@ -6,15 +7,18 @@ export type RedactionOptions = {
   contentLimit?: number;
 };
 
-const sensitiveKeyPattern =
-  /(^|_|-)?(api.?key|authorization|password|passwordhash|password_hash|tokenhash|token_hash|sessiontoken|session_token|secret|credential)(_|-|$)?/i;
-const bulkyKeyPattern = /(base64|dataurl|data_url|rawprovider|raw_provider|rawresponse|raw_response|image|attachment|filebytes|bytes)/i;
+const REDACTED = "[REDACTED]";
+
+const mcpSensitiveKeyPattern = /(^|_|-)(password_?hash|token_?hash|session_?token)(_|-|$)/i;
+const bulkyKeyPattern =
+  /(base64|dataurl|data_url|rawprovider|raw_provider|rawresponse|raw_response|image|attachment|filebytes|bytes)/i;
+const inlineDataImagePattern = /data:image\/[a-zA-Z+.-]+;base64,[A-Za-z0-9+/=\r\n]*/gi;
 
 export function redactionContext(config: DesktopDebugMcpConfig, options: RedactionOptions = {}) {
   return {
     includeSensitive: options.includeSensitive === true && config.includeSensitiveByDefault,
     includeFullContent: options.includeFullContent === true,
-    contentLimit: Math.max(100, options.contentLimit ?? config.defaultContentLimit)
+    contentLimit: Math.max(100, options.contentLimit ?? config.defaultContentLimit),
   };
 }
 
@@ -24,17 +28,20 @@ export function redactRow<T>(row: T, options: ReturnType<typeof redactionContext
 
 export function redactValue(value: unknown, options: ReturnType<typeof redactionContext>, key = ""): unknown {
   if (value == null) return value;
-  if (sensitiveKeyPattern.test(key)) return "[redacted]";
+  if (isSensitiveKey(key)) return REDACTED;
   if (!options.includeSensitive && bulkyKeyPattern.test(key)) return "[redacted bulky payload]";
+  if (value instanceof Uint8Array) {
+    return options.includeSensitive ? `[binary ${value.byteLength} bytes]` : "[redacted bulky payload]";
+  }
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string") {
-    if (!options.includeSensitive && looksSensitiveString(value)) return "[redacted]";
     const parsed = maybeJson(value);
     if (parsed !== undefined) return redactValue(parsed, options, key);
-    if (!options.includeFullContent && value.length > options.contentLimit) {
-      return `${value.slice(0, options.contentLimit)}... [truncated ${value.length - options.contentLimit} chars]`;
+    const sanitized = options.includeSensitive ? value : sanitizeSensitiveText(value);
+    if (!options.includeFullContent && sanitized.length > options.contentLimit) {
+      return `${sanitized.slice(0, options.contentLimit)}... [truncated ${sanitized.length - options.contentLimit} chars]`;
     }
-    return value;
+    return sanitized;
   }
   if (typeof value !== "object") return value;
   if (Array.isArray(value)) return value.slice(0, 200).map((item) => redactValue(item, options, key));
@@ -48,6 +55,21 @@ export function redactValue(value: unknown, options: ReturnType<typeof redaction
     output[childKey] = redactValue(childValue, options, childKey);
   }
   return output;
+}
+
+function isSensitiveKey(key: string): boolean {
+  if (!key) return false;
+  if (mcpSensitiveKeyPattern.test(key)) return true;
+  return sanitizeLogContext({ [key]: "probe" })[key] === REDACTED;
+}
+
+/**
+ * Delegates secret detection to `@geochat-ai/app/structured-logger`'s `redactSensitiveText`
+ * after stripping inline base64 images, without imposing the logger's 600-char truncation limit.
+ */
+export function sanitizeSensitiveText(value: string): string {
+  const withoutInlineImages = value.replace(inlineDataImagePattern, REDACTED);
+  return redactSensitiveText(withoutInlineImages);
 }
 
 function redactEmail(email: unknown, includeSensitive = false) {
@@ -66,11 +88,4 @@ function maybeJson(value: string) {
   } catch {
     return undefined;
   }
-}
-
-function looksSensitiveString(value: string) {
-  if (/Bearer\s+[A-Za-z0-9._~+/-]+=*/i.test(value)) return true;
-  if (/sk-[A-Za-z0-9_-]{20,}/.test(value)) return true;
-  if (/data:image\/[a-zA-Z+.-]+;base64,/.test(value)) return true;
-  return false;
 }

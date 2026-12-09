@@ -1,0 +1,45 @@
+{
+  "id": "zh-solid-tetrahedron-circumsphere",
+  "version": "1.0.0",
+  "path": "cases/zh-solid-tetrahedron-circumsphere.json",
+  "publicTask": {
+    "title": "四面体外接球心定位",
+    "prompt": "在 3D 视图中构造四面体 A=(0,0,0)、B=(2,0,0)、C=(0,4,0)、D=(0,0,6) 及其外接球，标出外接球心 O。仅返回外接球心 O 的 z 坐标。",
+    "tags": [
+      "zh-CN",
+      "3d",
+      "sphere",
+      "pyramid-circumsphere"
+    ],
+    "difficulty": "hard"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 3,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "setPerspective",
+      "executeGeoGebraCommands",
+      "getCanvasContext"
+    ],
+    "canvasObjects": [
+      {
+        "id": "circumsphere-center-o",
+        "type": "point3d",
+        "label": "O",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "circumsphere-surface",
+        "type": "quadric",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 240000,
+    "maxToolCalls": 20
+  }
+}

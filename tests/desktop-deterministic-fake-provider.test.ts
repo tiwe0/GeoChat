@@ -6,7 +6,7 @@ import { startDeterministicFakeProvider } from "../tools/desktop-debug-e2e/fake-
 
 describe("deterministic desktop E2E provider", () => {
   test("always requests one fixed GeoGebra construction before the final answer", async () => {
-    const state = { requests: [] };
+    const state: Parameters<typeof createDeterministicProviderHandler>[0] = { requests: [] };
     const fetch = createDeterministicProviderHandler(state);
     const first = await fetch(new Request("http://127.0.0.1/v1/chat/completions", {
       method: "POST",
@@ -41,7 +41,7 @@ describe("deterministic desktop E2E provider", () => {
   });
 
   test("serves a model catalog without network access", async () => {
-    const state = { requests: [] };
+    const state: Parameters<typeof createDeterministicProviderHandler>[0] = { requests: [] };
     const response = await createDeterministicProviderHandler(state)(
       new Request("http://127.0.0.1/v1/models"),
     );

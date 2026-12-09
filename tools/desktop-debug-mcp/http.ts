@@ -12,8 +12,9 @@ const actions = createDesktopDebugActionQueue();
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version"
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
 };
 
 const server = Bun.serve({
@@ -34,7 +35,7 @@ const server = Bun.serve({
         endpoint,
         databasePath: config.databasePath,
         backendBaseUrl: config.backendBaseUrl,
-        readonly: true
+        readonly: true,
       });
     }
     if (request.method === "GET" && url.pathname === "/debug-actions") {
@@ -45,20 +46,21 @@ const server = Bun.serve({
     }
     const debugActionResult = debugActionResultPath(url.pathname);
     if (request.method === "POST" && debugActionResult) {
-      const payload = await request.json().catch(() => ({})) as {
+      const payload = (await request.json().catch(() => ({}))) as {
         ok?: unknown;
         result?: unknown;
         error?: unknown;
         operationId?: unknown;
         recovery?: unknown;
       };
-      const action = payload.ok === false
-        ? actions.fail(
-            debugActionResult,
-            typeof payload.error === "string" ? payload.error : "Desktop debug action failed.",
-            desktopDebugActionFailureDetails(payload),
-          )
-        : actions.complete(debugActionResult, payload.result ?? { ok: true });
+      const action =
+        payload.ok === false
+          ? actions.fail(
+              debugActionResult,
+              typeof payload.error === "string" ? payload.error : "Desktop debug action failed.",
+              desktopDebugActionFailureDetails(payload),
+            )
+          : actions.complete(debugActionResult, payload.result ?? { ok: true });
       if (!action) return json({ ok: false, error: "Debug action was not found." }, 404);
       return json({ ok: true, action });
     }
@@ -66,14 +68,17 @@ const server = Bun.serve({
       return json({ ok: false, error: "Not found" }, 404);
     }
     if (request.method !== "POST") {
-      return json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32000,
-          message: "Method not allowed. Use Streamable HTTP POST /mcp."
+      return json(
+        {
+          jsonrpc: "2.0",
+          error: {
+            code: -32000,
+            message: "Method not allowed. Use Streamable HTTP POST /mcp.",
+          },
+          id: null,
         },
-        id: null
-      }, 405);
+        405,
+      );
     }
 
     const { server: mcpServer } = createGeoChatDesktopDebugServer({ actions });
@@ -82,7 +87,7 @@ const server = Bun.serve({
       enableJsonResponse: true,
       enableDnsRebindingProtection: true,
       allowedHosts: [`${host}:${port}`, `127.0.0.1:${port}`, `localhost:${port}`],
-      allowedOrigins: [`http://${host}:${port}`, `http://127.0.0.1:${port}`, `http://localhost:${port}`]
+      allowedOrigins: [`http://${host}:${port}`, `http://127.0.0.1:${port}`, `http://localhost:${port}`],
     });
 
     try {
@@ -90,38 +95,45 @@ const server = Bun.serve({
       const response = await transport.handleRequest(request);
       return withCors(response);
     } catch (error) {
-      return json({
-        jsonrpc: "2.0",
-        error: {
-          code: -32603,
-          message: error instanceof Error ? error.message : "Internal MCP server error"
+      return json(
+        {
+          jsonrpc: "2.0",
+          error: {
+            code: -32603,
+            message: error instanceof Error ? error.message : "Internal MCP server error",
+          },
+          id: null,
         },
-        id: null
-      }, 500);
+        500,
+      );
     } finally {
       await transport.close().catch(() => undefined);
       await mcpServer.close().catch(() => undefined);
     }
-  }
+  },
 });
 
-console.log(JSON.stringify({
-  ok: true,
-  name: "geochat-desktop-debug-mcp",
-  transport: "streamable-http",
-  endpoint,
-  health: `http://${host}:${port}/health`,
-  databasePath: config.databasePath,
-  backendBaseUrl: config.backendBaseUrl
-}));
+console.log(
+  JSON.stringify({
+    ok: true,
+    name: "geochat-desktop-debug-mcp",
+    transport: "streamable-http",
+    endpoint,
+    health: `http://${host}:${port}/health`,
+    databasePath: config.databasePath,
+    backendBaseUrl: config.backendBaseUrl,
+  }),
+);
 
 function json(payload: unknown, status = 200) {
-  return withCors(new Response(JSON.stringify(payload, null, 2), {
-    status,
-    headers: {
-      "Content-Type": "application/json"
-    }
-  }));
+  return withCors(
+    new Response(JSON.stringify(payload, null, 2), {
+      status,
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }),
+  );
 }
 
 function withCors(response: Response) {
@@ -130,21 +142,24 @@ function withCors(response: Response) {
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers
+    headers,
   });
 }
 
 function authorizeMcpRequest(request: Request) {
   if (!config.mcpAuthToken) return undefined;
   if (request.headers.get("authorization") === `Bearer ${config.mcpAuthToken}`) return undefined;
-  return json({
-    jsonrpc: "2.0",
-    error: {
-      code: -32001,
-      message: "Desktop MCP requests require the local runtime authorization token."
+  return json(
+    {
+      jsonrpc: "2.0",
+      error: {
+        code: -32001,
+        message: "Desktop MCP requests require the local runtime authorization token.",
+      },
+      id: null,
     },
-    id: null
-  }, 401);
+    401,
+  );
 }
 
 function readPort(value: string | undefined, fallback: number) {

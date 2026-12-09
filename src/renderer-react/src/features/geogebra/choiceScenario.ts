@@ -1,6 +1,6 @@
 import {
   findForbiddenTwoDimensionalStyleCommands,
-  twoDimensionalStylePolicyMessage
+  twoDimensionalStylePolicyMessage,
 } from "@geochat-ai/app/geogebra-style-policy";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 import type { Locale } from "../../../../shared/desktop/locale";
@@ -45,7 +45,7 @@ export function resetChoiceScenarioBaselines() {
 export async function previewChoiceScenario(
   runtime: GeoGebraRuntimePort,
   input: ChoiceScenarioPreviewInput,
-  locale: Locale
+  locale: Locale,
 ): Promise<ChoiceScenarioPreviewResult> {
   if (!runtime.ready) return { ok: false, error: null };
 
@@ -60,31 +60,35 @@ export async function previewChoiceScenario(
   }
 
   try {
-    return await runRendererCanvasTransaction(runtime, {
-      label: `choice-preview:${input.cardKey}:${input.label}`,
-      supersedeKey: "choice-preview",
-    }, async (execute) => {
-      const baseXml = baseXmlByCard.get(input.cardKey) ?? runtime.getCanvasXml();
-      if (baseXml && !baseXmlByCard.has(input.cardKey)) baseXmlByCard.set(input.cardKey, baseXml);
-      if (!baseXml) return { ok: commands.length === 0, error: null };
+    return await runRendererCanvasTransaction(
+      runtime,
+      {
+        label: `choice-preview:${input.cardKey}:${input.label}`,
+        supersedeKey: "choice-preview",
+      },
+      async (execute) => {
+        const baseXml = baseXmlByCard.get(input.cardKey) ?? runtime.getCanvasXml();
+        if (baseXml && !baseXmlByCard.has(input.cardKey)) baseXmlByCard.set(input.cardKey, baseXml);
+        if (!baseXml) return { ok: commands.length === 0, error: null };
 
-      // "All" has no commands: it is a restore, not an empty batch. Routing
-      // it through the public command tool would reject an empty batch.
-      if (!commands.length) {
-        const restored = await execute("__restoreCanvasXml", { xml: baseXml });
-        if (!restored.ok) throw new Error(restored.error ?? "GeoGebra baseline restore failed.");
+        // "All" has no commands: it is a restore, not an empty batch. Routing
+        // it through the public command tool would reject an empty batch.
+        if (!commands.length) {
+          const restored = await execute("__restoreCanvasXml", { xml: baseXml });
+          if (!restored.ok) throw new Error(restored.error ?? "GeoGebra baseline restore failed.");
+          return { ok: true, error: null };
+        }
+
+        const result = await execute("executeGeoGebraCommands", {
+          commands,
+          restoreBeforeXml: baseXml,
+          restoreOnError: false,
+          normalizeFreeParameters: true,
+        });
+        if (!result.ok) throw new Error(result.error ?? "GeoGebra choice preview failed.");
         return { ok: true, error: null };
-      }
-
-      const result = await execute("executeGeoGebraCommands", {
-        commands,
-        restoreBeforeXml: baseXml,
-        restoreOnError: false,
-        normalizeFreeParameters: true
-      });
-      if (!result.ok) throw new Error(result.error ?? "GeoGebra choice preview failed.");
-      return { ok: true, error: null };
-    });
+      },
+    );
   } catch (error) {
     logger.warn("choice_render_failed", "GEOGEBRA_CHOICE_RENDER_FAILED", { error });
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -104,6 +108,6 @@ export function choiceScenarioCardKey(card: {
   return [
     card.title ?? "",
     card.summary ?? "",
-    (card.choices ?? []).map((choice) => `${choice.label ?? ""}:${choice.statement ?? ""}`).join("|")
+    (card.choices ?? []).map((choice) => `${choice.label ?? ""}:${choice.statement ?? ""}`).join("|"),
   ].join("::");
 }

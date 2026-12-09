@@ -64,7 +64,9 @@ export function LegalAgreementGate({ children, onExit }: { children: ReactNode; 
       open
       mode="consent"
       busy={busy}
-      error={error === "save" ? copy.saveError : error === "exit" ? copy.exitError : consent.error ? copy.loadError : null}
+      error={
+        error === "save" ? copy.saveError : error === "exit" ? copy.exitError : consent.error ? copy.loadError : null
+      }
       onAccept={() => void accept()}
       onDecline={() => void decline()}
     />

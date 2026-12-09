@@ -46,7 +46,10 @@ export class NativeRunPersistenceCoordinator {
       this.#run = await this.runs.compareAndSwapLedger(next, current.revision);
       return this.#run;
     });
-    this.#writeQueue = pending.then(() => undefined, () => undefined);
+    this.#writeQueue = pending.then(
+      () => undefined,
+      () => undefined,
+    );
     return pending;
   }
 }
@@ -67,24 +70,28 @@ export async function persistNativeConversationMessages(
     // unreadable because the restore contract deliberately rejects empty ids.
     if (!message.id.trim()) continue;
     const existing = await conversations.findMessageById(message.id, dataScope);
-    const content = nativeMessageText(message) || (message.role === "user" ? "Image attachment" : "Agent process completed");
+    const content =
+      nativeMessageText(message) || (message.role === "user" ? "Image attachment" : "Agent process completed");
     const createdAt = existing?.createdAt ?? new Date().toISOString();
-    await conversations.upsertConversationMessage({
-      conversationId,
-      ...(model ? { model } : {}),
-      message: {
-        id: message.id,
-        role: message.role,
-        content,
-        createdAt,
-        payload: encodeConversationMessagePayload({
-          message,
+    await conversations.upsertConversationMessage(
+      {
+        conversationId,
+        ...(model ? { model } : {}),
+        message: {
+          id: message.id,
+          role: message.role,
           content,
           createdAt,
-          ...(message.role === "assistant" && usage ? { usage } : {}),
-        }),
+          payload: encodeConversationMessagePayload({
+            message,
+            content,
+            createdAt,
+            ...(message.role === "assistant" && usage ? { usage } : {}),
+          }),
+        },
       },
-    }, dataScope);
+      dataScope,
+    );
   }
 }
 
@@ -101,7 +108,10 @@ export async function seedNativeRunBlackboard(
         category: "original_problem",
         value: run.prompt,
         confidence: 0.95,
-        reason: run.locale === "en-US" ? "Seeded from the user prompt when the native agent started." : "原生 Agent 启动时从用户题目自动写入。",
+        reason:
+          run.locale === "en-US"
+            ? "Seeded from the user prompt when the native agent started."
+            : "原生 Agent 启动时从用户题目自动写入。",
         sourceMessageId: run.userMessageId ?? null,
         sourceRunId: run.runId,
         sourceToolCallId: "native-chat-blackboard-seed",
@@ -110,15 +120,24 @@ export async function seedNativeRunBlackboard(
         op: "upsert",
         key: "current_goal",
         category: "goal",
-        value: run.locale === "en-US" ? `Complete the current user request: ${run.prompt}` : `完成当前用户请求：${run.prompt}`,
+        value:
+          run.locale === "en-US"
+            ? `Complete the current user request: ${run.prompt}`
+            : `完成当前用户请求：${run.prompt}`,
         confidence: 0.86,
-        reason: run.locale === "en-US" ? "Seeded so follow-up turns can resolve the current task." : "用于后续对话解析当前任务和指代。",
+        reason:
+          run.locale === "en-US"
+            ? "Seeded so follow-up turns can resolve the current task."
+            : "用于后续对话解析当前任务和指代。",
         sourceMessageId: run.userMessageId ?? null,
         sourceRunId: run.runId,
         sourceToolCallId: "native-chat-blackboard-seed",
       },
     ],
-    reason: run.locale === "en-US" ? "Create baseline working memory for this native agent run." : "为本轮原生 Agent 建立基础工作记忆。",
+    reason:
+      run.locale === "en-US"
+        ? "Create baseline working memory for this native agent run."
+        : "为本轮原生 Agent 建立基础工作记忆。",
   };
   await blackboard.patchEntries(run.conversationId, patch, {
     runId: run.runId,

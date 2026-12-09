@@ -60,37 +60,58 @@ describe("problem-bank sidecar", () => {
       new URL("../src/renderer-react/src/components/ProblemBankSidecar.tsx", import.meta.url),
       "utf8",
     );
+    const storeSource = readFileSync(
+      new URL("../src/renderer-react/src/features/problem-bank/problemBankStore.ts", import.meta.url),
+      "utf8",
+    );
+    const catalogSource = readFileSync(
+      new URL("../src/renderer-react/src/features/problem-bank/ProblemBankCatalog.tsx", import.meta.url),
+      "utf8",
+    );
+    const resultListSource = readFileSync(
+      new URL("../src/renderer-react/src/features/problem-bank/ProblemResultList.tsx", import.meta.url),
+      "utf8",
+    );
+    const detailSource = readFileSync(
+      new URL("../src/renderer-react/src/features/problem-bank/ProblemDetail.tsx", import.meta.url),
+      "utf8",
+    );
     expect(surfaceSource).toContain("<LibraryBigIcon");
     expect(surfaceSource).toContain('aria-expanded={props.problemBankOpen}');
     expect(sidecarSource).toContain('id="copilot-problem-bank-sidecar"');
     expect(surfaceSource).toContain("<AnimatePresence");
     expect(surfaceSource).toContain('height: "100%"');
-    expect(surfaceSource).toContain("<ProblemBankSidecar onClose={props.problemBank.close} onUseProblem={props.problemBank.useProblem} />");
+    expect(surfaceSource).toContain("<ProblemBankSidecar");
+    expect(surfaceSource).toContain("onClose={props.problemBank.close}");
+    expect(surfaceSource).toContain("onUseProblem={props.problemBank.useProblem}");
+    expect(surfaceSource).toContain("onHandoffProblem={props.problemBank.handoffProblem}");
     expect(windowChromeSource).toContain("onPointerDown={props.panelWindow.startDragging}");
     expect(workspaceSource).toContain("onHeaderPointerMove={movePanel}");
     expect(windowChromeSource).toContain("onPointerMove={props.onHeaderPointerMove}");
     expect(panelStateSource).toContain("restorePositionRef.current = null;");
     expect(panelStateSource).toContain("resolvePanelWindowHost(panel)");
     expect(panelStateSource).not.toContain("const host = panel?.parentElement;");
-    expect(sidecarSource).toContain("loadProblemBankPage");
+    expect(storeSource).toContain("loadProblemBankPage");
     expect(sidecarSource).toContain("onScroll={handleBodyScroll}");
     expect(sidecarSource).toContain("syncProblemBankMetadata");
-    expect(sidecarSource).toContain("<ProblemMarkdown>");
-    expect(sidecarSource).toContain("plugins={STREAMDOWN_PLUGINS}");
-    expect(sidecarSource).toContain("loadProblemDetail");
-    expect(sidecarSource).toContain('loading="lazy"');
-    expect(sidecarSource).toContain('className="problem-bank-detail-image-fallback"');
+    expect(detailSource).toContain("<ProblemMarkdown>");
+    expect(detailSource).toContain("plugins={STREAMDOWN_PLUGINS}");
+    expect(storeSource).toContain("loadProblemDetail");
+    expect(detailSource).toContain('loading="lazy"');
+    expect(detailSource).toContain('className="problem-bank-detail-image-fallback"');
     expect(sidecarSource).toContain('select\n                variant="standard"');
-    expect(sidecarSource).toContain("<ProblemDetailView");
+    expect(sidecarSource).toContain("<ProblemDetail");
     expect(sidecarSource).toContain('<AnimatePresence initial={false} mode="wait">');
-    expect(sidecarSource).toContain("<ProblemIndexSkeleton />");
-    expect(sidecarSource).toContain("<ProblemDetailSkeleton />");
-    expect(sidecarSource).toContain("onPointerEnter={() => onPrefetchProblem(problem)}");
-    expect(sidecarSource).toContain("problemBankSession.pageResults");
-    expect(sidecarSource).toContain("problemBankSession.detailResults");
-    expect(sidecarSource).toContain("export async function preloadProblemBankSidecar");
+    expect(resultListSource).toContain("<ProblemIndexSkeleton />");
+    expect(detailSource).toContain("<ProblemDetailSkeleton />");
+    expect(resultListSource).toContain("onPointerEnter={() => onPrefetchProblem(problem)}");
+    expect(storeSource).toContain("problemBankSession.pageResults");
+    expect(storeSource).toContain("problemBankSession.detailResults");
+    expect(storeSource).toContain("export async function preloadProblemBankSidecar");
     expect(panelStateSource).toContain("void preloadProblemBankSidecar()");
-    expect(sidecarSource).toContain('t("problemBank.useInComposer")');
+    expect(detailSource).toContain('t("problemBank.sendToChat")');
+    expect(detailSource).toContain('t("problemBank.analyzeOnCanvas")');
+    expect(catalogSource).not.toContain('set.source === "cloud" ? () =>');
     expect(workspaceSource).toContain("fusionController.summonAt(fusionController.composerPoint)");
     expect(panelStateSource).toContain("restoreComposerFocusRef.current = true");
     expect(sidecarSource).not.toContain('t("problemBank.cloudLazyDescription")');

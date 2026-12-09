@@ -1,0 +1,46 @@
+{
+  "id": "circle-tangent-point",
+  "version": "1.0.0",
+  "path": "cases/circle-tangent-point.json",
+  "publicTask": {
+    "title": "Circle tangent point",
+    "prompt": "Create the circle x^2+y^2=25 and the vertical tangent line at its rightmost point T. Return only the x-coordinate of T.",
+    "tags": [
+      "circle",
+      "tangent"
+    ],
+    "difficulty": "smoke"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 5,
+      "absoluteTolerance": 1e-9
+    },
+    "requiredTools": [
+      "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "circle-object",
+        "type": "conic",
+        "cardinality": "at-least-one"
+      },
+      {
+        "id": "tangent-point-t",
+        "type": "point",
+        "label": "T",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "tangent-line",
+        "type": "line",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 120000,
+    "maxToolCalls": 12
+  }
+}

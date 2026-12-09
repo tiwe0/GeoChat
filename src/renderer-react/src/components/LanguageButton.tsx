@@ -26,9 +26,7 @@ export function LanguageButton({
   const [switching, setSwitching] = useState(false);
   const language = resolveAppLanguage(i18n.resolvedLanguage ?? i18n.language);
   const nextLanguage = language === "zh-CN" ? "en" : "zh-CN";
-  const label = nextLanguage === "zh-CN"
-    ? t("language.switchToChinese")
-    : t("language.switchToEnglish");
+  const label = nextLanguage === "zh-CN" ? t("language.switchToChinese") : t("language.switchToEnglish");
 
   async function switchLanguage() {
     if (switching) return;
@@ -48,30 +46,30 @@ export function LanguageButton({
   return (
     <Tooltip title={label} placement={tooltipPlacement} arrow>
       <span style={{ display: "inline-flex" }}>
-    <MotionIconButton
-      type="button"
-      size="small"
-      aria-label={label}
-      aria-busy={switching}
-      disabled={switching}
-      data-copilot-tour={tourId}
-      onClick={() => void switchLanguage()}
-      whileTap={{ scale: 0.86 }}
-      transition={{ duration: 0.12 }}
-    >
-      {/* The turn lives on its own element. Sharing one with the tap scale put
+        <MotionIconButton
+          type="button"
+          size="small"
+          aria-label={label}
+          aria-busy={switching}
+          disabled={switching}
+          data-copilot-tour={tourId}
+          onClick={() => void switchLanguage()}
+          whileTap={{ scale: 0.86 }}
+          transition={{ duration: 0.12 }}
+        >
+          {/* The turn lives on its own element. Sharing one with the tap scale put
           both on the same transform, and the press releasing mid-turn cut the
           rotation short of a full circle. Separated, neither can clip the
           other. Longer and ease-out, so the end of the turn is still legible
           rather than crawling to a stop the eye reads as unfinished. */}
-      <motion.span
-        style={{ display: "grid", placeItems: "center" }}
-        animate={{ rotate: rotation }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <LanguagesIcon size={18} />
-      </motion.span>
-    </MotionIconButton>
+          <motion.span
+            style={{ display: "grid", placeItems: "center" }}
+            animate={{ rotate: rotation }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <LanguagesIcon size={18} />
+          </motion.span>
+        </MotionIconButton>
       </span>
     </Tooltip>
   );

@@ -74,7 +74,11 @@ export function decodeGeoGebraDocumentResponse(
 export function decodeGeoGebraDocumentListResponse(
   value: unknown,
 ): RuntimeDecodeResult<GeoGebraDocumentListResponse, "geogebra_document_list_response_invalid"> {
-  if (!isRuntimeRecord(value) || !Array.isArray(value.documents) || !value.documents.every(isGeoGebraDocumentMetadata)) {
+  if (
+    !isRuntimeRecord(value) ||
+    !Array.isArray(value.documents) ||
+    !value.documents.every(isGeoGebraDocumentMetadata)
+  ) {
     return runtimeDecodeFailure("geogebra_document_list_response_invalid");
   }
   return runtimeDecodeSuccess(value as GeoGebraDocumentListResponse);
@@ -87,19 +91,23 @@ export function contentByteLength(content: string): number {
 }
 
 function isGeoGebraDocumentIdentity(value: Record<string, unknown>) {
-  return isBoundedRuntimeString(value.id, 160)
-    && isBoundedRuntimeString(value.title, 500)
-    && isBoundedRuntimeString(value.mimeType, 200);
+  return (
+    isBoundedRuntimeString(value.id, 160) &&
+    isBoundedRuntimeString(value.title, 500) &&
+    isBoundedRuntimeString(value.mimeType, 200)
+  );
 }
 
 function isGeoGebraDocumentMetadata(value: unknown): value is GeoGebraDocumentMetadata {
   if (!isRuntimeRecord(value) || !isGeoGebraDocumentIdentity(value)) return false;
-  return value.contentKind === "binary"
-    && value.mimeType === GEOGEBRA_FILE_MIME_TYPE
-    && isRuntimeNonNegativeInteger(value.sizeBytes)
-    && value.sizeBytes <= MAX_GEOGEBRA_DOCUMENT_BYTES
-    && isRuntimeIsoTimestamp(value.createdAt)
-    && isRuntimeIsoTimestamp(value.updatedAt);
+  return (
+    value.contentKind === "binary" &&
+    value.mimeType === GEOGEBRA_FILE_MIME_TYPE &&
+    isRuntimeNonNegativeInteger(value.sizeBytes) &&
+    value.sizeBytes <= MAX_GEOGEBRA_DOCUMENT_BYTES &&
+    isRuntimeIsoTimestamp(value.createdAt) &&
+    isRuntimeIsoTimestamp(value.updatedAt)
+  );
 }
 
 function isGeoGebraDocument(value: unknown): value is GeoGebraDocument {
@@ -117,15 +125,15 @@ function isCanonicalBase64(value: string) {
   if (paddingLength > 2 || (paddingLength > 0 && contentLength < 2)) return false;
   for (let index = 0; index < contentLength; index += 1) {
     const code = value.charCodeAt(index);
-    const isAlphaNumeric = (code >= 65 && code <= 90)
-      || (code >= 97 && code <= 122)
-      || (code >= 48 && code <= 57);
+    const isAlphaNumeric = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
     if (!isAlphaNumeric && code !== 43 && code !== 47) return false;
   }
   for (let index = contentLength; index < value.length; index += 1) {
     if (value.charCodeAt(index) !== 61) return false;
   }
-  return paddingLength === 0
-    || (paddingLength === 1 && contentLength % 4 === 3)
-    || (paddingLength === 2 && contentLength % 4 === 2);
+  return (
+    paddingLength === 0 ||
+    (paddingLength === 1 && contentLength % 4 === 3) ||
+    (paddingLength === 2 && contentLength % 4 === 2)
+  );
 }

@@ -1,4 +1,5 @@
 ---
+
 name: polynomial-function
 description: 多项式函数、二次函数、三次函数、零点、单调性、极值和参数变化可视化技能。
 category: high-school-functions

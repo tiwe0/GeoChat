@@ -1,4 +1,5 @@
 ---
+
 name: sequence
 description: 高中数列、等差数列、等比数列、递推关系、前 n 项和和离散图像技能。
 category: high-school-algebra

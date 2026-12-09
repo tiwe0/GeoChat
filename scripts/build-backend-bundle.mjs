@@ -15,8 +15,8 @@ const result = spawnSync(
   ["build", "backend/src/index.ts", "--target=bun", "--outfile", backendOutfile],
   {
     stdio: "inherit",
-    shell: process.platform === "win32"
-  }
+    shell: process.platform === "win32",
+  },
 );
 
 if (result.status !== 0) {
@@ -28,9 +28,9 @@ writeFileSync(
   JSON.stringify(
     {
       kind: "geochat-backend-bundle",
-      entry: "backend.bundle.js"
+      entry: "backend.bundle.js",
     },
     null,
-    2
-  )
+    2,
+  ),
 );

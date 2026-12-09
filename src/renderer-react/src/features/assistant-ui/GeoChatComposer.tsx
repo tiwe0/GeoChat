@@ -7,16 +7,7 @@ import {
   useAuiState,
   type Attachment,
 } from "@assistant-ui/react";
-import {
-  Box,
-  CircularProgress,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-  type SxProps,
-  type Theme,
-} from "@mui/material";
+import { Box, CircularProgress, IconButton, Stack, Tooltip, Typography, type SxProps, type Theme } from "@mui/material";
 import { FileTextIcon, PaperclipIcon, SendIcon, SquareIcon, XIcon } from "lucide-react";
 import {
   useEffect,
@@ -27,6 +18,7 @@ import {
   type FocusEventHandler,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { insertTextAtSelection } from "../chat/composerPaste";
 import { FLOATING_SURFACE_ELEVATION } from "../../theme";
 
@@ -65,6 +57,8 @@ export type GeoChatComposerProps = {
   selectionLabel?: string;
   sendLabel: string;
   stopLabel: string;
+  supportsImages?: boolean;
+  imagesUnsupportedLabel?: string;
   sx?: GeoChatComposerSx;
   variant?: GeoChatComposerVariant;
   inputProps?: Omit<
@@ -96,9 +90,10 @@ function GeoChatComposerAttachment(props: {
   const preview = useAttachmentPreview(props.attachment);
   useEffect(() => () => preview?.revoke(), [preview]);
   const removingDisabled = props.attachment.status.type === "running";
-  const label = typeof props.removeLabel === "function"
-    ? props.removeLabel(props.attachment.name)
-    : `${props.removeLabel}: ${props.attachment.name}`;
+  const label =
+    typeof props.removeLabel === "function"
+      ? props.removeLabel(props.attachment.name)
+      : `${props.removeLabel}: ${props.attachment.name}`;
 
   if (preview) {
     return (
@@ -115,7 +110,11 @@ function GeoChatComposerAttachment(props: {
           background: "rgba(248, 250, 252, 0.92)",
         }}
       >
-        <img src={preview.url} alt={props.attachment.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+        <img
+          src={preview.url}
+          alt={props.attachment.name}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
         <AttachmentPrimitive.Remove
           aria-label={label}
           title={label}
@@ -182,9 +181,12 @@ export function GeoChatComposer({
   selectionLabel,
   sendLabel,
   stopLabel,
+  supportsImages = true,
+  imagesUnsupportedLabel,
   sx = {},
   variant = "window",
 }: GeoChatComposerProps) {
+  const { t } = useTranslation();
   const aui = useAui();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -208,9 +210,13 @@ export function GeoChatComposer({
   const shownError = attachmentError ?? error;
   const customKeyDown = inputProps?.onKeyDown;
   const customPaste = inputProps?.onPaste;
+  const effectiveAttachLabel = supportsImages
+    ? attachLabel
+    : (imagesUnsupportedLabel ?? t("composer.imagesUnsupported", "The selected model does not support image input"));
+  const attachDisabled = disabled || isRunning || attachmentPending || !supportsImages;
 
   return (
-    <ComposerPrimitive.AttachmentDropzone disabled={disabled || isRunning}>
+    <ComposerPrimitive.AttachmentDropzone disabled={disabled || isRunning || !supportsImages}>
       <ComposerPrimitive.Root
         compact={isFusion}
         className={classNames.root}
@@ -231,8 +237,7 @@ export function GeoChatComposer({
               border: 1,
               borderColor: "divider",
               borderRadius: isFusion ? 3 : 1.5,
-              bgcolor: isFusion ? "rgba(255,255,255,0.94)" : "background.paper",
-              backdropFilter: isFusion ? "blur(22px)" : undefined,
+              bgcolor: isFusion ? "rgba(255,255,255,0.97)" : "background.paper",
               boxShadow: isFusion ? FLOATING_SURFACE_ELEVATION : 0,
               overflow: "hidden",
               transition: (theme) => theme.transitions.create(["background-color", "border-color"], { duration: 150 }),
@@ -257,7 +262,11 @@ export function GeoChatComposer({
               ) : (
                 <>
                   <Box sx={{ minWidth: 0, flex: 1 }}>{modelControl}</Box>
-                  {selectionLabel && <Typography variant="caption" color="primary.main" noWrap>{selectionLabel}</Typography>}
+                  {selectionLabel && (
+                    <Typography variant="caption" color="primary.main" noWrap>
+                      {selectionLabel}
+                    </Typography>
+                  )}
                 </>
               )}
             </Stack>
@@ -293,13 +302,19 @@ export function GeoChatComposer({
               ...(Array.isArray(sx.actions) ? sx.actions : [sx.actions]),
             ]}
           >
-            <Tooltip title={attachLabel} arrow>
-              <Box component="span" sx={{ display: "inline-flex", alignItems: "center" }}>
+            <Tooltip title={effectiveAttachLabel} arrow>
+              <Box
+                component="span"
+                data-supports-images={supportsImages ? "true" : "false"}
+                sx={{ display: "inline-flex", alignItems: "center" }}
+              >
                 <ComposerPrimitive.AddAttachment
-                  aria-label={attachLabel}
-                  title={attachLabel}
-                  disabled={disabled || isRunning || attachmentPending}
-                  render={<IconButton size="small" data-copilot-tour={isFusion ? "fusion-attachments" : "attachments"} />}
+                  aria-label={effectiveAttachLabel}
+                  title={effectiveAttachLabel}
+                  disabled={attachDisabled}
+                  render={
+                    <IconButton size="small" data-copilot-tour={isFusion ? "fusion-attachments" : "attachments"} />
+                  }
                 >
                   {attachmentPending ? <CircularProgress size={17} /> : <PaperclipIcon size={18} />}
                 </ComposerPrimitive.AddAttachment>
@@ -313,6 +328,7 @@ export function GeoChatComposer({
               placeholder={placeholder}
               aria-label={inputProps?.["aria-label"] ?? placeholder}
               disabled={disabled}
+              addAttachmentOnPaste={supportsImages}
               minRows={1}
               maxRows={isFusion ? 5 : 8}
               submitMode="enter"
@@ -323,7 +339,7 @@ export function GeoChatComposer({
               }}
               onPaste={(event) => {
                 customPaste?.(event);
-                if (event.defaultPrevented || event.clipboardData.files.length === 0) return;
+                if (!supportsImages || event.defaultPrevented || event.clipboardData.files.length === 0) return;
                 const pastedText = event.clipboardData.getData("text/plain");
                 if (!pastedText) return;
                 const target = event.currentTarget;
@@ -369,7 +385,9 @@ export function GeoChatComposer({
                     aria-label={sendLabel}
                     title={sendLabel}
                     disabled={disabled || attachmentPending}
-                    render={<IconButton size="small" color="primary" data-copilot-tour={isFusion ? "fusion-send" : "send"} />}
+                    render={
+                      <IconButton size="small" color="primary" data-copilot-tour={isFusion ? "fusion-send" : "send"} />
+                    }
                   >
                     <SendIcon size={18} />
                   </ComposerPrimitive.Send>

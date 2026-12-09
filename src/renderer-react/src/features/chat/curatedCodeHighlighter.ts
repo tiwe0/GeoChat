@@ -1,8 +1,4 @@
-import type {
-  BundledLanguage,
-  CodeHighlighterPlugin,
-  ThemeInput,
-} from "streamdown";
+import type { BundledLanguage, CodeHighlighterPlugin, ThemeInput } from "streamdown";
 import { createStructuredLogger } from "@geochat-ai/app/structured-logger";
 
 const logger = createStructuredLogger("chat.code-highlighter");
@@ -158,7 +154,9 @@ export const curatedCodeHighlighter: CodeHighlighterPlugin = {
         )
         .then((result) => {
           resultCache.set(key, result);
-          pendingCallbacks.get(key)?.forEach((notify) => notify(result));
+          pendingCallbacks.get(key)?.forEach((notify) => {
+            notify(result);
+          });
           pendingCallbacks.delete(key);
           inFlightHighlights.delete(key);
         })

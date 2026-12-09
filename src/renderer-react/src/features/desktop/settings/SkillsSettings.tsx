@@ -23,7 +23,7 @@ import {
   readDesktopConfig,
   updateDesktopConfig,
 } from "../../../../../shared/desktop/desktop-config";
-import type { DesktopAgentSkillSummary } from "../../../../../shared/skill-catalog";
+import type { DesktopAgentSkillSummary } from "@geochat-ai/app/skill-catalog";
 import type { SkillConfig, VisualProfileName } from "../../../../../shared/desktop/workbench-types";
 import { backendAuthToken, backendOrigin } from "../runtime";
 import { SettingsDisclosure } from "./SettingsDisclosure";
@@ -84,17 +84,20 @@ export function SkillsSettings() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [query, setQuery] = useState("");
 
-  const persist = useCallback((update: (current: SkillConfig) => SkillConfig) => {
-    const next = normalizeSkillConfig(update(config));
-    setConfig(next);
-    void updateDesktopConfig((desktopConfig) => ({
-      ...desktopConfig,
-      skills: normalizeSkillConfig(update(desktopConfig.skills)),
-    })).catch((error) => {
-      setConfig(readDesktopConfig().skills);
-      logger.warn("skill_config_save_failed", "SKILL_CONFIG_SAVE_FAILED", { error });
-    });
-  }, [config]);
+  const persist = useCallback(
+    (update: (current: SkillConfig) => SkillConfig) => {
+      const next = normalizeSkillConfig(update(config));
+      setConfig(next);
+      void updateDesktopConfig((desktopConfig) => ({
+        ...desktopConfig,
+        skills: normalizeSkillConfig(update(desktopConfig.skills)),
+      })).catch((error) => {
+        setConfig(readDesktopConfig().skills);
+        logger.warn("skill_config_save_failed", "SKILL_CONFIG_SAVE_FAILED", { error });
+      });
+    },
+    [config],
+  );
 
   useEffect(() => {
     const sync = () => setConfig(readDesktopConfig().skills);
@@ -123,12 +126,11 @@ export function SkillsSettings() {
   const visibleSkills = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!normalizedQuery) return catalog;
-    return catalog.filter((skill) => [
-      skill.name,
-      skill.description,
-      skill.category ?? "",
-      ...skill.tags,
-    ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery)));
+    return catalog.filter((skill) =>
+      [skill.name, skill.description, skill.category ?? "", ...skill.tags].some((value) =>
+        value.toLocaleLowerCase().includes(normalizedQuery),
+      ),
+    );
   }, [catalog, query]);
 
   const groupedSkills = useMemo(() => {
@@ -162,9 +164,13 @@ export function SkillsSettings() {
     <Box className="settings-page settings-skills-page">
       <Box className="settings-skills-header">
         <Stack className="settings-skills-heading" direction="row" spacing={1.5}>
-          <Box className="settings-skills-mark"><BlocksIcon size={18} /></Box>
+          <Box className="settings-skills-mark">
+            <BlocksIcon size={18} />
+          </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>{t("settings.skillsTitle")}</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              {t("settings.skillsTitle")}
+            </Typography>
             <Typography variant="body2" color="text.secondary">
               {config.enabled
                 ? t("settings.skillsEnabledCount", { enabled: enabledNames.size, total: catalog.length })
@@ -194,8 +200,12 @@ export function SkillsSettings() {
             }
             label={
               <Box>
-                <Typography variant="body2" sx={{ fontWeight: 650 }}>{t("settings.skillsAutoActivate")}</Typography>
-                <Typography variant="caption" color="text.secondary">{t("settings.skillsAutoActivateDescription")}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 650 }}>
+                  {t("settings.skillsAutoActivate")}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t("settings.skillsAutoActivateDescription")}
+                </Typography>
               </Box>
             }
           />
@@ -205,13 +215,17 @@ export function SkillsSettings() {
             size="small"
             label={t("settings.skillVisualProfile")}
             value={config.visualProfile}
-            onChange={(event) => persist((current) => ({
-              ...current,
-              visualProfile: event.target.value as VisualProfileName,
-            }))}
+            onChange={(event) =>
+              persist((current) => ({
+                ...current,
+                visualProfile: event.target.value as VisualProfileName,
+              }))
+            }
           >
             {VISUAL_PROFILE_NAMES.map((profile) => (
-              <MenuItem key={profile} value={profile}>{t(VISUAL_PROFILE_I18N_KEYS[profile]!)}</MenuItem>
+              <MenuItem key={profile} value={profile}>
+                {t(VISUAL_PROFILE_I18N_KEYS[profile]!)}
+              </MenuItem>
             ))}
           </TextField>
         </Box>
@@ -226,21 +240,31 @@ export function SkillsSettings() {
               onChange={(event) => setQuery(event.target.value)}
               slotProps={{
                 input: {
-                  startAdornment: <InputAdornment position="start"><SearchIcon size={18} /></InputAdornment>,
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon size={18} />
+                    </InputAdornment>
+                  ),
                 },
                 htmlInput: { "aria-label": t("settings.skillsSearch") },
               }}
             />
             <Stack direction="row" spacing={0.5} className="settings-skills-actions">
-              <Button size="small" onClick={() => setAllSkills(true)}>{t("settings.skillsSelectAll")}</Button>
-              <Button size="small" color="inherit" onClick={() => setAllSkills(false)}>{t("settings.skillsClearAll")}</Button>
+              <Button size="small" onClick={() => setAllSkills(true)}>
+                {t("settings.skillsSelectAll")}
+              </Button>
+              <Button size="small" color="inherit" onClick={() => setAllSkills(false)}>
+                {t("settings.skillsClearAll")}
+              </Button>
             </Stack>
           </Box>
 
           {loadState === "loading" ? (
             <Stack className="settings-skills-state" direction="row" spacing={1}>
               <CircularProgress size={16} />
-              <Typography variant="body2" color="text.secondary">{t("settings.skillsLoading")}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t("settings.skillsLoading")}
+              </Typography>
             </Stack>
           ) : null}
           {loadState === "error" ? (
@@ -270,7 +294,9 @@ export function SkillsSettings() {
                     />
                     <Box className="settings-skill-copy">
                       <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-                        <Typography variant="body2" sx={{ fontWeight: 650 }}>{displaySkillName(skill.name)}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 650 }}>
+                          {displaySkillName(skill.name)}
+                        </Typography>
                         {skill.level && skill.level > 1 ? (
                           <Typography className="settings-skill-level" variant="caption">
                             {t("settings.skillLevel", { level: skill.level })}
@@ -278,7 +304,9 @@ export function SkillsSettings() {
                         ) : null}
                       </Stack>
                       {skill.description ? (
-                        <Typography variant="caption" color="text.secondary">{skill.description}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {skill.description}
+                        </Typography>
                       ) : null}
                     </Box>
                     {config.autoActivate && checked ? (

@@ -65,9 +65,7 @@ type RunQualityItem = {
 
 const endpoint = process.env.GEOCHAT_DESKTOP_MCP_URL ?? "http://127.0.0.1:17369/mcp";
 const backendBaseUrl = process.env.GEOCHAT_DESKTOP_BACKEND_URL ?? "http://127.0.0.1:17365";
-const localAuthToken =
-  process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN ??
-  process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
+const localAuthToken = process.env.GEOCHAT_DESKTOP_MCP_AUTH_TOKEN ?? process.env.GEOCHAT_DESKTOP_BACKEND_AUTH_TOKEN;
 const pollMs = Number(process.env.GEOCHAT_BATCH_POLL_MS ?? "3000");
 const sampleTimeoutMs = Number(process.env.GEOCHAT_BATCH_SAMPLE_TIMEOUT_MS ?? "480000");
 const desktopReadyTimeoutMs = Number(process.env.GEOCHAT_BATCH_DESKTOP_READY_TIMEOUT_MS ?? "90000");
@@ -79,7 +77,7 @@ const onlyIndexes = new Set(
   (process.env.GEOCHAT_BATCH_INDEXES ?? "")
     .split(",")
     .map((item) => Number(item.trim()))
-    .filter((item) => Number.isInteger(item) && item > 0)
+    .filter((item) => Number.isInteger(item) && item > 0),
 );
 
 const defaultProblemIds = [
@@ -102,7 +100,7 @@ const defaultProblemIds = [
   "gaokao-full-math-ii-mcq-2012-017",
   "gaokao-full-math-ii-mcq-2012-018",
   "gaokao-full-math-ii-mcq-2012-019",
-  "gaokao-full-math-ii-mcq-2012-020"
+  "gaokao-full-math-ii-mcq-2012-020",
 ];
 
 const problemIds = (process.env.GEOCHAT_BATCH_PROBLEM_IDS ?? "")
@@ -111,7 +109,9 @@ const problemIds = (process.env.GEOCHAT_BATCH_PROBLEM_IDS ?? "")
   .filter(Boolean);
 
 if (!cloudBaseUrl || !cloudBankSlug) {
-  throw new Error("Set GEOCHAT_BATCH_CLOUD_BASE_URL and GEOCHAT_BATCH_CLOUD_BANK_SLUG before running the problem batch tool.");
+  throw new Error(
+    "Set GEOCHAT_BATCH_CLOUD_BASE_URL and GEOCHAT_BATCH_CLOUD_BANK_SLUG before running the problem batch tool.",
+  );
 }
 
 let nextId = 1;
@@ -129,14 +129,14 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
         headers: {
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
-          ...authHeaders()
+          ...authHeaders(),
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: nextId++,
           method: "tools/call",
-          params: { name, arguments: args }
-        })
+          params: { name, arguments: args },
+        }),
       });
       if (!response.ok) throw new Error(`MCP HTTP ${response.status}: ${await response.text()}`);
       const payload = (await response.json()) as JsonRpcResponse<T>;
@@ -147,9 +147,10 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
       }
       const structured = payload.result?.structuredContent;
       if (structured && typeof structured === "object" && "ok" in structured && structured.ok === false) {
-        const message = "message" in structured && typeof structured.message === "string"
-          ? structured.message
-          : JSON.stringify(structured);
+        const message =
+          "message" in structured && typeof structured.message === "string"
+            ? structured.message
+            : JSON.stringify(structured);
         throw new Error(message);
       }
       if (structured) return structured;
@@ -169,7 +170,9 @@ async function callTool<T>(name: string, args: Record<string, unknown>): Promise
 async function waitForActionClaimed(actionId: string) {
   const started = Date.now();
   while (Date.now() - started < actionClaimTimeoutMs) {
-    const actions = await callTool<{ ok: boolean; actions: ActionRecord[] }>("list_desktop_debug_actions", { limit: 50 });
+    const actions = await callTool<{ ok: boolean; actions: ActionRecord[] }>("list_desktop_debug_actions", {
+      limit: 50,
+    });
     const action = actions.actions.find((item) => item.id === actionId);
     if (action?.status === "claimed" || action?.status === "succeeded") return action;
     if (action?.status === "failed") throw new Error(action.error ?? `Action ${actionId} failed before claim.`);
@@ -181,7 +184,9 @@ async function waitForActionClaimed(actionId: string) {
 async function waitForActionSucceeded(actionId: string) {
   const started = Date.now();
   while (Date.now() - started < sampleTimeoutMs + 30_000) {
-    const actions = await callTool<{ ok: boolean; actions: ActionRecord[] }>("list_desktop_debug_actions", { limit: 80 });
+    const actions = await callTool<{ ok: boolean; actions: ActionRecord[] }>("list_desktop_debug_actions", {
+      limit: 80,
+    });
     const action = actions.actions.find((item) => item.id === actionId);
     if (action?.status === "succeeded") return action;
     if (action?.status === "failed") throw new Error(action.error ?? `Action ${actionId} failed.`);
@@ -196,7 +201,7 @@ async function waitForDesktopReady() {
   while (Date.now() - started < desktopReadyTimeoutMs) {
     const queued = await callTool<{ ok: boolean; action: ActionRecord }>("get_desktop_ui_status", {});
     await waitForActionClaimed(queued.action.id);
-    const action = await waitForActionSucceeded(queued.action.id) as ActionRecord;
+    const action = (await waitForActionSucceeded(queued.action.id)) as ActionRecord;
     latestStatus = action.result;
     const status = action.result as DesktopUiStatus | undefined;
     if (status?.model.hasApiKey && status.mcp.running && !status.running) return status;
@@ -219,7 +224,9 @@ async function waitForConversationDone(conversationId: string) {
     await sleep(pollMs);
   }
   if (latest) {
-    throw new Error(`Conversation ${conversationId} was still ${latest.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`);
+    throw new Error(
+      `Conversation ${conversationId} was still ${latest.latest_run_status ?? "without a run"} after ${sampleTimeoutMs}ms.`,
+    );
   }
   throw new Error(`Conversation ${conversationId} did not finish within ${sampleTimeoutMs}ms.`);
 }
@@ -236,10 +243,10 @@ async function getRunBundle(runId: string) {
 
 async function getRunQuality(runId: string) {
   const response = await fetch(`${backendBaseUrl}/v1/agent-command-usage?limit=5000`, {
-    headers: authHeaders()
+    headers: authHeaders(),
   });
   if (!response.ok) throw new Error(`agent-command-usage ${response.status}: ${await response.text()}`);
-  const payload = await response.json() as { stats?: { runQualityItems?: RunQualityItem[] } };
+  const payload = (await response.json()) as { stats?: { runQualityItems?: RunQualityItem[] } };
   return payload.stats?.runQualityItems?.find((item) => item.runId === runId);
 }
 
@@ -247,7 +254,7 @@ async function fetchCloudProblem(problemId: string) {
   const baseUrl = cloudBaseUrl.replace(/\/$/, "");
   const response = await fetch(`${baseUrl}/problem-bank/v1/problems/${encodeURIComponent(problemId)}`);
   if (!response.ok) throw new Error(`problem CDN ${response.status}: ${await response.text()}`);
-  const payload = await response.json() as {
+  const payload = (await response.json()) as {
     problem?: { prompt?: unknown; title?: unknown };
     record?: { prompt?: unknown; title?: unknown };
     prompt?: unknown;
@@ -258,7 +265,7 @@ async function fetchCloudProblem(problemId: string) {
   if (!prompt) throw new Error(`Problem ${problemId} did not contain a non-empty prompt.`);
   return {
     prompt,
-    title: typeof problem.title === "string" && problem.title.trim() ? problem.title.trim() : problemId
+    title: typeof problem.title === "string" && problem.title.trim() ? problem.title.trim() : problemId,
   };
 }
 
@@ -281,7 +288,9 @@ async function main() {
   console.log(`Problem count: ${scheduledIds.length}`);
   console.log(`Problem source: ${cloudBaseUrl}/${cloudBankSlug}`);
   const desktopStatus = await waitForDesktopReady();
-  console.log(`Desktop ready: ${desktopStatus.model.provider}/${desktopStatus.model.model}, geogebra=${desktopStatus.geogebra.ready}, mcp=${desktopStatus.mcp.running}`);
+  console.log(
+    `Desktop ready: ${desktopStatus.model.provider}/${desktopStatus.model.model}, geogebra=${desktopStatus.geogebra.ready}, mcp=${desktopStatus.mcp.running}`,
+  );
 
   for (const [index, problemId] of ids.entries()) {
     const itemIndex = index + 1;
@@ -294,7 +303,7 @@ async function main() {
       action: ActionRecord;
     }>("send_desktop_message", {
       content: problem.prompt,
-      conversationId
+      conversationId,
     });
     await waitForActionClaimed(sent.action.id);
     const action = await waitForActionSucceeded(sent.action.id);
@@ -315,15 +324,17 @@ async function main() {
       succeededExecuteCount: quality?.succeededExecuteCount ?? null,
       maxCanvasElementCount: quality?.maxCanvasElementCount ?? null,
       errorCount: completed.error_count,
-      latestErrors: bundle?.errors.slice(0, 3).map((error) => ({
-        code: error.code,
-        tool: error.tool_name,
-        message: error.message.slice(0, 240)
-      })) ?? [],
-      failedTools: bundle?.toolRequests
-        .filter((tool) => tool.status === "failed")
-        .map((tool) => ({ tool: tool.tool_name, error: tool.error?.slice(0, 240) ?? null }))
-        .slice(0, 6) ?? []
+      latestErrors:
+        bundle?.errors.slice(0, 3).map((error) => ({
+          code: error.code,
+          tool: error.tool_name,
+          message: error.message.slice(0, 240),
+        })) ?? [],
+      failedTools:
+        bundle?.toolRequests
+          .filter((tool) => tool.status === "failed")
+          .map((tool) => ({ tool: tool.tool_name, error: tool.error?.slice(0, 240) ?? null }))
+          .slice(0, 6) ?? [],
     };
     results.push(result);
     console.log(JSON.stringify(result, null, 2));
@@ -337,7 +348,7 @@ async function main() {
     canvas_failed: results.filter((result) => result.quality === "canvas_failed").length,
     model_failed: results.filter((result) => result.quality === "model_failed").length,
     unknown: results.filter((result) => result.quality === "unknown").length,
-    results
+    results,
   };
   console.log(JSON.stringify(summary, null, 2));
 }

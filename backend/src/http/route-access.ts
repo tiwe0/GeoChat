@@ -18,7 +18,7 @@ export type BackendRouteHandler = (
   request: Request,
   url: URL,
   context: BackendHttpContext,
-  authenticatedDataScope: DataScopeResolver
+  authenticatedDataScope: DataScopeResolver,
 ) => Promise<Response | undefined>;
 
 type BackendRouteAccessEntry = {
@@ -39,197 +39,197 @@ export const BACKEND_ROUTE_ACCESS_CATALOG = [
     access: "public",
     methods: ["GET"],
     matches: exactPath("/health"),
-    handle: handleHealthAndAssetRoute
+    handle: handleHealthAndAssetRoute,
   },
   {
     id: "geogebra-assets-v2",
     access: "public",
     methods: ["GET", "HEAD"],
     matches: pathPrefix("/tools/geogebra-assets-v2/"),
-    handle: handleHealthAndAssetRoute
+    handle: handleHealthAndAssetRoute,
   },
   {
     id: "skills",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/skills"),
-    handle: handleSkillCatalogRoute
+    handle: handleSkillCatalogRoute,
   },
   {
     id: "conversations",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/conversations"),
-    handle: handleConversationRoute
+    handle: handleConversationRoute,
   },
   {
     id: "conversation-messages",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/conversations\/[^/]+\/messages$/),
-    handle: handleConversationRoute
+    handle: handleConversationRoute,
   },
   {
     id: "conversation-blackboard",
     access: "authenticated",
     methods: ["GET"],
     matches: dynamicPath(/^\/v1\/conversations\/[^/]+\/blackboard$/),
-    handle: handleConversationRoute
+    handle: handleConversationRoute,
   },
   {
     id: "conversation-detail",
     access: "authenticated",
     methods: ["GET", "DELETE"],
     matches: dynamicPath(/^\/v1\/conversations\/[^/]+$/),
-    handle: handleConversationRoute
+    handle: handleConversationRoute,
   },
   {
     id: "geogebra-documents",
     access: "authenticated",
     methods: ["GET", "POST"],
     matches: exactPath("/v1/geogebra-documents"),
-    handle: handleGeoGebraDocumentRoute
+    handle: handleGeoGebraDocumentRoute,
   },
   {
     id: "geogebra-document-detail",
     access: "authenticated",
     methods: ["GET", "DELETE"],
     matches: dynamicPath(/^\/v1\/geogebra-documents\/[^/]+$/),
-    handle: handleGeoGebraDocumentRoute
+    handle: handleGeoGebraDocumentRoute,
   },
   {
     id: "problem-bank-import",
     access: "authenticated",
     methods: ["POST"],
     matches: exactPath("/v1/problem-bank/import"),
-    handle: handleProblemBankRoute
+    handle: handleProblemBankRoute,
   },
   {
     id: "problem-sets",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/problem-sets"),
-    handle: handleProblemBankRoute
+    handle: handleProblemBankRoute,
   },
   {
     id: "problem-set-problems",
     access: "authenticated",
     methods: ["GET"],
     matches: dynamicPath(/^\/v1\/problem-sets\/[^/]+\/problems$/),
-    handle: handleProblemBankRoute
+    handle: handleProblemBankRoute,
   },
   {
     id: "problem-detail",
     access: "authenticated",
     methods: ["GET"],
     matches: dynamicPath(/^\/v1\/problems\/[^/]+$/),
-    handle: handleProblemBankRoute
+    handle: handleProblemBankRoute,
   },
   {
     id: "problem-attempts",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/problems\/[^/]+\/attempts$/),
-    handle: handleProblemBankRoute
+    handle: handleProblemBankRoute,
   },
   {
     id: "benchmark-runs",
     access: "authenticated",
     methods: ["GET", "POST"],
     matches: exactPath("/v1/benchmark-runs"),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-results",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+\/results$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-complete",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+\/complete$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-cancel",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+\/cancel$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-fail",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+\/fail$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-interrupt",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+\/interrupt$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "benchmark-run-detail",
     access: "authenticated",
     methods: ["GET"],
     matches: dynamicPath(/^\/v1\/benchmark-runs\/[^/]+$/),
-    handle: handleBenchmarkRoute
+    handle: handleBenchmarkRoute,
   },
   {
     id: "native-chat",
     access: "authenticated",
     methods: ["POST"],
     matches: exactPath("/v1/chat"),
-    handle: handleNativeChatRoute
+    handle: handleNativeChatRoute,
   },
   {
     id: "agent-runs-recoverable",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/agent-runs/recoverable"),
-    handle: handleAgentRunObservabilityRoute
+    handle: handleAgentRunObservabilityRoute,
   },
   {
     id: "agent-run-cancel",
     access: "authenticated",
     methods: ["POST"],
     matches: dynamicPath(/^\/v1\/agent-runs\/[^/]+\/cancel$/),
-    handle: handleAgentRunObservabilityRoute
+    handle: handleAgentRunObservabilityRoute,
   },
   {
     id: "agent-runs",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/agent-runs"),
-    handle: handleAgentRunObservabilityRoute
+    handle: handleAgentRunObservabilityRoute,
   },
   {
     id: "agent-command-usage",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/agent-command-usage"),
-    handle: handleAgentRunObservabilityRoute
+    handle: handleAgentRunObservabilityRoute,
   },
   {
     id: "agent-error-events",
     access: "authenticated",
     methods: ["GET"],
     matches: exactPath("/v1/agent-error-events"),
-    handle: handleAgentRunObservabilityRoute
+    handle: handleAgentRunObservabilityRoute,
   },
   {
     id: "model-discovery",
     access: "authenticated",
     methods: ["POST"],
     matches: exactPath("/v1/models/discover"),
-    handle: handleModelDiscoveryRoute
-  }
+    handle: handleModelDiscoveryRoute,
+  },
 ] as const satisfies readonly BackendRouteAccessEntry[];
 
 export type BackendRouteAccessMatch = {
@@ -246,6 +246,6 @@ export function matchBackendRouteAccess(pathname: string): BackendRouteAccessMat
     id: route.id,
     access: route.access,
     methods: route.methods,
-    handle: route.handle
+    handle: route.handle,
   };
 }

@@ -11,7 +11,7 @@ describe("GeoGebra command search telemetry", () => {
     const base = createAgentRunLedger({
       runId: "command-search-telemetry",
       conversationId: "conversation-command-search-telemetry",
-      model: { provider: "openai", model: "gpt-5.5", apiKey: "", customBaseUrl: "" },
+      model: { provider: "openai", model: "gpt-5.5", credentialRef: "cred-openai" },
       prompt: "search commands",
       attachmentCount: 0,
       startedAt: "2026-09-23T00:00:00.000Z"

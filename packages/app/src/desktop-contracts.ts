@@ -1,9 +1,5 @@
-import { Schema } from "effect";
-import {
-  isBlackboardCategory,
-  isBlackboardEntryStatus,
-  type BlackboardEntry
-} from "./blackboard";
+import { z } from "zod";
+import { isBlackboardCategory, isBlackboardEntryStatus, type BlackboardEntry } from "./blackboard";
 import { isAgentRunTimestamp } from "./agent-run-time";
 import {
   isPersistedConversationMessagePayload,
@@ -15,25 +11,25 @@ import {
   isRuntimeRecord,
   runtimeDecodeFailure,
   runtimeDecodeSuccess,
-  type RuntimeDecodeResult
+  type RuntimeDecodeResult,
 } from "./runtime-decode";
 
-export const GeoChatRole = Schema.Literal("user", "assistant", "system");
+export const GeoChatRole = z.enum(["user", "assistant", "system"]);
 
-export const GeoChatMessage = Schema.Struct({
-  id: Schema.String,
+export const GeoChatMessage = z.object({
+  id: z.string(),
   role: GeoChatRole,
-  content: Schema.NonEmptyString,
-  createdAt: Schema.String
+  content: z.string().min(1),
+  createdAt: z.string(),
 });
 
-export type GeoChatMessage = Schema.Schema.Type<typeof GeoChatMessage>;
+export type GeoChatMessage = z.infer<typeof GeoChatMessage>;
 
-export const CreateGeoChatMessageInput = Schema.Struct({
-  content: Schema.NonEmptyString
+export const CreateGeoChatMessageInput = z.object({
+  content: z.string().min(1),
 });
 
-export type CreateGeoChatMessageInput = Schema.Schema.Type<typeof CreateGeoChatMessageInput>;
+export type CreateGeoChatMessageInput = z.infer<typeof CreateGeoChatMessageInput>;
 
 export type DesktopConversationMessageRole = PersistedConversationMessageRole;
 export type DesktopConversationMessagePayload = PersistedConversationMessagePayload;
@@ -102,14 +98,14 @@ export type ConversationRuntimeDecodeErrorCode =
   | "conversation_restore_invalid";
 
 export function decodeUpsertDesktopConversationMessageInput(
-  value: unknown
+  value: unknown,
 ): RuntimeDecodeResult<UpsertDesktopConversationMessageInput, "conversation_message_upsert_invalid"> {
   if (!isRuntimeRecord(value)) return runtimeDecodeFailure("conversation_message_upsert_invalid");
   if (
-    typeof value.conversationId !== "string"
-    || !value.conversationId.trim()
-    || (value.model !== undefined && (typeof value.model !== "string" || !value.model.trim()))
-    || !isDesktopConversationUpsertMessage(value.message)
+    typeof value.conversationId !== "string" ||
+    !value.conversationId.trim() ||
+    (value.model !== undefined && (typeof value.model !== "string" || !value.model.trim())) ||
+    !isDesktopConversationUpsertMessage(value.message)
   ) {
     return runtimeDecodeFailure("conversation_message_upsert_invalid");
   }
@@ -117,7 +113,7 @@ export function decodeUpsertDesktopConversationMessageInput(
 }
 
 export function decodeDesktopConversationDetailResponse(
-  value: unknown
+  value: unknown,
 ): RuntimeDecodeResult<DesktopConversationRestoreResponse, "conversation_restore_invalid"> {
   if (!isRuntimeRecord(value) || !isDesktopConversationRestoreEnvelope(value.conversation)) {
     return runtimeDecodeFailure("conversation_restore_invalid");
@@ -128,13 +124,13 @@ export function decodeDesktopConversationDetailResponse(
 function isDesktopConversationUpsertMessage(value: unknown): value is UpsertDesktopConversationMessageInput["message"] {
   if (!isRuntimeRecord(value)) return false;
   return (
-    typeof value.id === "string"
-    && Boolean(value.id.trim())
-    && (value.role === "user" || value.role === "assistant")
-    && typeof value.content === "string"
-    && Boolean(value.content.trim())
-    && isAgentRunTimestamp(value.createdAt)
-    && isDesktopConversationMessageSnapshot(value.payload)
+    typeof value.id === "string" &&
+    Boolean(value.id.trim()) &&
+    (value.role === "user" || value.role === "assistant") &&
+    typeof value.content === "string" &&
+    Boolean(value.content.trim()) &&
+    isAgentRunTimestamp(value.createdAt) &&
+    isDesktopConversationMessageSnapshot(value.payload)
   );
 }
 
@@ -146,71 +142,75 @@ function isDesktopConversationRestoreEnvelope(
   value: unknown,
 ): value is Omit<DesktopConversationDetail, "messages"> & { messages: unknown[] } {
   if (!isRuntimeRecord(value) || !isDesktopConversationSummary(value) || !Array.isArray(value.messages)) return false;
-  return value.blackboardEntries === undefined
-    || (Array.isArray(value.blackboardEntries) && value.blackboardEntries.every(isDesktopConversationBlackboardEntry));
+  return (
+    value.blackboardEntries === undefined ||
+    (Array.isArray(value.blackboardEntries) && value.blackboardEntries.every(isDesktopConversationBlackboardEntry))
+  );
 }
 
-function isDesktopConversationSummary(value: Record<string, unknown>): value is Record<string, unknown> & DesktopConversationSummary {
+function isDesktopConversationSummary(
+  value: Record<string, unknown>,
+): value is Record<string, unknown> & DesktopConversationSummary {
   return (
-    typeof value.id === "string"
-    && Boolean(value.id.trim())
-    && (value.model === null || typeof value.model === "string")
-    && typeof value.title === "string"
-    && typeof value.summary === "string"
-    && isRuntimeNonNegativeInteger(value.messageCount)
-    && isAgentRunTimestamp(value.createdAt)
-    && isAgentRunTimestamp(value.updatedAt)
+    typeof value.id === "string" &&
+    Boolean(value.id.trim()) &&
+    (value.model === null || typeof value.model === "string") &&
+    typeof value.title === "string" &&
+    typeof value.summary === "string" &&
+    isRuntimeNonNegativeInteger(value.messageCount) &&
+    isAgentRunTimestamp(value.createdAt) &&
+    isAgentRunTimestamp(value.updatedAt)
   );
 }
 
 function isDesktopConversationBlackboardEntry(value: unknown): value is BlackboardEntry {
   if (!isRuntimeRecord(value)) return false;
   return (
-    typeof value.id === "string"
-    && typeof value.conversationId === "string"
-    && typeof value.key === "string"
-    && isBlackboardCategory(value.category)
-    && typeof value.value === "string"
-    && isBlackboardEntryStatus(value.status)
-    && typeof value.confidence === "number"
-    && Number.isFinite(value.confidence)
-    && typeof value.reason === "string"
-    && isAgentRunTimestamp(value.createdAt)
-    && isAgentRunTimestamp(value.updatedAt)
-    && (value.archivedAt === undefined || value.archivedAt === null || isAgentRunTimestamp(value.archivedAt))
+    typeof value.id === "string" &&
+    typeof value.conversationId === "string" &&
+    typeof value.key === "string" &&
+    isBlackboardCategory(value.category) &&
+    typeof value.value === "string" &&
+    isBlackboardEntryStatus(value.status) &&
+    typeof value.confidence === "number" &&
+    Number.isFinite(value.confidence) &&
+    typeof value.reason === "string" &&
+    isAgentRunTimestamp(value.createdAt) &&
+    isAgentRunTimestamp(value.updatedAt) &&
+    (value.archivedAt === undefined || value.archivedAt === null || isAgentRunTimestamp(value.archivedAt))
   );
 }
 
-export const RuntimeBackendAuth = Schema.Union(
-  Schema.Struct({
-    status: Schema.Literal("authorized"),
-    token: Schema.NonEmptyString
+export const RuntimeBackendAuth = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("authorized"),
+    token: z.string().min(1),
   }),
-  Schema.Struct({ status: Schema.Literal("unauthorized") }),
-  Schema.Struct({ status: Schema.Literal("disabled") })
-);
+  z.object({ status: z.literal("unauthorized") }),
+  z.object({ status: z.literal("disabled") }),
+]);
 
-export type RuntimeBackendAuth = Schema.Schema.Type<typeof RuntimeBackendAuth>;
+export type RuntimeBackendAuth = z.infer<typeof RuntimeBackendAuth>;
 
-export const BackendRuntimeSnapshot = Schema.Struct({
-  mode: Schema.Literal("managed", "external"),
-  state: Schema.Literal("running", "exited", "unreachable", "stopped"),
-  baseUrl: Schema.String,
-  pid: Schema.optional(Schema.Number),
-  error: Schema.optional(Schema.String),
+export const BackendRuntimeSnapshot = z.object({
+  mode: z.enum(["managed", "external"]),
+  state: z.enum(["running", "exited", "unreachable", "stopped"]),
+  baseUrl: z.string(),
+  pid: z.number().optional(),
+  error: z.string().optional(),
 });
 
-export type BackendRuntimeSnapshot = Schema.Schema.Type<typeof BackendRuntimeSnapshot>;
+export type BackendRuntimeSnapshot = z.infer<typeof BackendRuntimeSnapshot>;
 
-export const RuntimeInfo = Schema.Struct({
-  platform: Schema.String,
-  appVersion: Schema.String,
-  backendBaseUrl: Schema.String,
+export const RuntimeInfo = z.object({
+  platform: z.string(),
+  appVersion: z.string(),
+  backendBaseUrl: z.string(),
   backendAuth: RuntimeBackendAuth,
-  backendRuntime: Schema.optional(BackendRuntimeSnapshot),
+  backendRuntime: BackendRuntimeSnapshot.optional(),
 });
 
-export type RuntimeInfo = Schema.Schema.Type<typeof RuntimeInfo>;
+export type RuntimeInfo = z.infer<typeof RuntimeInfo>;
 
 export type HealthStatus = {
   status: "ok";

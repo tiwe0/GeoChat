@@ -16,7 +16,7 @@ export function databaseFileInfo(config: DesktopDebugMcpConfig) {
     sizeBytes: database.sizeBytes,
     modifiedAt: database.modifiedAt,
     wal: fileInfo(`${config.databasePath}-wal`),
-    shm: fileInfo(`${config.databasePath}-shm`)
+    shm: fileInfo(`${config.databasePath}-shm`),
   };
 }
 
@@ -70,6 +70,6 @@ function fileInfo(path: string) {
   return {
     exists: true,
     sizeBytes: stat.size,
-    modifiedAt: stat.mtime.toISOString()
+    modifiedAt: stat.mtime.toISOString(),
   };
 }

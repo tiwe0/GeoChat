@@ -1,0 +1,51 @@
+{
+  "id": "zh-solid-prism-volume",
+  "version": "1.0.0",
+  "path": "cases/zh-solid-prism-volume.json",
+  "publicTask": {
+    "title": "直三棱柱体积构造",
+    "prompt": "在 3D 视图中构造底面顶点为 A=(0,0,0)、B=(4,0,0)、C=(0,3,0)，高为 5 的直三棱柱（顶面对应顶点 A1=(0,0,5)）。仅返回该三棱柱的体积。",
+    "tags": [
+      "zh-CN",
+      "3d",
+      "prism",
+      "solid-geometry"
+    ],
+    "difficulty": "medium"
+  },
+  "oracle": {
+    "answer": {
+      "kind": "numeric",
+      "expected": 30,
+      "absoluteTolerance": 0.000001
+    },
+    "requiredTools": [
+      "setPerspective",
+      "executeGeoGebraCommands",
+      "getCanvasContext"
+    ],
+    "canvasObjects": [
+      {
+        "id": "base-vertex-a",
+        "type": "point3d",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "top-vertex-a1",
+        "type": "point3d",
+        "label": "A1",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "prism-solid",
+        "type": "prism",
+        "cardinality": "at-least-one"
+      }
+    ]
+  },
+  "limits": {
+    "timeoutMs": 180000,
+    "maxToolCalls": 18
+  }
+}

@@ -15,10 +15,29 @@
     "answer": {
       "kind": "numeric",
       "expected": 6,
-      "absoluteTolerance": 1e-09
+      "absoluteTolerance": 1e-9
     },
     "requiredTools": [
       "executeGeoGebraCommands"
+    ],
+    "canvasObjects": [
+      {
+        "id": "vertex-a",
+        "type": "point",
+        "label": "A",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "vertex-b",
+        "type": "point",
+        "label": "B",
+        "cardinality": "exactly-one"
+      },
+      {
+        "id": "hexagon-polygon",
+        "type": "polygon",
+        "cardinality": "at-least-one"
+      }
     ]
   },
   "limits": {

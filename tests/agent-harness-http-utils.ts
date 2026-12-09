@@ -15,18 +15,24 @@ export async function createHttpHarness(input: {
   backfillPersistedAgentErrorEvents?: boolean;
   authToken?: string;
   reconcileInterruptedRuntimeState?: boolean;
+  geogebraAssetRoot?: string;
+  problemCasesDefaultRoot?: string;
+  authenticatedDataScope?: import("../backend/src/http/scope").DataScopeResolver;
 } = {}) {
   const databasePath = input.databasePath ?? `/tmp/geochat-agent-harness-${crypto.randomUUID()}.sqlite`;
   const { createBackendHttpContext } = await import("../backend/src/http/context");
   const { createBackendHttpHandler } = await import("../backend/src/http/handler");
   const context = createBackendHttpContext({
     databasePath,
-    reconcileInterruptedRuntimeState: input.reconcileInterruptedRuntimeState ?? false
+    reconcileInterruptedRuntimeState: input.reconcileInterruptedRuntimeState ?? false,
+    ...(input.geogebraAssetRoot ? { geogebraAssetRoot: input.geogebraAssetRoot } : {}),
+    ...(input.problemCasesDefaultRoot ? { problemCasesDefaultRoot: input.problemCasesDefaultRoot } : {})
   });
   activeHarnessContexts.add(context);
   const authToken = input.authToken ?? TEST_BACKEND_AUTH_TOKEN;
   const handler = createBackendHttpHandler(context, {
     backfillPersistedAgentErrorEvents: input.backfillPersistedAgentErrorEvents ?? false,
+    ...(input.authenticatedDataScope ? { authenticatedDataScope: input.authenticatedDataScope } : {}),
     security: {
       authentication: { mode: "required", token: authToken },
       allowedOrigins: new Set(["http://127.0.0.1:1421"])

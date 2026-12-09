@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { SqliteMigration } from "./types";
 
 const CURRENT_SCHEMA_STATEMENTS = [
@@ -50,17 +49,20 @@ const CURRENT_SCHEMA_STATEMENTS = [
   `CREATE INDEX unified_problem_records_dataset_split_idx ON unified_problem_records (dataset_id, source_split)`,
   `CREATE INDEX unified_problem_records_group_idx ON unified_problem_records (group_name, dataset_id)`,
   `CREATE INDEX unified_problem_records_shape_idx ON unified_problem_records (construction, modality)`,
-  `CREATE INDEX unified_problem_records_taxonomy_idx ON unified_problem_records (subject, grade)`
+  `CREATE INDEX unified_problem_records_taxonomy_idx ON unified_problem_records (subject, grade)`,
 ] as const;
 
-export const currentSchemaBaselineName = `clean_slate_${createHash("sha256")
-  .update(CURRENT_SCHEMA_STATEMENTS.join("\n"))
-  .digest("hex")}`;
+export const currentSchemaBaselineName = "0001_initial";
+
+const LEGACY_CLEAN_SLATE_NAME_PATTERN = /^clean_slate_[0-9a-f]{64}$/;
 
 export const initialMigration: SqliteMigration = {
   version: 1,
   name: currentSchemaBaselineName,
+  matchesRecordedName(recordedName) {
+    return recordedName === currentSchemaBaselineName || LEGACY_CLEAN_SLATE_NAME_PATTERN.test(recordedName);
+  },
   up(sqlite) {
     for (const statement of CURRENT_SCHEMA_STATEMENTS) sqlite.run(statement);
-  }
+  },
 };

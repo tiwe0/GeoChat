@@ -10,7 +10,7 @@ const destination = resolve(root, "dist/benchmarks");
 
 const validation = spawnSync("bun", ["tools/validate-benchmark-suite.ts"], {
   cwd: root,
-  stdio: "inherit"
+  stdio: "inherit",
 });
 if (validation.status !== 0) process.exit(validation.status ?? 1);
 

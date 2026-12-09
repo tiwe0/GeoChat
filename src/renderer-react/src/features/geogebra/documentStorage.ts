@@ -115,13 +115,18 @@ export class GeoGebraDocumentWorkspace {
   async save(input: { id: string; title: string }) {
     const content = await this.canvas.captureDocumentBase64();
     if (!content) throw new Error("The GeoGebra canvas did not provide a document snapshot.");
-    return saveGeoGebraDocument(this.apiOrigin, this.token, {
-      id: input.id,
-      title: input.title,
-      mimeType: GEOGEBRA_FILE_MIME_TYPE,
-      contentKind: "binary",
-      content,
-    }, this.request);
+    return saveGeoGebraDocument(
+      this.apiOrigin,
+      this.token,
+      {
+        id: input.id,
+        title: input.title,
+        mimeType: GEOGEBRA_FILE_MIME_TYPE,
+        contentKind: "binary",
+        content,
+      },
+      this.request,
+    );
   }
 
   async open(id: string) {
@@ -149,10 +154,7 @@ export class GeoGebraDocumentWorkspace {
   }
 }
 
-export function mergeGeoGebraDocumentPages(
-  current: GeoGebraDocumentMetadata[],
-  next: GeoGebraDocumentMetadata[],
-) {
+export function mergeGeoGebraDocumentPages(current: GeoGebraDocumentMetadata[], next: GeoGebraDocumentMetadata[]) {
   const byId = new Map(current.map((document) => [document.id, document]));
   for (const document of next) byId.set(document.id, document);
   return [...byId.values()].sort((left, right) => {

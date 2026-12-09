@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "geochat-core-smoke",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "GeoChat Core Benchmark",
-  "description": "Original deterministic smoke cases for core GeoGebra construction workflows.",
+  "description": "Original deterministic smoke cases for core GeoGebra construction workflows with semantic canvas object assertions.",
   "cases": [
     {
       "id": "circle-radius",
@@ -26,6 +26,13 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "origin-circle",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -54,6 +61,25 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "line-ab",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -82,6 +108,26 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "midpoint-m",
+            "type": "point",
+            "label": "M",
+            "cardinality": "exactly-one"
+          }
         ]
       },
       "limits": {
@@ -110,6 +156,25 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "point-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "point-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "perp-bisector-line",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -138,6 +203,19 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "triangle-polygon",
+            "type": "polygon",
+            "cardinality": "at-least-one"
+          },
+          {
+            "id": "centroid-g",
+            "type": "point",
+            "label": "G",
+            "cardinality": "exactly-one"
+          }
         ]
       },
       "limits": {
@@ -166,6 +244,14 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "parabola-vertex-v",
+            "type": "point",
+            "label": "V",
+            "cardinality": "exactly-one"
+          }
         ]
       },
       "limits": {
@@ -194,6 +280,19 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "linear-function-f",
+            "type": "function",
+            "label": "f",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "root-point",
+            "type": "point",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -222,6 +321,14 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "intersection-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          }
         ]
       },
       "limits": {
@@ -250,6 +357,24 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "circle-object",
+            "type": "conic",
+            "cardinality": "at-least-one"
+          },
+          {
+            "id": "tangent-point-t",
+            "type": "point",
+            "label": "T",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "tangent-line",
+            "type": "line",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -278,6 +403,25 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "vertex-a",
+            "type": "point",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "vertex-b",
+            "type": "point",
+            "label": "B",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "hexagon-polygon",
+            "type": "polygon",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -306,6 +450,20 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "slider-a",
+            "type": "numeric",
+            "label": "a",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "dependent-point-p",
+            "type": "point",
+            "label": "P",
+            "cardinality": "exactly-one"
+          }
         ]
       },
       "limits": {
@@ -334,6 +492,25 @@
         },
         "requiredTools": [
           "executeGeoGebraCommands"
+        ],
+        "canvasObjects": [
+          {
+            "id": "center-o",
+            "type": "point3d",
+            "label": "O",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "surface-point-a",
+            "type": "point3d",
+            "label": "A",
+            "cardinality": "exactly-one"
+          },
+          {
+            "id": "sphere-quadric",
+            "type": "quadric",
+            "cardinality": "at-least-one"
+          }
         ]
       },
       "limits": {
@@ -342,5 +519,5 @@
       }
     }
   ],
-  "contentHash": "fnv1a64:d55b62a2c4fdb9d7"
+  "contentHash": "fnv1a64:5c7e3878b583f6b4"
 }

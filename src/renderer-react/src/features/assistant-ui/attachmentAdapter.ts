@@ -41,11 +41,7 @@ function abortError(signal: AbortSignal | undefined) {
   return error;
 }
 
-function fileToDataUrl(
-  file: File,
-  failureMessage: string,
-  signal?: AbortSignal,
-): Promise<string> {
+function fileToDataUrl(file: File, failureMessage: string, signal?: AbortSignal): Promise<string> {
   if (signal?.aborted) return Promise.reject(abortError(signal));
   if (typeof FileReader === "undefined") {
     return file.arrayBuffer().then((buffer) => {
@@ -89,16 +85,22 @@ function fileToDataUrl(
   });
 }
 
+export type GeoChatAttachmentAdapter = AttachmentAdapter & {
+  clearReservations: () => void;
+  reset: () => void;
+};
+
 /**
  * Creates the attachment boundary used by assistant-ui's composer runtime.
  *
  * Validation happens before assistant-ui accepts an attachment, so picker,
  * paste and drop paths all share the same limits. Reservations are released on
- * remove or after send, preventing count/size state from leaking between turns.
+ * remove, send, or explicit composer reset, preventing count/size state from
+ * leaking between turns or conversations.
  */
 export function createGeoChatAttachmentAdapter(
   labels: Partial<GeoChatAttachmentAdapterLabels> = {},
-): AttachmentAdapter {
+): GeoChatAttachmentAdapter {
   const text = { ...DEFAULT_LABELS, ...labels };
   const reservations = new Map<string, { signature: string; size: number }>();
 
@@ -106,8 +108,14 @@ export function createGeoChatAttachmentAdapter(
     reservations.delete(attachment.id);
   };
 
+  const clearReservations = () => {
+    reservations.clear();
+  };
+
   return {
     accept: AGENT_ATTACHMENT_ACCEPT,
+    clearReservations,
+    reset: clearReservations,
     async add({ file }): Promise<PendingAttachment> {
       const signature = fileSignature(file);
       if ([...reservations.values()].some((entry) => entry.signature === signature)) {
@@ -140,11 +148,13 @@ export function createGeoChatAttachmentAdapter(
         return {
           ...attachment,
           status: { type: "complete" },
-          content: [{
-            type: "image",
-            image: await fileToDataUrl(attachment.file, text.fileReadFailed, options?.signal),
-            filename: attachment.name,
-          }],
+          content: [
+            {
+              type: "image",
+              image: await fileToDataUrl(attachment.file, text.fileReadFailed, options?.signal),
+              filename: attachment.name,
+            },
+          ],
         };
       } finally {
         release(attachment);

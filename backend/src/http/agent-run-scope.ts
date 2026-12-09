@@ -6,41 +6,53 @@ import type { BackendHttpContext } from "./context";
 export async function filterAgentRunsForScope(
   records: AgentRunLedgerRecord[],
   scope: ConversationDataScope,
-  context: BackendHttpContext
+  context: BackendHttpContext,
 ) {
-  const visible = await Promise.all(records.map(async (record) => await agentRunConversationVisibleInScope(record, scope, context)));
-  return records.filter((_, index) => visible[index]);
+  if (!records.length) return [];
+  const expectedOwner = scope.ownerUserId ?? null;
+  const owners = await context.repositories.conversations.getConversationOwnersByIds(
+    records.map((record) => record.conversationId),
+  );
+  return records.filter((record) => ownerMatchesScope(owners.get(record.conversationId), expectedOwner));
 }
 
 export async function filterAgentErrorEventsForScope(
   records: AgentErrorEventOutput[],
   scope: ConversationDataScope,
-  context: BackendHttpContext
+  context: BackendHttpContext,
 ) {
-  const visible = await Promise.all(records.map(async (record) => await agentErrorEventVisibleInScope(record, scope, context)));
-  return records.filter((_, index) => visible[index]);
+  if (!records.length) return [];
+  const expectedOwner = scope.ownerUserId ?? null;
+  const missingRunIds = [...new Set(records.filter((record) => !record.conversationId).map((record) => record.runId))];
+  const ledgersByRunId = missingRunIds.length
+    ? await context.repositories.agentRuns.getLedgersByIds(missingRunIds)
+    : new Map<string, AgentRunLedgerRecord>();
+
+  const conversationIds: string[] = [];
+  for (const record of records) {
+    const conversationId = record.conversationId ?? ledgersByRunId.get(record.runId)?.conversationId;
+    if (conversationId) conversationIds.push(conversationId);
+  }
+  const owners = await context.repositories.conversations.getConversationOwnersByIds(conversationIds);
+
+  return records.filter((record) => {
+    const conversationId = record.conversationId ?? ledgersByRunId.get(record.runId)?.conversationId;
+    if (!conversationId) return expectedOwner === null;
+    return ownerMatchesScope(owners.get(conversationId), expectedOwner);
+  });
 }
 
 export async function agentRunConversationVisibleInScope(
   record: Pick<AgentRunLedgerRecord, "conversationId">,
   scope: ConversationDataScope,
-  context: BackendHttpContext
+  context: BackendHttpContext,
 ) {
   const expectedOwner = scope.ownerUserId ?? null;
   const ownerUserId = await context.repositories.conversations.getConversationOwnerUserId(record.conversationId);
-  if (ownerUserId === undefined) return expectedOwner === null;
-  return ownerUserId === expectedOwner;
+  return ownerMatchesScope(ownerUserId, expectedOwner);
 }
 
-async function agentErrorEventVisibleInScope(
-  record: Pick<AgentErrorEventOutput, "runId" | "conversationId">,
-  scope: ConversationDataScope,
-  context: BackendHttpContext
-) {
-  if (record.conversationId) {
-    return agentRunConversationVisibleInScope({ conversationId: record.conversationId }, scope, context);
-  }
-  const run = await context.repositories.agentRuns.getLedger(record.runId);
-  if (run) return agentRunConversationVisibleInScope(run, scope, context);
-  return (scope.ownerUserId ?? null) === null;
+function ownerMatchesScope(ownerUserId: string | null | undefined, expectedOwner: string | null) {
+  if (ownerUserId === undefined) return expectedOwner === null;
+  return ownerUserId === expectedOwner;
 }

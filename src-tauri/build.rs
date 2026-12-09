@@ -51,12 +51,11 @@ fn main() {
         "GEOCHAT_APP_BUNDLE_SIGNATURE_URL",
         "GEOCHAT_APP_BUNDLE_PUBLIC_KEY_PEM",
         "GEOCHAT_APP_BUNDLE_PUBLIC_KEY_PEM_BASE64",
+        "GEOCHAT_SHELL_UPDATE_ENDPOINT",
+        "GEOCHAT_SHELL_UPDATE_PUBLIC_KEY",
+        "GEOCHAT_SHELL_UPDATE_PUBLIC_KEY_BASE64",
     ] {
         println!("cargo:rerun-if-env-changed={name}");
-        println!(
-            "cargo:rustc-env={name}={}",
-            std::env::var(name).unwrap_or_default()
-        );
     }
     let manifest_dir = std::path::PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo did not provide CARGO_MANIFEST_DIR"),

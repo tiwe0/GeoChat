@@ -7,7 +7,9 @@ const writeJson = process.argv.includes("--json");
 const jsonOutArgIndex = process.argv.indexOf("--json-out");
 const jsonOutPath = jsonOutArgIndex >= 0 ? process.argv[jsonOutArgIndex + 1] : undefined;
 const bundleRoot = resolve(process.env.GEOCHAT_APP_BUNDLE_ROOT ?? "dist");
-const manifestPath = resolve(process.env.GEOCHAT_APP_BUNDLE_MANIFEST_PATH ?? join(bundleRoot, "app-bundle-manifest.json"));
+const manifestPath = resolve(
+  process.env.GEOCHAT_APP_BUNDLE_MANIFEST_PATH ?? join(bundleRoot, "app-bundle-manifest.json"),
+);
 const releaseRoot = resolve(process.env.GEOCHAT_RELEASE_ROOT ?? "release");
 const packageJson = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
 const scripts = packageJson.scripts ?? {};
@@ -122,7 +124,7 @@ const evidence = {
       backend: scripts["build:backend"] ?? null,
       runtime: scripts["stage:runtime"] ?? null,
       vendor: scripts["stage:vendor"] ?? null,
-      desktopBuild: scripts["desktop:build"] ?? null
+      desktopBuild: scripts["desktop:build"] ?? null,
     },
     appBundleRoots: ["backend", "renderer", "vendor"],
     runtimeExcludedFromAppBundle: !hasRuntimeAsset,
@@ -131,7 +133,7 @@ const evidence = {
     runtimeStageCopiesBun: runtimeStageSource.includes("copyFileSync(process.execPath, runtimeOutfile)"),
     runtimeStageTouchesBackend: runtimeStageSource.includes("backend.bundle.js"),
     vendorStageCopiesVendor: vendorStageSource.includes('resolve("vendor/geogebra")'),
-    vendorStageTouchesBackend: vendorStageSource.includes("backend.bundle.js")
+    vendorStageTouchesBackend: vendorStageSource.includes("backend.bundle.js"),
   },
   manifest: {
     path: relative(process.cwd(), manifestPath),
@@ -140,7 +142,7 @@ const evidence = {
     rendererEntry: manifest.renderer.entry,
     assetCount: manifest.assets.length,
     assetRoots: Object.fromEntries(assetCounts(manifest)),
-    runtimeIncluded: hasRuntimeAsset
+    runtimeIncluded: hasRuntimeAsset,
   },
   packagedResourceRoots: resourceRoots.map((root) => {
     const runtimeName = existsSync(join(root, "runtime", "bun.exe")) ? "bun.exe" : "bun";
@@ -152,7 +154,7 @@ const evidence = {
       manifestPath: relative(process.cwd(), packagedManifestPath),
       manifestSha256: sha256File(packagedManifestPath),
       manifestModifiedAtMs: Math.floor(packagedManifestStat.mtimeMs),
-      runtimePath: existsSync(runtimePath) ? relative(process.cwd(), runtimePath) : null
+      runtimePath: existsSync(runtimePath) ? relative(process.cwd(), runtimePath) : null,
     };
   }),
   installerArtifacts: artifacts.map((artifact) => {
@@ -161,9 +163,9 @@ const evidence = {
       path: relative(process.cwd(), artifact),
       sizeBytes: stat.size,
       sha256: sha256File(artifact),
-      modifiedAtMs: Math.floor(stat.mtimeMs)
+      modifiedAtMs: Math.floor(stat.mtimeMs),
     };
-  })
+  }),
 };
 const lines = [];
 
@@ -193,9 +195,15 @@ lines.push("### Build Boundary");
 lines.push("");
 lines.push("| Step | Script | Evidence |");
 lines.push("| --- | --- | --- |");
-lines.push(`| Backend bundle | \`${evidence.buildBoundary.scripts.backend ?? "missing"}\` | no runtime/vendor staging |`);
-lines.push(`| Runtime sidecar | \`${evidence.buildBoundary.scripts.runtime ?? "missing"}\` | copies Bun executable only |`);
-lines.push(`| Vendor bundle | \`${evidence.buildBoundary.scripts.vendor ?? "missing"}\` | stages vendor resources only |`);
+lines.push(
+  `| Backend bundle | \`${evidence.buildBoundary.scripts.backend ?? "missing"}\` | no runtime/vendor staging |`,
+);
+lines.push(
+  `| Runtime sidecar | \`${evidence.buildBoundary.scripts.runtime ?? "missing"}\` | copies Bun executable only |`,
+);
+lines.push(
+  `| Vendor bundle | \`${evidence.buildBoundary.scripts.vendor ?? "missing"}\` | stages vendor resources only |`,
+);
 
 lines.push("");
 lines.push("### Packaged Resource Roots");
@@ -208,7 +216,7 @@ if (resourceRoots.length === 0) {
     const runtimePath = join(root, "runtime", runtimeName);
     lines.push(
       `- \`${relative(process.cwd(), root)}\` ` +
-        `(runtime: \`${existsSync(runtimePath) ? relative(process.cwd(), runtimePath) : "missing"}\`)`
+        `(runtime: \`${existsSync(runtimePath) ? relative(process.cwd(), runtimePath) : "missing"}\`)`,
     );
   }
 }
@@ -223,7 +231,7 @@ if (artifacts.length === 0) {
   lines.push("| --- | ---: | --- |");
   for (const artifact of evidence.installerArtifacts) {
     lines.push(
-      `| \`${artifact.path}\` | ${formatBytes(artifact.sizeBytes)} | \`${artifact.sha256.slice(0, 16)}...\` |`
+      `| \`${artifact.path}\` | ${formatBytes(artifact.sizeBytes)} | \`${artifact.sha256.slice(0, 16)}...\` |`,
     );
   }
 }

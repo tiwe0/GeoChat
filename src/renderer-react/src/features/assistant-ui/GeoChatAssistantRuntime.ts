@@ -27,16 +27,17 @@ export function useGeoChatAssistantRuntime<Message extends UIMessage>(
   props: GeoChatAssistantRuntimeOptions<Message>,
 ): AssistantRuntime {
   const adapter = useMemo(
-    () => createGeoChatExternalStoreAdapter({
-      threadId: props.threadId,
-      messages: props.messages,
-      isRunning: props.isRunning,
-      isSendDisabled: props.isSendDisabled,
-      convertMessage: props.convertMessage,
-      onNew: props.onNew,
-      onCancel: props.onCancel,
-      attachmentAdapter: props.attachmentAdapter,
-    }),
+    () =>
+      createGeoChatExternalStoreAdapter({
+        threadId: props.threadId,
+        messages: props.messages,
+        isRunning: props.isRunning,
+        isSendDisabled: props.isSendDisabled,
+        convertMessage: props.convertMessage,
+        onNew: props.onNew,
+        onCancel: props.onCancel,
+        attachmentAdapter: props.attachmentAdapter,
+      }),
     [
       props.attachmentAdapter,
       props.convertMessage,

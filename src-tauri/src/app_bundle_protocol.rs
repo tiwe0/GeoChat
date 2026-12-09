@@ -1,4 +1,43 @@
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 use tauri::http;
+
+const RENDERER_BOOTSTRAP_SCRIPT_PREFIX: &str =
+    "<script type=\"module\" crossorigin src=\"./assets/";
+
+#[derive(Debug)]
+pub(crate) enum AppBundleAssetPathError {
+    NotFound,
+    EscapesRoot,
+    Io(std::io::Error),
+}
+
+pub(crate) fn resolve_contained_bundle_asset_path(
+    bundle_root: &Path,
+    request_path: &str,
+) -> Result<PathBuf, AppBundleAssetPathError> {
+    let canonical_root = fs::canonicalize(bundle_root).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            AppBundleAssetPathError::NotFound
+        } else {
+            AppBundleAssetPathError::Io(error)
+        }
+    })?;
+    let candidate = bundle_root.join(request_path);
+    let canonical_asset = fs::canonicalize(&candidate).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            AppBundleAssetPathError::NotFound
+        } else {
+            AppBundleAssetPathError::Io(error)
+        }
+    })?;
+    if !canonical_asset.starts_with(&canonical_root) {
+        return Err(AppBundleAssetPathError::EscapesRoot);
+    }
+    Ok(canonical_asset)
+}
 
 /// CSP enforced by the production `geochat-bundle` custom protocol.
 ///
@@ -105,6 +144,13 @@ pub(crate) fn app_bundle_renderer_response(body: Vec<u8>) -> http::Response<Vec<
             b"renderer entry is not valid UTF-8".to_vec(),
         );
     };
+    if !html.contains(RENDERER_BOOTSTRAP_SCRIPT_PREFIX) {
+        return app_bundle_protocol_response(
+            http::StatusCode::INTERNAL_SERVER_ERROR,
+            "text/plain; charset=utf-8",
+            b"renderer entry is missing expected module bootstrap script".to_vec(),
+        );
+    }
     let (body, policy) = {
         // Two UUIDv4 values provide 244 random bits (each UUID reserves six
         // version/variant bits), exceeding CSP's 128-bit randomness minimum.
@@ -120,7 +166,7 @@ pub(crate) fn app_bundle_renderer_response(body: Vec<u8>) -> http::Response<Vec<
         );
         let body = html
             .replace(
-                "<script type=\"module\" crossorigin src=\"./assets/",
+                RENDERER_BOOTSTRAP_SCRIPT_PREFIX,
                 &format!("<script nonce=\"{nonce}\" type=\"module\" crossorigin src=\"./assets/"),
             )
             .into_bytes();
@@ -155,6 +201,8 @@ mod tests {
         app_bundle_protocol_response, app_bundle_renderer_response,
         APP_BUNDLE_CONTENT_SECURITY_POLICY,
     };
+    #[cfg(unix)]
+    use super::{resolve_contained_bundle_asset_path, AppBundleAssetPathError};
     use tauri::http;
 
     #[test]
@@ -227,7 +275,15 @@ mod tests {
     fn remote_scripts_and_vendor_html_never_receive_a_nonce() {
         let remote = "<script type=\"module\" crossorigin src=\"https://example.com/app.js\"></script><script src=\"//js.live.net/v5.0/wl.js\"></script><script>alert(1)</script>";
         let renderer = app_bundle_renderer_response(remote.as_bytes().to_vec());
-        assert_eq!(renderer.body(), remote.as_bytes());
+        assert_eq!(renderer.status(), http::StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            renderer.body(),
+            b"renderer entry is missing expected module bootstrap script"
+        );
+        assert_eq!(
+            renderer.headers()[http::header::CONTENT_SECURITY_POLICY],
+            APP_BUNDLE_CONTENT_SECURITY_POLICY
+        );
         assert!(!std::str::from_utf8(renderer.body())
             .unwrap()
             .contains("nonce="));
@@ -241,6 +297,47 @@ mod tests {
             vendor.headers()[http::header::CONTENT_SECURITY_POLICY],
             APP_BUNDLE_CONTENT_SECURITY_POLICY
         );
+    }
+
+    #[test]
+    fn renderer_entry_with_zero_patched_scripts_fails_loudly() {
+        let html = b"<!doctype html><html><body>no module script</body></html>".to_vec();
+        let response = app_bundle_renderer_response(html);
+        assert_eq!(response.status(), http::StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            response.headers()[http::header::CONTENT_SECURITY_POLICY],
+            APP_BUNDLE_CONTENT_SECURITY_POLICY
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn canonical_containment_rejects_symlinks_escaping_bundle_root() {
+        use std::{fs, os::unix::fs::symlink};
+
+        let root = std::env::temp_dir().join(format!(
+            "geochat-bundle-containment-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let bundle_root = root.join("bundle");
+        let outside = root.join("secret.txt");
+        fs::create_dir_all(bundle_root.join("renderer")).unwrap();
+        fs::write(&outside, b"top-secret").unwrap();
+        fs::write(bundle_root.join("renderer/ok.js"), b"ok").unwrap();
+        symlink(&outside, bundle_root.join("renderer/escape.js")).unwrap();
+
+        let ok_path = resolve_contained_bundle_asset_path(&bundle_root, "renderer/ok.js").unwrap();
+        assert_eq!(fs::read(ok_path).unwrap(), b"ok");
+        assert!(matches!(
+            resolve_contained_bundle_asset_path(&bundle_root, "renderer/escape.js"),
+            Err(AppBundleAssetPathError::EscapesRoot)
+        ));
+        assert!(matches!(
+            resolve_contained_bundle_asset_path(&bundle_root, "renderer/missing.js"),
+            Err(AppBundleAssetPathError::NotFound)
+        ));
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

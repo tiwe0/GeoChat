@@ -34,11 +34,11 @@ export function createDesktopDebugActionExecutor(input: {
           provider: model.provider,
           model: model.model,
           hasApiKey: hasConfiguredCredential(model),
-          hasCredential: hasConfiguredCredential(model)
+          hasCredential: hasConfiguredCredential(model),
         },
         geogebra: { ready: runtime.ready },
         running: input.isRunning(),
-        mcp: { running: mcp.running, endpoint: mcp.endpoint }
+        mcp: { running: mcp.running, endpoint: mcp.endpoint },
       };
     }
 
@@ -46,7 +46,10 @@ export function createDesktopDebugActionExecutor(input: {
       assertRestrictedUiProbeOwner(action.nonce);
       if (typeof document === "undefined") throw new Error("The real UI probe requires an active WebView document.");
       const readOnly = action.operation === "snapshot";
-      if (!readOnly && input.isRunning()) throw new Error("Agent is already running; mutating real UI probes must wait for the current message to finish.");
+      if (!readOnly && input.isRunning())
+        throw new Error(
+          "Agent is already running; mutating real UI probes must wait for the current message to finish.",
+        );
       return {
         type: action.type,
         operation: action.operation,
@@ -65,7 +68,7 @@ export function createDesktopDebugActionExecutor(input: {
       return runtime.executeTool("getPNGBase64", {
         exportScale: action.exportScale,
         transparent: action.transparent,
-        dpi: action.dpi
+        dpi: action.dpi,
       });
     }
 
@@ -90,7 +93,8 @@ export function createDesktopDebugActionExecutor(input: {
     if (action.type === "send_message") {
       const content = action.content.trim();
       if (!content) throw new Error("send_message needs non-empty content.");
-      if (!hasConfiguredCredential(input.getModelConfig())) throw new Error("No API credential is configured; set one in Settings first.");
+      if (!hasConfiguredCredential(input.getModelConfig()))
+        throw new Error("No API credential is configured; set one in Settings first.");
       if (!runtime.ready) throw new Error("The GeoGebra canvas is not ready.");
       await input.activateConversation(action.conversationId);
       input.showChat();
@@ -101,7 +105,7 @@ export function createDesktopDebugActionExecutor(input: {
         conversationId,
         sent: true,
         debugActionId: action.id,
-        submittedAt
+        submittedAt,
       };
     }
   };

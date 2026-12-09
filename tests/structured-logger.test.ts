@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   createStructuredLogger,
+  redactSensitiveText,
   type StructuredLogRecord,
 } from "../packages/app/src/structured-logger";
 
@@ -99,7 +100,7 @@ describe("structured logger", () => {
       "AIzaSyA1234567890abcdefghijklmnop",
     ]) expect(serialized).not.toContain(secret);
     expect(serialized).toContain("[REDACTED]");
-    expect((records[0]?.context?.error as { message: string }).message.length).toBe(600);
+    expect((records[0]?.context?.error as { message: string } | undefined)?.message.length).toBe(600);
   });
 
   test("redacts OSS and Tencent signed URL credentials in fields and errors", () => {
@@ -132,5 +133,29 @@ describe("structured logger", () => {
     });
 
     expect(() => logger.warn("best_effort_failed", "BEST_EFFORT_FAILED", context)).not.toThrow();
+  });
+
+  test("preserves benign URLs with @ in query or fragment while redacting URL userinfo", () => {
+    const queryEmailUrl = "https://example.com?email=alice@example.com";
+    const fragmentAtUrl = "https://example.com#section@foo";
+    const userinfoUrl = "https://user:pass@example.com/path";
+
+    expect(redactSensitiveText(queryEmailUrl)).toBe(queryEmailUrl);
+    expect(redactSensitiveText(fragmentAtUrl)).toBe(fragmentAtUrl);
+    expect(redactSensitiveText(userinfoUrl)).toBe("https://[REDACTED]@example.com/path");
+
+    const records: StructuredLogRecord[] = [];
+    const logger = createStructuredLogger("url.redaction", { sink: (record) => records.push(record) });
+    logger.info("url_logged", "URL_LOGGED", {
+      queryEmailUrl,
+      fragmentAtUrl,
+      userinfoUrl,
+    });
+
+    expect(records[0]?.context).toEqual({
+      queryEmailUrl,
+      fragmentAtUrl,
+      userinfoUrl: "https://[REDACTED]@example.com/path",
+    });
   });
 });

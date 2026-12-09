@@ -44,9 +44,10 @@ describe("native agent run lifecycle", () => {
     config.model = model;
     config.skills.enabled = true;
     let thinking = true;
-    let thinkingEffort = "extended" as const;
+    let thinkingEffort: "light" | "standard" | "extended" = "extended";
 
     const snapshot = captureNativeRunRequestSnapshot({
+      getAuthToken: () => null,
       getModelConfig: () => model,
       getThinking: () => thinking,
       getThinkingEffort: () => thinkingEffort,

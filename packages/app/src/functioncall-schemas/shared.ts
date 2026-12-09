@@ -13,9 +13,13 @@ export const choiceVerdictValues = ["true", "false", "unknown"] as const;
 export const choiceDisplayModeValues = ["single_active_choice", "compare_choices", "text_only"] as const;
 
 export const auditProperties = {
-  reason: { type: "string", nullable: true, description: "必填。说明为什么此刻需要调用这个工具，写清本轮任务中的决策依据。" },
+  reason: {
+    type: "string",
+    nullable: true,
+    description: "必填。说明为什么此刻需要调用这个工具，写清本轮任务中的决策依据。",
+  },
   intendedOutcome: { type: "string", nullable: true, description: "说明调用后希望得到的具体结果。" },
-  nextExpectedAction: { type: "string", nullable: true, description: "说明工具完成后下一步预期动作。" }
+  nextExpectedAction: { type: "string", nullable: true, description: "说明工具完成后下一步预期动作。" },
 } as const satisfies Record<string, JsonSchemaProperty>;
 
 export const executeCommandsDescriptionZh = [
@@ -25,7 +29,7 @@ export const executeCommandsDescriptionZh = [
   "角度标注必须注意点序：GeoGebra 的 Angle(A, O, B) 以 O 为顶点并按点序形成角；具体方向约定由当前题型 skill 决定，不要把局部题型规则当作通用规则。",
   "GeoGebra 某些命令会返回多个对象。不要假设左侧赋值名就是可继续引用的真实对象名；必须先执行核心构造并验证 canvasContext 中实际生成的 label，再对真实 label 调用样式或标注后处理命令。",
   "如果已经创建自由数值/角度参数及其动态依赖对象，先验证构造，再用 configureGeoGebraAnimation 配置单次、循环、往返或持续增长播放；时钟、天体公转和长期仿真优先使用 continuous，让主时间参数保持单调，周期性只写在依赖表达式中。不要在命令数组中拼接 XML 或依赖粗粒度 StartAnimation。",
-  geogebraCanvasVisualGuidance("zh-CN")
+  geogebraCanvasVisualGuidance("zh-CN"),
 ].join(" ");
 
 export const executeCommandsDescriptionEn = [
@@ -35,8 +39,10 @@ export const executeCommandsDescriptionEn = [
   "Angle labels are order-sensitive: GeoGebra Angle(A, O, B) uses O as vertex and the point order determines the displayed angle. Direction conventions belong to the active task skill; do not treat local task rules as universal rules.",
   "Some GeoGebra commands return multiple objects. Do not assume the left-hand assignment name is the real object label you can reference later. Execute the core construction first, verify actual labels in canvasContext, and only then call style or label post-processing on real labels.",
   "After creating a free numeric/angle parameter and its dynamic dependencies, verify the construction and then use configureGeoGebraAnimation for once, loop, ping-pong, or continuous playback. Prefer continuous for clocks, orbital motion, and ongoing simulations so the master time stays monotonic while periodicity lives in dependent expressions. Do not assemble XML or rely on coarse StartAnimation behavior inside the command batch.",
-  geogebraCanvasVisualGuidance("en-US")
+  geogebraCanvasVisualGuidance("en-US"),
 ].join(" ");
 
-export const auxiliaryElementReviewDescriptionZh = "作图完成后的辅助元素审查结论。说明哪些辅助对象已经用 SetConditionToShowObject 隐藏；如果没有隐藏任何对象，说明哪些对象被判断为关键对象以及为什么无需隐藏。";
-export const auxiliaryElementReviewDescriptionEn = "Post-construction helper-object review. State which auxiliary objects were hidden with SetConditionToShowObject; if nothing was hidden, explain which objects are key objects and why no helper object should be hidden.";
+export const auxiliaryElementReviewDescriptionZh =
+  "作图完成后的辅助元素审查结论。说明哪些辅助对象已经用 SetConditionToShowObject 隐藏；如果没有隐藏任何对象，说明哪些对象被判断为关键对象以及为什么无需隐藏。";
+export const auxiliaryElementReviewDescriptionEn =
+  "Post-construction helper-object review. State which auxiliary objects were hidden with SetConditionToShowObject; if nothing was hidden, explain which objects are key objects and why no helper object should be hidden.";

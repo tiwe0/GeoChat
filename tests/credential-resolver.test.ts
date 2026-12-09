@@ -22,7 +22,7 @@ describe("backend credential resolver", () => {
       (async () => {
         called = true;
         return Response.json({ error: "not_found" }, { status: 404 });
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     );
     await expect(resolver.resolve(CREDENTIAL_REF)).rejects.toBeInstanceOf(CredentialResolutionError);
     expect(called).toBe(allowed);
@@ -45,7 +45,7 @@ describe("backend credential resolver", () => {
       (async () => {
         called = true;
         return new Response();
-      }) as typeof fetch
+      }) as unknown as typeof fetch
     );
 
     await expect(resolver.resolve("../../../secret")).rejects.toMatchObject({
@@ -62,7 +62,7 @@ describe("backend credential resolver", () => {
         GEOCHAT_CREDENTIAL_BROKER_URL: "http://127.0.0.1:17366/",
         GEOCHAT_CREDENTIAL_BROKER_TOKEN: "broker-token"
       },
-      (async (input, init) => {
+      (async (input: RequestInfo | URL, init?: RequestInit) => {
         captured = new Request(input, init);
         return Response.json({
           schemaVersion: 1,
@@ -71,7 +71,7 @@ describe("backend credential resolver", () => {
           protocol: "openai-compatible",
           canonicalBaseUrl: "https://api.openai.com/"
         }, { headers: { "cache-control": "no-store" } });
-      }) as typeof fetch
+      }) as unknown as typeof fetch
     );
 
     await expect(resolver.resolve(CREDENTIAL_REF)).resolves.toEqual({
@@ -99,7 +99,7 @@ describe("backend credential resolver", () => {
         provider: "openai",
         protocol: "openai-compatible",
         canonicalBaseUrl: "http://api.openai.com/?key=leak"
-      })) as typeof fetch
+      })) as unknown as typeof fetch
     );
 
     await expect(resolver.resolve(CREDENTIAL_REF)).rejects.toBeInstanceOf(CredentialResolutionError);
@@ -117,7 +117,7 @@ describe("backend credential resolver", () => {
       (async () => Response.json({
         error: "secret_not_found",
         message: "provider-secret-should-not-escape"
-      }, { status: 404 })) as typeof fetch
+      }, { status: 404 })) as unknown as typeof fetch
     );
 
     try {

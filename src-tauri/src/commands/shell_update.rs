@@ -46,9 +46,6 @@ pub(crate) fn set_update_preferences(
 }
 
 #[tauri::command]
-pub(crate) fn install_update(
-    app: AppHandle,
-    state: State<'_, DesktopState>,
-) -> Result<DesktopUpdateState, String> {
-    update_flow::install_shell_update(&app, &state)
+pub(crate) async fn install_update(app: AppHandle) -> Result<DesktopUpdateState, String> {
+    update_flow::install_shell_update(app).await
 }

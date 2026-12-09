@@ -4,18 +4,14 @@ import type { CredentialResolver } from "../credentials/resolver";
 import type { AgentRunRepository } from "../db/agent-run-repository";
 import type { BlackboardRepository } from "../db/blackboard-repository";
 import type { ConversationRepository } from "../db/conversation-repository";
+import type { ActiveRunRegistry } from "./active-run-registry";
 import type { executeBackendToolRequest } from "./backend-tools";
 import type { selectAgentSkillsForRun } from "./skill-selector";
 
-export type NativeChatRunStore = Pick<
-  AgentRunRepository,
-  "getLedger" | "createLedger" | "compareAndSwapLedger"
->;
+export type NativeChatRunStore = Pick<AgentRunRepository, "getLedger" | "createLedger" | "compareAndSwapLedger"> &
+  Partial<Pick<AgentRunRepository, "saveErrorEvent">>;
 
-export type NativeChatConversationStore = Pick<
-  ConversationRepository,
-  "findMessageById" | "upsertConversationMessage"
->;
+export type NativeChatConversationStore = Pick<ConversationRepository, "findMessageById" | "upsertConversationMessage">;
 
 export type NativeChatBlackboardStore = Pick<BlackboardRepository, "listEntries" | "patchEntries">;
 
@@ -24,6 +20,7 @@ export type NativeChatDependencies = {
   runs: NativeChatRunStore;
   conversations?: NativeChatConversationStore;
   blackboard: NativeChatBlackboardStore;
+  activeRuns?: ActiveRunRegistry;
   executeBackendTool?: typeof executeBackendToolRequest;
   selectSkills?: typeof selectAgentSkillsForRun;
   now?: () => Date;
@@ -34,6 +31,7 @@ export type NativeToolExecutionContext = {
   runId: string;
   conversationId: string;
   prompt: string;
+  enabledAdvancedTools?: readonly string[] | null;
   locale: "zh-CN" | "en-US";
   readonly toolHistory: AgentRunLedgerRecord["tools"];
   readBlackboard(args: ReadBlackboardArgs): ReturnType<NativeChatBlackboardStore["listEntries"]>;

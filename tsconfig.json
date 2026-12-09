@@ -1,3 +1,10 @@
 {
-  "files": []
+  "files": [],
+  "references": [
+    { "path": "./packages/app/tsconfig.json" },
+    { "path": "./packages/geogebra-runtime/tsconfig.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.web.json" },
+    { "path": "./tsconfig.tests.json" }
+  ]
 }

@@ -25,7 +25,7 @@
   <img alt="Windows" src="https://img.shields.io/badge/Windows-supported-0078D4">
 </p>
 
-`v0.7.0` · 默认启用全新的融合模式
+`v0.8.0` · 桌面端多模态视觉自纠、时间轴作图回放、双模式画布菜单与全栈安全性能升级
 
 ## 最新更新：DeepSeek Harness 插件（DSH Plugin）
 

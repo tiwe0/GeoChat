@@ -82,7 +82,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource-variable/noto-sans-sc": "^5.3.2",
-    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^6.0.1",
     "@geochat-ai/app": "workspace:*",
     "@geochat-ai/geogebra-runtime": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",

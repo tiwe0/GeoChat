@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, normalize, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, normalize, resolve } from "node:path";
 import packageJson from "../packages/app/package.json";
 import { getFunctionCallGroups, getFunctionCallSpec } from "@geochat-ai/app/functioncalls";
 import {
@@ -131,53 +131,30 @@ describe("@geochat-ai/app export policy", () => {
   });
 
   test("forbids backend and renderer source-path imports into the shared package", () => {
-    const sourcePathImport = Bun.spawnSync([
-      "rg",
-      "-n",
-      "packages/app/src/",
-      "backend",
-      "src/renderer-react",
-      "src/shared",
-      "--glob",
-      "*.ts",
-      "--glob",
-      "*.tsx"
-    ]);
-    expect(sourcePathImport.exitCode).toBe(1);
-
-    const broadRootImport = Bun.spawnSync([
-      "rg",
-      "-n",
-      "from [\\\"']@geochat-ai/app[\\\"']",
-      "backend",
-      "src/renderer-react",
-      "src/shared",
-      "--glob",
-      "*.ts",
-      "--glob",
-      "*.tsx"
-    ]);
-    expect(broadRootImport.exitCode).toBe(1);
+    const consumers = ["backend", "src/renderer-react", "src/shared"];
+    expect(findInSources(/packages\/app\/src\//, consumers, /\.tsx?$/)).toEqual([]);
+    expect(findInSources(/from ["']@geochat-ai\/app["']/, consumers, /\.tsx?$/)).toEqual([]);
   });
 
   test("forbids plugins from reaching directly into renderer geogebra runtime internals", () => {
-    const rendererGeoGebraImport = Bun.spawnSync([
-      "rg",
-      "-n",
-      "src/renderer-react/src/geogebra",
-      "plugins",
-      "--glob",
-      "*.ts",
-      "--glob",
-      "*.tsx",
-      "--glob",
-      "*.js",
-      "--glob",
-      "*.mjs"
-    ]);
-    expect(rendererGeoGebraImport.exitCode).toBe(1);
+    expect(findInSources(/src\/renderer-react\/src\/geogebra/, ["plugins"], /\.(?:tsx?|m?js)$/)).toEqual([]);
   });
 });
+
+/** Every `path:line` under the directories that matches, skipping installed packages and build output. */
+function findInSources(pattern: RegExp, directories: string[], fileName: RegExp): string[] {
+  return directories.flatMap((directory) =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+      if (entry.name === "node_modules" || entry.name === "dist") return [];
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) return findInSources(pattern, [path], fileName);
+      if (!fileName.test(entry.name)) return [];
+      return readFileSync(path, "utf8")
+        .split("\n")
+        .flatMap((line, index) => (pattern.test(line) ? [`${path}:${index + 1}`] : []));
+    }),
+  );
+}
 
 function relativeTypeScriptDependencies(file: string) {
   const source = readFileSync(file, "utf8")

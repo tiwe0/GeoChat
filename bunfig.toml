@@ -1,0 +1,3 @@
+[test]
+# Lets a bare `bun test` run the desktop suite. plugins/deepseek-harness has its own runner and dependencies.
+root = "./tests"

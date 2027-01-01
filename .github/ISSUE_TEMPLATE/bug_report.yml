@@ -1,0 +1,64 @@
+name: 问题反馈 / Bug report
+description: GeoChat 没有按预期工作 / Something in GeoChat does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索[已有的 issue](https://github.com/tiwe0/GeoChat/issues?q=is%3Aissue)，并去掉截图和日志里的 API Key 等敏感信息。
+
+        Please search the [existing issues](https://github.com/tiwe0/GeoChat/issues?q=is%3Aissue) first, and remove API keys and other sensitive information from screenshots and logs.
+  - type: dropdown
+    id: product
+    attributes:
+      label: 哪个部分 / Which part
+      options:
+        - 桌面应用 / Desktop app
+        - DeepSeek Harness 插件 / DeepSeek Harness plugin
+        - 官网 / Website
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么 / What happened
+      description: 请写明实际结果和你期望的结果，截图或录屏会很有帮助。/ Describe what you saw and what you expected. Screenshots or recordings help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 如果和作图有关，请附上输入的原文。/ For drawing problems, include the exact prompt.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Version
+      description: 桌面应用的版本显示在设置的“更新”一栏。/ The desktop app shows its version in Settings, under Updates.
+      placeholder: v0.7.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 操作系统 / Operating system
+      placeholder: macOS 15.5, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: 模型服务和模型 / Model provider and model
+      description: 与回答或作图有关时请填写。/ Fill this in for problems with answers or drawings.
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / Logs
+      description: 桌面应用可以在设置中打开日志文件夹。/ In the desktop app, Settings has a button that opens the log folder.
+      render: text

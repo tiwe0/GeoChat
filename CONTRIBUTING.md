@@ -113,6 +113,7 @@ Use `bun run dev` inside `website/` for local iteration.
 ## Security & PR Hygiene
 
 - Never commit API keys, signing certificates, keychains, or personal user-data SQLite files.
+- Report vulnerabilities privately, as described in the [security policy](.github/SECURITY.md).
 - Keep changes focused, verify with `bun run quality:check`, `bun test`, and relevant Rust/subproject checks before opening a pull request.
 - Branch from `master` and open the pull request against it.
 - Write commit subjects as [Conventional Commits](https://www.conventionalcommits.org/), like the existing history: `fix(ci): …`, `feat(skills): …`.

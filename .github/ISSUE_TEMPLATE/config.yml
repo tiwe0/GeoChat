@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全漏洞 / Security vulnerability
+    url: https://github.com/tiwe0/GeoChat/security/policy
+    about: 请不要公开提交，按安全说明私下报告。/ Please report it privately as described in the security policy.
+  - name: 文档 / Documentation
+    url: https://github.com/tiwe0/GeoChat/blob/master/docs/README.md
+    about: 使用、构建和设计文档的索引。/ Index of the usage, build, and design documents.

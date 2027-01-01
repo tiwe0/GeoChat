@@ -52,7 +52,16 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
+          // A group also captures the dependencies of its modules, and whatever the entry needs from a group makes the
+          // whole chunk load at startup. Keep modules the entry uses out of the chunks that only the lazily loaded
+          // assistant panel needs: `renderer:chunks:check` fails the build when startup outgrows its budget.
           groups: [
+            {
+              // Backs every dynamic import(), including the one in the entry.
+              name: "preload-helper",
+              test: /vite[\\/]preload-helper/,
+              priority: 60,
+            },
             {
               name: "react-runtime",
               test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
@@ -64,13 +73,15 @@ export default defineConfig({
               priority: 40,
             },
             {
+              // Scripts only: main.tsx imports streamdown/styles.css.
               name: "markdown-ui",
-              test: /node_modules[\\/](?:streamdown|@streamdown|react-markdown|remark|rehype|unified|remend|marked)[\\/]/,
+              test: /node_modules[\\/](?:streamdown|@streamdown|react-markdown|remark|rehype|unified|remend|marked)[\\/].*\.[cm]?js$/,
               priority: 35,
             },
             {
+              // Scripts only: main.tsx imports katex.min.css.
               name: "math-rendering",
-              test: /node_modules[\\/](?:katex)[\\/]/,
+              test: /node_modules[\\/]katex[\\/].*\.[cm]?js$/,
               priority: 37,
             },
             {
@@ -79,8 +90,14 @@ export default defineConfig({
               priority: 36,
             },
             {
+              // The desktop bridge validates native payloads with zod before the first render.
+              name: "zod",
+              test: /node_modules[\\/]zod[\\/]/,
+              priority: 30,
+            },
+            {
               name: "ai-sdk",
-              test: /node_modules[\\/](?:ai|@ai-sdk|zod)[\\/]/,
+              test: /node_modules[\\/](?:ai|@ai-sdk)[\\/]/,
               priority: 25,
             },
             {

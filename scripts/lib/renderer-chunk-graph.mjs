@@ -17,6 +17,19 @@ export function collectStaticImportGraph(chunks) {
   );
 }
 
+/** The entry chunk plus everything it imports statically, which must all load before the app can render. */
+export function collectStartupChunks(graph, entryChunk) {
+  const startupChunks = new Set();
+  const pending = [entryChunk];
+  while (pending.length > 0) {
+    const chunk = pending.pop();
+    if (startupChunks.has(chunk)) continue;
+    startupChunks.add(chunk);
+    pending.push(...(graph.get(chunk) ?? []));
+  }
+  return [...startupChunks].sort();
+}
+
 export function findStaticImportCycles(graph) {
   let nextIndex = 0;
   const indexes = new Map();

@@ -1,10 +1,17 @@
 version: 2
 updates:
-  - package-ecosystem: npm
+  # The npm ecosystem cannot update bun.lock.
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Majors stay separate: they have broken master before.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:

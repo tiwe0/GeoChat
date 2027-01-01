@@ -18,6 +18,19 @@ describe("renderer chunk safety", () => {
     expect(findStaticImportCycles(graph)).toEqual([["runtime-a.js", "runtime-b.js"]]);
   });
 
+  test("reads static imports from minified output, which has no space before `from`", () => {
+    const graph = collectStaticImportGraph([
+      { name: "entry.js", source: 'import{i as e}from"./vendor.js";import"./styles.js";const l=()=>import("./lazy.js");' },
+      { name: "vendor.js", source: 'import e,{t as n}from"./runtime.js";export*from"./styles.js";export{e as i};' },
+      { name: "runtime.js", source: "export{e as default,t};" },
+      { name: "styles.js", source: "" },
+      { name: "lazy.js", source: "" },
+    ]);
+
+    expect(graph.get("entry.js")).toEqual(["styles.js", "vendor.js"]);
+    expect(graph.get("vendor.js")).toEqual(["runtime.js", "styles.js"]);
+  });
+
   test("keeps runtime families whole instead of splitting them by maxSize", () => {
     const config = readFileSync(resolve(import.meta.dir, "../vite.react.config.ts"), "utf8");
 

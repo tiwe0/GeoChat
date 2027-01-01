@@ -1,5 +1,6 @@
+// Minified output has no whitespace around the import clause: `import{a as b}from"./chunk.js"`.
 const STATIC_IMPORT_PATTERN =
-  /\b(?:import\s*(?:[\w*$\s{},]*\s+from\s*)?|export\s+(?:[\w*$\s{},]*\s+from\s*))['"]\.\/([^'"]+\.js)['"]/g;
+  /\b(?:import\s*(?:[\w*$\s{},]*?\bfrom\s*)?|export\s*[\w*$\s{},]*?\bfrom\s*)['"]\.\/([^'"]+\.js)['"]/g;
 
 export function collectStaticImportGraph(chunks) {
   const chunkNames = new Set(chunks.map(({ name }) => name));

@@ -1,5 +1,6 @@
+// Minified output has no whitespace around the import clause: `import{a as b}from"./chunk.js"`.
 const STATIC_IMPORT_PATTERN =
-  /\b(?:import\s*(?:[\w*$\s{},]*\s+from\s*)?|export\s+(?:[\w*$\s{},]*\s+from\s*))['"]\.\/([^'"]+\.js)['"]/g;
+  /\b(?:import\s*(?:[\w*$\s{},]*?\bfrom\s*)?|export\s*[\w*$\s{},]*?\bfrom\s*)['"]\.\/([^'"]+\.js)['"]/g;
 
 export function collectStaticImportGraph(chunks) {
   const chunkNames = new Set(chunks.map(({ name }) => name));
@@ -14,6 +15,19 @@ export function collectStaticImportGraph(chunks) {
       return [name, [...dependencies].sort()];
     }),
   );
+}
+
+/** The entry chunk plus everything it imports statically, which must all load before the app can render. */
+export function collectStartupChunks(graph, entryChunk) {
+  const startupChunks = new Set();
+  const pending = [entryChunk];
+  while (pending.length > 0) {
+    const chunk = pending.pop();
+    if (startupChunks.has(chunk)) continue;
+    startupChunks.add(chunk);
+    pending.push(...(graph.get(chunk) ?? []));
+  }
+  return [...startupChunks].sort();
 }
 
 export function findStaticImportCycles(graph) {

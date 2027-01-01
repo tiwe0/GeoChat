@@ -4,7 +4,7 @@ Thank you for contributing to GeoChat Desktop. This guide covers local developme
 
 ## Prerequisites
 
-- **Bun**: `1.3.11` (see `packageManager` in `package.json`)
+- **Bun**: the version pinned by `packageManager` in `package.json`
 - **Rust toolchain**: `1.96.0` with `rustfmt` and `clippy` components:
   ```sh
   rustup component add rustfmt clippy
@@ -20,8 +20,7 @@ Thank you for contributing to GeoChat Desktop. This guide covers local developme
       libwebkit2gtk-4.1-dev \
       libappindicator3-dev \
       librsvg2-dev \
-      patchelf \
-      ripgrep
+      patchelf
     ```
 
 ## Repository Layout
@@ -33,6 +32,7 @@ Thank you for contributing to GeoChat Desktop. This guide covers local developme
 - `tools/desktop-debug-mcp/` — Local read-only SQLite + renderer-action MCP debugging server
 - `plugins/deepseek-harness/` — Native GeoGebra plugin for DeepSeek Harness (`dsh-geochat-plugin`)
 - `website/` — Standalone prerendered bilingual marketing site
+- `docs/` — Architecture, design and release notes ([index](docs/README.md))
 - `vendor/geogebra/` — Vendored custom GeoGebra build
 
 > [!IMPORTANT]
@@ -66,10 +66,11 @@ Run the TypeScript formatting, lint, unused-symbol, dependency, and type checks:
 bun run quality:check
 ```
 
-Run the Bun test suite:
+Run the Bun test suite, or one file while you iterate:
 
 ```sh
 bun test
+bun test tests/react-geogebra-layout.test.ts
 ```
 
 Run the Rust formatting, lint, and test checks (run `bun run tauri:prepare` first on a clean checkout because `src-tauri/build.rs` validates bundled resource paths):
@@ -112,4 +113,7 @@ Use `bun run dev` inside `website/` for local iteration.
 ## Security & PR Hygiene
 
 - Never commit API keys, signing certificates, keychains, or personal user-data SQLite files.
+- Report vulnerabilities privately, as described in the [security policy](.github/SECURITY.md).
 - Keep changes focused, verify with `bun run quality:check`, `bun test`, and relevant Rust/subproject checks before opening a pull request.
+- Branch from `master` and open the pull request against it.
+- Write commit subjects as [Conventional Commits](https://www.conventionalcommits.org/), like the existing history: `fix(ci): …`, `feat(skills): …`.

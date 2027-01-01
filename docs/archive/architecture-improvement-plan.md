@@ -11,7 +11,7 @@
 ## 1. 文档定位
 
 本计划是对现有架构治理工作的增量补充，不重复
-`docs/internal/architecture-code-quality-optimization-plan.md` 已完成的安全、凭据、会话、
+`docs/archive/architecture-code-quality-optimization-plan.md` 已完成的安全、凭据、会话、
 数据库迁移、工作区和后端端口治理。
 
 本文只保留能够由当前代码验证、且有明确收益与验收方式的事项。以下原则贯穿所有阶段：
@@ -64,7 +64,7 @@ conversation import 和明文凭据 import 运行面已破坏性删除；启动�
 `sessionStorage` 仅保留进程内 vendor 兼容语义，其余 WebView 持久化 API 被清理并禁用；原生
 WebView 同时启用 incognito。
 
-依赖分类的逐项依据见 `docs/internal/dependency-classification.md`。本轮验证覆盖冻结安装、全量
+依赖分类的逐项依据见 `docs/dependency-classification.md`。本轮验证覆盖冻结安装、全量
 TypeScript/Bun/Rust 测试、renderer/backend 构建、Tauri `.app` 构建、资源布局、打包后端和
 macOS 应用启动。Windows 安装器安装与真实 Tauri WebView 的人工交互不在本地验收结论内。
 

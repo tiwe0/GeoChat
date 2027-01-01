@@ -10,7 +10,7 @@ and remains under GeoGebra's own license terms; see `THIRD_PARTY_NOTICES.md`.
 
 ## Included
 
-- Local-first desktop workbench and Solid renderer.
+- Local-first desktop workbench and React renderer.
 - Tauri shell and native command bridge.
 - Local Bun backend sidecar and SQLite persistence.
 - Shared agent/runtime contracts in `packages/app`.
@@ -35,7 +35,7 @@ Before publishing a release, run:
 bun run typecheck
 bun run tauri:prepare
 bun run tauri:check
-bun test tests
+bun test
 ```
 
 Also run a history secret scan before pushing to a public remote. The repository

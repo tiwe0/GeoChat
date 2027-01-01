@@ -32,11 +32,14 @@ By default it reads:
 ./data/geochat-desktop.sqlite
 ```
 
-For the real Tauri desktop database, point the MCP at the desktop app data database path:
+To inspect the database of the desktop app, point the MCP at the app data directory. On macOS:
 
 ```bash
-GEOCHAT_DESKTOP_MCP_DB_PATH="/Users/ivory/Library/Application Support/GeoChat Desktop/geochat-desktop.sqlite" bun run mcp:desktop-debug
+GEOCHAT_DESKTOP_MCP_DB_PATH="$HOME/Library/Application Support/ai.geochat.desktop/geochat-desktop.sqlite" bun run mcp:desktop-debug
 ```
+
+The app started by `bun run dev` keeps its data under `ai.geochat.desktop.dev` instead. On Windows, both directories are
+in `%APPDATA%`.
 
 ## Configuration
 
@@ -55,9 +58,9 @@ MCP client example:
     "geochat-desktop-debug": {
       "command": "bun",
       "args": ["run", "mcp:desktop-debug"],
-      "cwd": "/Users/ivory/Project/GeoChatDesktop",
+      "cwd": "/path/to/GeoChat",
       "env": {
-        "GEOCHAT_DESKTOP_MCP_DB_PATH": "/Users/ivory/Library/Application Support/GeoChat Desktop/geochat-desktop.sqlite"
+        "GEOCHAT_DESKTOP_MCP_DB_PATH": "/Users/you/Library/Application Support/ai.geochat.desktop/geochat-desktop.sqlite"
       }
     }
   }

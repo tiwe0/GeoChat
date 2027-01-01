@@ -4,6 +4,12 @@
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Canvas-first AI mathematics workspace with a Tauri 2 shell, React UI, GeoGebra, and a local Bun backend.",
+  "homepage": "https://chat-with-geogebra.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tiwe0/GeoChat.git"
+  },
+  "bugs": "https://github.com/tiwe0/GeoChat/issues",
   "type": "module",
   "packageManager": "bun@1.4.4",
   "workspaces": [

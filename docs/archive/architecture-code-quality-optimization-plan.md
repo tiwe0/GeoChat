@@ -3,7 +3,7 @@
 状态：已完成；Phase 0–5 均已通过本地实现与验证门禁
 最后更新：2026-10-02
 Owner area：Desktop architecture / backend platform / renderer state
-适用范围：`/Users/ivory/Project/GeoChat` 当前 Tauri + React + Bun + SQLite 桌面项目
+适用范围：当前 Tauri + React + Bun + SQLite 桌面项目
 不适用范围：兄弟仓库 `GeoChatDesktop`、官网视觉改版、未明确授权的线上发布
 停止条件：所有阶段性验收项有实现与自动化证据；完整类型、测试、Rust、安装包 smoke 门禁通过；无法本地证明的签名、公证、真实 provider 和真实桌面视觉验收被明确列为外部证据缺口。
 
@@ -49,7 +49,7 @@ Behavioral proof before release proof.
 
 执行约束：架构优化 PR 不得与这批改动在同一工作树交错推进。实施前必须二选一：
 
-1. 先按 `docs/internal/assistant-ui-migration-plan.md` 完成、验证并提交当前迁移，再从其已知提交继续。
+1. 先按 `docs/archive/assistant-ui-migration-plan.md` 完成、验证并提交当前迁移，再从其已知提交继续。
 2. 若安全修复必须并行，基于干净、已记录的提交创建隔离 worktree；安全分支不得复制或选择性携带当前未提交 UI 改动。
 
 无论选择哪条路径，都要在首个实施 PR 记录 base commit、工作树状态和采用的迁移策略。不得在当前脏工作树直接穿插下文 PR 1–5。
@@ -347,7 +347,7 @@ Phase 0 路由矩阵基线：
 
 ### C1. 先完成当前 assistant-ui 迁移
 
-必须保持 `docs/internal/assistant-ui-migration-plan.md` 中的不变量：
+必须保持 `docs/archive/assistant-ui-migration-plan.md` 中的不变量：
 
 - `UIMessage<ChatMessageMetadata>` 仍是 transport/persistence message source。
 - 一次提交只创建一次 native run，一次 renderer tool call 只执行一次。
